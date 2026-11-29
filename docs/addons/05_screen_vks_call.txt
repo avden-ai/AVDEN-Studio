@@ -1,0 +1,117 @@
+<section id="page-vks" class="av-page" data-screen="page-vks" data-nav-key="vks" data-join-digital="page.vks">
+  <style>
+    /* Dial-pad grid: 4 equal columns per row */
+    .vks-dial-row { display: flex; gap: 6px; }
+    .vks-dial-row .av-btn { flex: 1 1 0; min-width: 0; justify-content: center; }
+  </style>
+
+  <!-- ═══════ HEADER ═══════ -->
+  <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
+    <button class="av-btn h-11 px-4" data-nav-back aria-label="Назад">
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Назад</span>
+    </button>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Видеоконференцсвязь">Видеоконференцсвязь</h1>
+    <div class="av-chip" style="--acc:var(--teal)" data-no-join>
+      <span class="av-dot"></span>
+      <span data-join-string="vks.call.status">Ожидание</span>
+    </div>
+  </div>
+
+  <!-- ═══════ MAIN CONTENT ═══════ -->
+  <div class="flex gap-4 flex-1 min-h-0">
+
+    <!-- ─── LEFT CARD: DIAL PAD ─── -->
+    <div class="av-card av-anim p-5 flex-[3] flex flex-col gap-3 relative" style="--d:1">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Набор номера">Набор номера</div>
+
+      <!-- Number display -->
+      <div class="av-card2 rounded-lg px-4 py-3 flex items-center gap-2 min-h-[52px]" data-no-join>
+        <svg class="av-icon av-icon-sm text-faint shrink-0"><use href="#i-phone"/></svg>
+        <span class="font-mono text-[24px] font-bold text-ink tracking-wider flex-1 truncate" data-join-string="vks.dial.number">—</span>
+      </div>
+
+      <!-- Dial pad: 3 rows of 4 -->
+      <div class="flex flex-col gap-1.5 mt-1">
+        <div class="vks-dial-row">
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.1"><span>1</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.2"><span>2</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.3"><span>3</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.4"><span>4</span></button>
+        </div>
+        <div class="vks-dial-row">
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.5"><span>5</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.6"><span>6</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.7"><span>7</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.8"><span>8</span></button>
+        </div>
+        <div class="vks-dial-row">
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.9"><span>9</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.star"><span>*</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.0"><span>0</span></button>
+          <button class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.hash"><span>#</span></button>
+        </div>
+      </div>
+
+      <!-- Backspace -->
+      <div class="flex gap-3 mt-1">
+        <button class="av-btn h-11 px-4 flex-1" data-join-digital="vks.dial.backspace" aria-label="Стереть">
+          <svg class="av-icon av-icon-sm"><use href="#i-backspace"/></svg><span>Стереть</span>
+        </button>
+      </div>
+
+      <!-- Call / End -->
+      <div class="flex gap-3 mt-auto pt-2">
+        <button class="av-btn av-btn--primary h-12 px-5 flex-1" data-join-digital="vks.call.start" style="--acc:var(--green)">
+          <svg class="av-icon av-icon-sm"><use href="#i-phone"/></svg><span>Позвонить</span>
+        </button>
+        <button class="av-btn h-12 px-5 flex-1" data-join-digital="vks.call.end" style="--acc:var(--red)">
+          <svg class="av-icon av-icon-sm"><use href="#i-phone-off"/></svg><span>Завершить</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── RIGHT CARD: CALL CONTROLS ─── -->
+    <div class="av-card av-anim p-5 flex-[2] flex flex-col gap-4 relative" style="--d:2">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Управление вызовом">Управление вызовом</div>
+
+      <!-- Toggle buttons -->
+      <div class="flex flex-col gap-2.5">
+        <button class="av-btn h-12 px-4 w-full" data-join-digital="vks.mic.mute" data-active-style="danger" data-icon-on="#i-mic-x" data-icon-off="#i-mic" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-mic"/></svg><span>Отключить микрофон</span>
+        </button>
+        <button class="av-btn h-12 px-4 w-full" data-join-digital="vks.cam.mute" data-active-style="danger" data-icon-on="#i-video-off" data-icon-off="#i-video" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Отключить камеру</span>
+        </button>
+        <button class="av-btn h-12 px-4 w-full" data-join-digital="vks.content.share" data-active-style="accent" data-icon-on="#i-capture" data-icon-off="#i-monitor" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-monitor"/></svg><span>Передача презентации</span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="h-px bg-line" data-no-join></div>
+
+      <!-- Receiver volume -->
+      <div class="flex flex-col gap-2 mt-auto">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Громкость собеседника">Громкость собеседника</span>
+          <span class="av-readout font-mono text-[22px] font-bold leading-none text-ink" data-readout-for="vks.rx.level" data-suffix="%">80%</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button class="av-step av-btn h-11 px-3" data-join-digital="vks.rx.down" aria-label="Тише">
+            <svg class="av-icon av-icon-sm"><use href="#i-minus"/></svg>
+          </button>
+          <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="80" data-join-analog="vks.rx.level" aria-label="Громкость собеседника">
+          <button class="av-step av-btn h-11 px-3" data-join-digital="vks.rx.up" aria-label="Громче">
+            <svg class="av-icon av-icon-sm"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+
+        <div class="av-meter" data-no-join>
+          <div class="av-meter-fill" data-meter-for="vks.rx.level"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

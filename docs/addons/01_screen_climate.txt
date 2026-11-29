@@ -1,0 +1,98 @@
+<section id="page-climate" class="av-page" data-screen="page-climate" data-nav-key="climate" data-join-digital="page.climate">
+  <!-- Шапка страницы -->
+  <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
+    <button class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Назад</span>
+    </button>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Освещение и микроклимат">Освещение и микроклимат</h1>
+    <span class="av-chip" style="--acc:var(--teal)">
+      <span class="av-dot"></span>
+      <span data-text-lock="В зале:">В зале:</span>
+      <b class="font-mono" data-join-string="climate.temp.current">22.5 °C</b>
+    </span>
+  </div>
+
+  <!-- Основная рабочая область (2 колонки) -->
+  <div class="flex gap-4 flex-1 min-h-0">
+
+    <!-- Колонка 1: Освещение и шторы -->
+    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-4 relative" style="--d:1">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Сценарии освещения">Сценарии освещения</div>
+
+      <div class="flex flex-wrap gap-3">
+        <button class="av-btn h-12 px-5 flex-1 is-active" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.lecture">
+          <svg class="av-icon av-icon-sm text-amber"><use href="#i-sun"/></svg><span>Лекция (100%)</span>
+        </button>
+        <button class="av-btn h-12 px-5 flex-1" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.cinema">
+          <svg class="av-icon av-icon-sm text-blue"><use href="#i-moon"/></svg><span>Презентация (30%)</span>
+        </button>
+        <button class="av-btn h-12 px-5 flex-1" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.off">
+          <svg class="av-icon av-icon-sm text-dim"><use href="#i-power"/></svg><span>Выключить свет</span>
+        </button>
+      </div>
+
+      <!-- Диммер основного света -->
+      <div class="flex flex-col gap-1.5 pt-2 border-t border-line/60">
+        <div class="flex items-end justify-between">
+          <span class="text-[13px] font-bold text-ink" data-text-lock="Яркость основного зала">Яркость основного зала</span>
+          <span class="av-readout font-mono text-[24px] font-bold leading-none text-teal" data-readout-for="light.main.level" data-suffix="%">85%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="av-step av-btn" data-join-digital="light.main.down"><span>−5</span></button>
+          <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="85" data-join-analog="light.main.level" aria-label="Яркость света">
+          <button class="av-step av-btn" data-join-digital="light.main.up"><span>+5</span></button>
+        </div>
+        <div class="av-meter"><div class="av-meter-fill" data-meter-for="light.main.level"></div></div>
+      </div>
+
+      <!-- Моторизованные шторы -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-line/60 mt-auto">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Моторизованные шторы">Моторизованные шторы</div>
+        <div class="flex flex-wrap gap-3">
+          <button class="av-btn h-12 flex-1" data-join-digital="blinds.open">
+            <svg class="av-icon av-icon-sm text-teal"><use href="#i-chev-u"/></svg><span>Открыть</span>
+          </button>
+          <button class="av-btn h-12 flex-1" data-join-digital="blinds.stop">
+            <svg class="av-icon av-icon-sm text-amber"><use href="#i-x"/></svg><span>Стоп</span>
+          </button>
+          <button class="av-btn h-12 flex-1" data-join-digital="blinds.close">
+            <svg class="av-icon av-icon-sm text-blue"><use href="#i-chev-d"/></svg><span>Закрыть</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Колонка 2: Климат-контроль -->
+    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-4 relative" style="--d:2">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Кондиционирование">Кондиционирование</div>
+        <button class="av-toggle" data-join-digital="climate.ac.power" data-initial="1" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="true">
+          <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
+          <span class="av-toggle-label">Вкл</span>
+        </button>
+      </div>
+
+      <!-- Уставка температуры -->
+      <div class="bg-card2/60 border border-line rounded-2xl p-4 flex flex-col items-center justify-center gap-2 my-auto">
+        <span class="text-[11px] uppercase tracking-widest text-dim font-bold" data-text-lock="Целевая температура">Целевая температура</span>
+        <div class="flex items-center gap-6 my-1">
+          <button class="av-step av-btn w-14 h-14 text-[22px]" data-join-digital="climate.temp.down"><span>−</span></button>
+          <span class="av-readout font-mono text-[44px] font-bold text-teal leading-none" data-readout-for="climate.temp.setpoint" data-suffix="°C">22°C</span>
+          <button class="av-step av-btn w-14 h-14 text-[22px]" data-join-digital="climate.temp.up"><span>+</span></button>
+        </div>
+        <input type="range" class="av-range w-full mt-2" min="16" max="30" step="1" value="22" data-join-analog="climate.temp.setpoint" aria-label="Уставка температуры">
+      </div>
+
+      <!-- Режим работы кондиционера -->
+      <div class="flex flex-col gap-2">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Режим работы">Режим работы</div>
+        <div class="flex flex-wrap gap-3">
+          <button class="av-btn h-12 flex-1 is-active" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.cool"><span>Охлаждение</span></button>
+          <button class="av-btn h-12 flex-1" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.heat"><span>Обогрев</span></button>
+          <button class="av-btn h-12 flex-1" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.auto"><span>Авто</span></button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
