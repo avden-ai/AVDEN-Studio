@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR v4.4.1
+   AVDEN-Studio · PANEL EDITOR v4.4.2
    Встраиваемый визуальный WYSIWYG-редактор и менеджер сигналов для AV-панелей
 
    Copyright 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
@@ -15,6 +15,8 @@
    • Менеджер цветовых тем (готовые пресеты + 3 пипетки на color-mix с сохранением в HTML)
    • Редактор многосостоянийных кнопок (data-states) и защита текста (data-text-lock)
    • Чистый экспорт: автоматическое удаление UI редактора, сброс сцены и верификация в iframe
+   • Два режима сохранения: рабочий (с редактором и чисткой дублей CSS)
+     и автономный билд («Сохранить без» Tailwind и редактора с авто-реактивацией при повторной правке)
 
    ГОРЯЧИЕ КЛАВИШИ:
    • E — режим правки · J — бейджи join-ов · S — активный экран · O — отступ холста
@@ -25,6 +27,39 @@
 'use strict';
 if (window.__panelEditorLoaded) return;
 window.__panelEditorLoaded = true;
+
+
+
+/* ===================== АВТО-РЕАКТИВАЦИЯ TAILWIND ПРИ ПРАВКЕ БИЛДА ===================== */
+(function reviveTailwindForEditor() {
+  if (window.tailwind) return;
+  var bakedCss = document.getElementById('av-tailwind-css');
+  var savedCfg = document.getElementById('av-tailwind-config');
+  if (!bakedCss && !savedCfg) return;
+
+  var peScript = document.getElementById('pe-script') || document.querySelector('script[src*="panel-editor"]');
+  var basePath = '';
+  if (peScript && peScript.getAttribute('src')) {
+    basePath = peScript.getAttribute('src').replace(/[^/\\]+$/, '');
+  }
+
+  var tw = document.createElement('script');
+  tw.src = basePath + 'tailwindcss.js';
+  tw.onload = function () {
+    if (savedCfg && savedCfg.textContent) {
+      try { (new Function(savedCfg.textContent))(); } catch (e) { console.warn('[PE] tailwind.config:', e); }
+    }
+    if (bakedCss && bakedCss.isConnected) bakedCss.remove();
+    if (typeof toast === 'function') toast('info', 'Tailwind JIT активирован для правки');
+  };
+  tw.onerror = function () {
+    if (typeof toast === 'function') toast('warn', 'Не найден ' + basePath + 'tailwindcss.js — новые классы Tailwind могут не примениться');
+  };
+  document.head.appendChild(tw);
+})();
+
+
+
 
 if (!window.AVStates || !window.AVVisibility || !window.AVRadio || !window.AVStepRepeat) {
   console.error('[Panel Editor] Нужен av-core.js v3.1+ со встроенными рантаймами. Обновите ядро рядом с панелью.');
@@ -935,10 +970,15 @@ function applyLayout() {
 
 
 /* ===================== СЕРИАЛИЗАЦИЯ ===================== */
-function cleanNode(n) {
+
+function cleanNode(n, keepEditor) {
   if (n.nodeType !== 1) return;
-  if (n.hasAttribute('data-pe-ui') || n.id === 'pe-css' || n.id === 'pe-layout' || n.id === 'pe-script') { n.remove(); return; }
-  if (n.tagName === 'SCRIPT' && /panel-editor\.js/.test(n.getAttribute('src') || '')) { n.remove(); return; }
+  if (n.hasAttribute('data-pe-ui') || n.id === 'pe-css' || n.id === 'pe-layout') { n.remove(); return; }
+  if (!keepEditor) {
+    if (n.id === 'pe-script' || (n.tagName === 'SCRIPT' && /panel-editor\.js/.test(n.getAttribute('src') || ''))) {
+      n.remove(); return;
+    }
+  }
   Array.from(n.attributes).forEach(function (a) {
     if (/^data-pe-/.test(a.name) || a.name === 'contenteditable') n.removeAttribute(a.name);
   });
@@ -946,8 +986,11 @@ function cleanNode(n) {
     Array.from(n.classList).forEach(function (c) { if (/^pe-/.test(c)) n.classList.remove(c); });
     if (!n.getAttribute('class')) n.removeAttribute('class');
   }
-  Array.from(n.children).forEach(cleanNode);
+  Array.from(n.children).forEach(function (ch) { cleanNode(ch, keepEditor); });
 }
+
+
+
 function cleanElementHTML(el) {
   syncLiveFields(el);
   var c = el.cloneNode(true);
@@ -1018,20 +1061,43 @@ function bakeElementHTML(el) {
 }
 
 
-
-function cleanDocument(forVerify) {
+function cleanDocument(forVerify, keepEditor, standalone) {
   syncLiveFields(document.body);
   var d = document.documentElement.cloneNode(true);
   Array.from(d.querySelectorAll('[data-pe-ui]')).forEach(function (n) { n.remove(); });
-  cleanNode(d);
+  cleanNode(d, keepEditor && !forVerify && !standalone);
   var b = d.querySelector('body'); if (b) b.classList.remove('pe-editing');
   var r = d.querySelector('[data-pe-root]'); if (r) r.removeAttribute('data-pe-root');
   PE.lastReset = normalizeBoot(d);
 
-
-  /* legacy: рантаймы теперь в ядре — вырезаем инжектированные скрипты старых версий */
+  /* Удаляем служебные рантайм-теги ядра — оно создаст их заново при запуске */
   Array.from(d.querySelectorAll('script[id^="av-"][id$="-runtime"]')).forEach(function (n) { n.remove(); });
+  var tg = d.querySelector('#av-touch-guard'); if (tg) tg.remove();
 
+  /* Оставляем только последний актуальный <style> от Tailwind (убираем дубли) */
+  var twStyles = Array.from(d.querySelectorAll('style')).filter(function (s) {
+    return s.id === 'av-tailwind-css' || /tailwindcss v\d/.test(s.textContent || '');
+  });
+  if (twStyles.length > 1) {
+    twStyles.slice(0, -1).forEach(function (s) { s.remove(); });
+  }
+  if (twStyles.length) {
+    twStyles[twStyles.length - 1].id = 'av-tailwind-css';
+  }
+
+  /* Автономный режим («Сохранить без»): вырезаем tailwindcss.js, а конфиг прячем в спящий тег */
+  if (standalone) {
+    Array.from(d.querySelectorAll('script')).forEach(function (sc) {
+      var src = sc.getAttribute('src') || '';
+      var txt = sc.textContent || '';
+      if (/tailwindcss\.js|cdn\.tailwindcss\.com/i.test(src)) {
+        sc.remove();
+      } else if (!src && /\btailwind\.config\s*=/.test(txt)) {
+        sc.setAttribute('type', 'text/tailwindcss-config');
+        sc.id = 'av-tailwind-config';
+      }
+    });
+  }
 
   if (forVerify) {
     var st = d.querySelector('[data-panel-root], #panel-stage');
@@ -1039,10 +1105,12 @@ function cleanDocument(forVerify) {
     Array.from(d.querySelectorAll('script[src]')).forEach(function (n) {
       if (/cr-com-lib|webxpanel/i.test(n.getAttribute('src') || '')) n.remove();
     });
-    var tg = d.querySelector('#av-touch-guard'); if (tg) tg.remove();
   }
   return '<!DOCTYPE html>\n' + d.outerHTML + '\n';
 }
+
+
+
 
 function pathOf(n) {
   var parts = [], el = n, guard = 0;
@@ -3017,14 +3085,30 @@ function renderLib() {
 }
 
 function renderAll() { renderProps(); renderStates(); renderJoins(); renderCode(); fillScreens(); paintBadges(); paintStats(); }
+
 function exportDoc() {
-  var html = cleanDocument();
+  var html = cleanDocument(false, true);
   var name = (document.title || 'panel').replace(/[^\wа-яё.-]+/gi, '_').slice(0, 40) + '.html';
   download(html, name, 'text/html;charset=utf-8');
   var sv = screensOfKind('saver')[0];
-  toast('ok', 'Сохранено: ' + name + ' · старт: ' + (PE.bootScreen || 'как в исходнике') + ' · заставка ' + (sv && isOn(sv) ? 'вкл' : 'выкл'));
+  toast('ok', 'Сохранено (рабочий файл с редактором): ' + name + ' · старт: ' + (PE.bootScreen || 'как в исходнике') + ' · заставка ' + (sv && isOn(sv) ? 'вкл' : 'выкл'));
   setTimeout(verifySaved, 200);
 }
+
+
+
+function exportCleanDoc() {
+  var html = cleanDocument(false, false, true);
+  var base = (document.title || 'panel').replace(/[^\wа-яё.-]+/gi, '_').slice(0, 36);
+  var name = base + '_standalone.html';
+  download(html, name, 'text/html;charset=utf-8');
+  var sv = screensOfKind('saver')[0];
+  toast('ok', 'Автономный билд (без Tailwind и редактора): ' + name + ' · заставка ' + (sv && isOn(sv) ? 'вкл' : 'выкл'));
+  setTimeout(verifySaved, 200);
+}
+
+
+
 
 /* ===================== ИНТЕРФЕЙС ===================== */
 var bar = ui(h('div')); bar.id = 'pe-bar';
@@ -3048,11 +3132,17 @@ bar.innerHTML =
   '<span class="pe-chip act" id="pe-ajoin" title="Активный экран и его digital join">▣ <b>—</b></span>' +
   '<span class="pe-chip" id="pe-sstat">экраны <b>0</b> · диалоги <b>0</b></span>' +
   '<span class="pe-chip" id="pe-scale">масштаб <b>—</b></span>' +
+
+
   '<span class="pe-chip" id="pe-jstat">join <b>0</b></span>' +
-  '<span class="pe-chip" id="pe-stat">режим <b>просмотр</b></span>' +
-  '<button class="pe-btn pri" id="pe-export">💾 Сохранить</button>' +
+  '<button class="pe-btn pri" id="pe-export" title="Сохранить рабочий файл с редактором и Tailwind (Ctrl+S)">💾 Сохранить</button>' +
+  '<button class="pe-btn amb" id="pe-export-clean" title="Сохранить автономный билд без редактора и без Tailwind">📦 Сохранить без</button>' +
   '<button class="pe-btn ico" id="pe-dockbtn" title="Tab">⇥</button>' +
   '<button class="pe-btn ico" id="pe-hide" title="H">▴</button>';
+
+
+
+
 document.body.appendChild(bar);
 var handle = ui(h('button')); handle.id = 'pe-handle'; handle.innerHTML = '▾ Panel Editor';
 document.body.appendChild(handle);
@@ -3097,7 +3187,6 @@ function setEdit(v) {
   document.body.classList.toggle('pe-editing', v);
   $('pe-toggle').classList.toggle('on', v);
   $('pe-toggle').textContent = v ? '✎ Правка: вкл' : '✎ Правка';
-  $('pe-stat').innerHTML = 'режим <b>' + (v ? 'правка' : 'просмотр') + '</b>';
   if (v) { PE.root = findRoot(); if (!PE.bar) setBar(true); else { dock.classList.toggle('on', PE.dock); loop(); renderAll(); } }
   else {
     cancelAnimationFrame(PE.raf); PE.raf = 0; hideOv(); PE.sel = null; PE.textNodes = [];
@@ -3119,6 +3208,7 @@ $('pe-joins2').onclick = function () { if (!PE.on) setEdit(true); setTab('joins'
 $('pe-code2').onclick = function () { if (!PE.on) setEdit(true); setTab('code'); };
 $('pe-offset').onclick = function () { setOffset(!PE.offset); };
 $('pe-export').onclick = exportDoc;
+$('pe-export-clean').onclick = exportCleanDoc;
 $('pe-dockbtn').onclick = function () { setDock(!PE.dock); };
 $('pe-hide').onclick = function () { setBar(false); };
 handle.onclick = function () { setBar(true); };
@@ -3220,7 +3310,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.1 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.2 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 })();

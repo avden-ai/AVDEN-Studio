@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.1 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.2 «Dual Transport»
    Controller-First Runtime для AV-панелей · сменные транспорты · декларативный DOM
 
    Copyright 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
@@ -27,9 +27,11 @@
    • Panel.rebuild() / fit()          — перепривязка DOM и масштабирование сцены
    • Panel.diagnostics() / stats()    — диагностика привязок и состояния моста
 
-   1. Исправлено - увод курсора мыши с кнопки без выдачи joun = 0
+   1. Исправлено - увод курсора мыши с кнопки без выдачи join = 0
    2. Убрано появление меню при удержании пальца на сенсорных экранах
    3. Поддержка одновременного digital и state-analog join на мультикнопках
+   4. Гарантированное скрытие элементов с data-visibility-join поверх flex/grid стилей
+   5. Отображение data-visibility-join в диагностике привязок (Panel.bindings)
 
    ===================================================================================== */
 
@@ -40,7 +42,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.1';
+  var CORE_VERSION = '3.1.2';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -1391,6 +1393,13 @@
       if (isEditorNode(el) || el.closest('[data-no-join]')) return;
       out.push({ t: 'D', j: getDigitalJoin(el), el: el });
     });
+
+    document.querySelectorAll('[data-visibility-join]').forEach(function (el) {
+      if (isEditorNode(el) || el.closest('[data-no-join]')) return;
+      var vj = normJoin(el.getAttribute('data-visibility-join'));
+      if (vj) out.push({ t: 'D', j: vj, el: el });
+    });
+
     document.querySelectorAll('[data-join-analog],[data-analog-join],[data-state-join]').forEach(function (el) {
       if (isEditorNode(el) || el.closest('[data-no-join]')) return;
       var aj = getAnalogJoin(el);
@@ -1830,14 +1839,18 @@ function refreshRuntime() {
       e.preventDefault();
     });
 
-    if (!document.getElementById('av-touch-guard')) {
-      var st = document.createElement('style');
-      st.id = 'av-touch-guard';
-      st.textContent =
-        'body:not(.pe-editing) [data-panel-root], body:not(.pe-editing) #panel-stage { touch-action: none; -webkit-touch-callout: none; }' +
-        'body:not(.pe-editing) [data-list-join], body:not(.pe-editing) #book-list, body:not(.pe-editing) #jb-log { touch-action: pan-y; }';
-      document.head.appendChild(st);
-    }
+
+ var st = document.getElementById('av-touch-guard') || document.createElement('style');
+    st.id = 'av-touch-guard';
+    st.textContent =
+      'body:not(.pe-editing) [data-vis-hidden],' +
+      'body:not(.pe-editing) .hidden[data-visibility],' +
+      'body:not(.pe-editing) .hidden[data-visibility-join] { display: none !important; }' +
+      'body:not(.pe-editing) [data-panel-root], body:not(.pe-editing) #panel-stage { touch-action: none; -webkit-touch-callout: none; }' +
+      'body:not(.pe-editing) [data-list-join], body:not(.pe-editing) #book-list, body:not(.pe-editing) #jb-log { touch-action: pan-y; }';
+    if (!st.isConnected) document.head.appendChild(st);
+
+
 
     window.addEventListener('resize', function () { fitStage(); updateVerticalSliders(); });
     window.addEventListener('orientationchange', fitStage);
