@@ -3560,7 +3560,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.2 · screen join shown in ▣ chip$1']
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.3 · screen join shown in ▣ chip$1']
   ];
 
   var ATTRS_MAP = {
@@ -3653,6 +3653,19 @@ setTimeout(function () {
     });
   });
   mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  var togBtn = document.getElementById('pe-toggle');
+  if (togBtn) {
+    togBtn.addEventListener('click', function () {
+      if (lang === 'en') translateTree(togBtn);
+    });
+  }
+  window.addEventListener('keydown', function (e) {
+    if (lang === 'en' && e.key && e.key.toLowerCase() === 'e') {
+      setTimeout(function () { var b = document.getElementById('pe-toggle'); if (b) translateTree(b); }, 0);
+    }
+  });
+
 
   /* Кнопка переключения языка RU / EN в верхней панели */
   var barEl = document.getElementById('pe-bar');
