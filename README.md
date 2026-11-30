@@ -1,135 +1,161 @@
+**English** | [Русский](README.ru.md)
+
 # AVDEN-Studio (AV-CORE & Panel Editor)
 
-**Открытый, вендоронезависимый HTML-first фреймворк и визуальный WYSIWYG-редактор для создания сенсорных интерфейсов управления AV-оборудованием (Node-RED, Wiren Board, Crestron, Q-SYS, AMX).**
+**An open-source, vendor-agnostic, HTML-first framework and in-browser WYSIWYG visual editor for building touch control interfaces for AV and smart home systems (Node-RED, Wiren Board, Crestron, Q-SYS, AMX).**
 
-> **Проект:** AVDEN-Studio · **Автор и создатель архитектуры:** Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev) · 2026
+> **Project:** AVDEN-Studio · **Author & Architect:** Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич) · 2026
 
 ---
-<img width="1340" height="672" alt="Page2" src="https://github.com/user-attachments/assets/196bd9e9-b574-4b62-98e9-fbcfaceced06" />
 
-## Философия и ключевые особенности
 
-Проект создан как современная открытая альтернатива традиционным инструментам разработки AV-интерфейсов (Crestron Construct, VTPro-e, Node-RED Dashboard) и построен на пяти фундаментальных принципах:
+## Philosophy & Key Features
 
-1. **LLM-Native & Human-in-the-Loop (Стек для нейросетей и инженеров).**
-   Архитектура изначально спроектирована для генерации экранов и виджетов с помощью больших языковых моделей (LLM) по спецификации [`AV-SKILL.md`](AV-SKILL.md). Нейросеть генерирует чистый семантический HTML/CSS без проприетарных форматов, а встроенный визуальный редактор (**Panel Editor**) обеспечивает точную ручную доводку, привязку сигналов и контроль целостности.
+This project is designed as a modern, open-source alternative to traditional AV interface development tools (Crestron Construct, VTPro-e, Node-RED Dashboard) and is built on five core principles:
+
+1. **LLM-Native & Human-in-the-Loop (Built for Both AI and Engineers).**
+   The architecture is engineered from the ground up for generating screens and widgets with Large Language Models (LLMs) using the [`AV-FULL-PANEL-SKILL.md`](AV-FULL-PANEL-SKILL.md) and [`AV-SCREEN.md`](AV-SCREEN.md) specifications. The LLM outputs clean, semantic HTML/CSS without proprietary formats, while the built-in visual editor (**Panel Editor**) provides precise manual fine-tuning, signal binding, and integrity validation.
 2. **Pure HTML-First & Declarative Data-Contracts.**
-   HTML-разметка является единственным источником истины. Вся логика взаимодействия (кнопки, слайдеры, навигация, вкладки, мульти-списки, маршрутизация видео, удержание пресетов) описывается декларативно через канонические `data-*` атрибуты без написания бизнес-логики на JavaScript.
-3. **Vendor-Agnostic Dual Transport (Абстракция транспорта).**
-   Интерфейс полностью изолирован от протокола контроллера. Единый слой сигналов (`Digital`, `Analog`, `String`, `Smart`) работает поверх:
-   - **WebSocket** (универсальный JSON-протокол для Node-RED, Q-SYS, AMX, Python-бэкендов);
+   HTML markup is the single source of truth. All interaction logic (buttons, sliders, navigation, tabs, dynamic lists, video routing, preset hold-to-save) is declared through canonical `data-*` attributes with zero custom JavaScript business logic required.
+3. **Vendor-Agnostic Dual Transport.**
+   The UI layer is completely decoupled from the control processor protocol. A unified signal layer (`Digital`, `Analog`, `String`, `Smart`) runs seamlessly over:
+   - **WebSocket** (universal JSON protocol for Node-RED, Q-SYS, AMX, Python backends);
    - **Crestron** (`CrComLib` / `WebXPanel`);
-   - **Mock** (встроенный локальный имитатор ответов контроллера для автономной отладки и демо).
+   - **Mock** (built-in local controller response simulator for offline debugging and demos).
 4. **In-Browser WYSIWYG IDE & Dual-Mode Export.**
-   Визуальный редактор (`panel-editor.js`) подключается непосредственно к рабочей панели в браузере. Поддерживает живую правку геометрии (Smart Guides, групповое выравнивание), реестр join-ов, менеджер кнопок с несколькими визуальными состояниями, а при экспорте умеет сохранять как рабочий файл с редактором, так и полностью автономный билд без Tailwind и редактора с верификацией первого кадра в изолированном `iframe`.
-5. **Field-Ready Commissioning (Инженерная диагностика на объекте).**
-   В интерфейс встроен автономный терминал пусконаладки: живой журнал сигналов `TX/RX`, визуальные бейджи join-ов поверх элементов, генератор тестовых RX-команд и защита статических надписей от перезаписи (`data-text-lock`). Защита надписей может быть снята в редакторе, и их можно будет изменять через join (string).  
-
-## Структура репозитория
+   The visual editor (`panel-editor.js`) attaches directly to a live panel in the browser. It supports live geometry editing (Smart Guides, group alignment), a join registry, a multi-state button manager, and dual export modes: saving a working project file with the editor attached, or exporting a standalone production build without Tailwind and the editor, complete with first-frame verification in an isolated `iframe`.
+5. **Field-Ready Commissioning (On-Site Engineering Diagnostics).**
+   An autonomous commissioning terminal is built right into the interface: a live `TX/RX` signal log, visual join badges overlaid on elements, a test RX command generator, and static label protection against accidental runtime overwrites (`data-text-lock`). Label locks can be toggled in the editor so text can also be updated dynamically via string joins.
+## Repository Structure
 
 ```text
-├── av-core.js                    # Ядро рантайма v3.1.2 (транспорты, DOM-привязки, списки, маршруты)
-├── panel-editor.js               # Встраиваемый визуальный редактор v4.4.2
-├── tailwindcss.js                # Локальный JIT-компилятор Tailwind CSS v3.4.17 (MIT, для офлайн-разработки)
-├── index_1.html … index_17.html  # Готовые темы и шаблоны интерфейса (разметка, CSS-токены, отладчик)
-├── multi_state_button_demo.html  # Демонстрация и песочница кнопок с несколькими состояниями (AVStates)
-├── AV-FULL-PANEL-SKILL.md        # Полный системный промпт для генерации проекта index.html с нуля
-├── AV-TEMPLATE-SKILL.md          # Спецификация для генерации фирменного стартового шаблона (template.html)
-├── AV-SCREEN.md                  # Спецификация для генерации отдельных экранов (страниц и диалогов)
-├── AV-WIDGET.md                  # Спецификация для генерации автономных виджетов и карточек управления
-├── docs/                         # Документация, базовый шаблон и дополнения
-│   ├── AVDEN_QuickStart.docx     # Краткое руководство пользователя и инженера (Word)
-│   ├── starter_template.html     # Чистый базовый шаблон панели 1280×720
-│   └── addons/                   # Готовые модульные экраны и виджеты от локальных LLM как пример
-├── README.md                     # Основная документация проекта
-├── NOTICE                        # Архитектурный манифест, атрибуция автора и сторонние лицензии (MIT)
-└── LICENSE                       # Лицензия Apache License 2.0
+├── av-core.js                        # Core runtime v3.1.2 (transports, DOM bindings, dynamic lists, routing)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.3 (live RU / EN switcher in toolbar)
+├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
+│
+├── index_1.html … index_17.html      # Ready-to-use UI themes & panel templates
+├── multi_state_button_demo.html      # Multi-state button (AVStates) showcase & sandbox
+│
+├── AV-FULL-PANEL-SKILL.md            # Prompt for generating an entire index.html project from scratch (EN)
+├── AV-TEMPLATE-SKILL.md              # Prompt for generating a branded template.html shell (EN)
+├── AV-SCREEN.md                      # Prompt for generating standalone screens & dialogs (EN)
+├── AV-WIDGET.md                      # Prompt for generating modular control widgets (EN)
+│
+├── README.md                         # Main project documentation (EN + link to README.ru.md)
+├── README.ru.md                      # Russian project documentation (RU + link to README.md)
+├── NOTICE                            # Architectural manifesto & author attribution (EN, Apache 2.0 Section 4d)
+├── LICENSE                           # Apache License 2.0 text
+│
+└── docs/
+    ├── starter_template.html         # Clean 1280×720 base panel template (EN)
+    ├── starter_template.ru.html      # Clean 1280×720 base panel template (RU)
+    ├── AVDEN_QuickStart.docx         # Engineering quick-start guide (EN)
+    ├── AVDEN_QuickStart.ru.docx      # Engineering quick-start guide (RU)
+    │
+    ├── addons/                       # Ready-to-paste modular screens & widgets (EN)
+    │   ├── starter_all_screens.html
+    │   ├── 01_screen_climate.txt
+    │   ├── 02_screen_audio_mixer.txt
+    │   ├── 03_screen_video_matrix.txt
+    │   ├── 04_screen_ptz_cameras.txt
+    │   ├── 05_screen_vks_call.txt
+    │   └── 06_widget_screen.txt
+    │
+    └── ru/                           # Russian versions of LLM prompts & modular add-ons
+        ├── AV-FULL-PANEL-SKILL.ru.md
+        ├── AV-TEMPLATE-SKILL.ru.md
+        ├── AV-SCREEN.ru.md
+        ├── AV-WIDGET.ru.md
+        └── addons/
+            ├── starter_all_screens.ru.html
+            ├── 01_screen_climate.txt
+            ├── 02_screen_audio_mixer.txt
+            ├── 03_screen_video_matrix.txt
+            ├── 04_screen_ptz_cameras.txt
+            ├── 05_screen_vks_call.txt
+            └── 06_widget_screen.txt
 
 ```
 
 ---
-## Быстрый старт
+## Quick Start
 
-Проект не требует сборки, Node.js, npm или доступа к интернету (CDN) — достаточно любого статического веб-сервера или локального открытия HTML-файла в браузере. Локальный JIT-компилятор `tailwindcss.js` уже включён в репозиторий для мгновенной офлайн-разработки, а финальный продакшн-билд экспортируется с полностью «запечённым» CSS.
+This project requires no build steps, Node.js, npm, or internet access (CDN)—simply serve the folder with any static web server or open the HTML file directly in a browser. A local `tailwindcss.js` JIT compiler is bundled in the repository for instant offline development, while the final production build is exported with all CSS baked in.
 
-### 1. Режимы запуска (URL-параметры)
-- **Подключение к Node-RED / универсальному WebSocket:**
+### 1. Launch Modes (URL Parameters)
+- **Connecting to Node-RED / Universal WebSocket:**
   `index_1.html?transport=ws&ws=ws://192.168.1.49:1880/socket`
 
-> **Важное замечание по настройке WebSocket:**  
-> По умолчанию адрес WebSocket-сервера зашит в начале ядра `av-core.js` в константе:
+> **Important Note on WebSocket Configuration:**  
+> By default, the WebSocket server address is defined at the top of `av-core.js` in the following constant:
 > ```javascript
 > var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
 > ```
-> Указать свой адрес сервера или контроллера можно любым из четырёх способов (в порядке приоритета):
-> 1. **Через URL-параметр:** `?ws=ws://<ваш-ip>:<порт>/socket`
-> 2. **В разметке HTML:** добавить атрибут `data-ws-url="ws://..."` на корневой контейнер `#panel-stage`
-> 3. **В рантайме (из скрипта или консоли):** вызвать `Panel.use('ws', { url: 'ws://...' })`
-> 4. **Постоянно в коде:** изменить значение `DEFAULT_WS` в файле `av-core.js`
+> You can specify your own server or controller address in any of four ways (in order of priority):
+> 1. **Via URL parameter:** `?ws=ws://<your-ip>:<port>/socket`
+> 2. **In HTML markup:** add the `data-ws-url="ws://..."` attribute to the root `#panel-stage` container
+> 3. **At runtime (from script or console):** call `Panel.use('ws', { url: 'ws://...' })`
+> 4. **Permanently in code:** change the `DEFAULT_WS` value inside `av-core.js`
+### 2. Panel Editor Keyboard Shortcuts
+- `E` — toggle visual edit mode on / off
+- `J` — show / hide element join badges overlay
+- `S` — select the currently active screen / dialog
+- `Tab` — hide / show the right inspector sidebar
+- `H` — hide / show the top toolbar
+- `O` — toggle canvas margin and auto-scaling
+- `Ctrl + Z` / `Ctrl + Y` — undo and redo actions
+- `Ctrl + S` — save working project file (with editor and `tailwindcss.js`)
 
-### 2. Горячие клавиши Panel Editor
-- `E` — включить / выключить режим визуального редактирования
-- `J` — показать / скрыть бейджи join-сигналов поверх элементов
-- `S` — выделить активный экран / диалог
-- `Tab` — скрыть / показать боковую панель инспектора
-- `H` — скрыть / показать верхнюю панель инструментов
-- `O` — включить / выключить отступ и масштабирование холста
-- `Ctrl + Z` / `Ctrl + Y` — отмена и повтор действий
-- `Ctrl + S` — сохранить рабочий файл проекта (с редактором и `tailwindcss.js`)
-
-### 3. Подключение библиотек Crestron (опционально)
-Репозиторий не содержит проприетарных файлов Crestron (`cr-com-lib.*.js`, `webxpanel.*.js`).
-* В режимах `mock` и `ws` (Node-RED, Q-SYS, AMX) интерфейс работает полностью автономно без сторонних библиотек.
-* Для работы в нативном режиме `crestron` поместите скомпилированный файл `cr-com-lib.*.js` рядом с `index_1.html` — в разметке шаблонов он уже прописан **перед** ядром `av-core.js`:
+### 3. Connecting Crestron Libraries (Optional)
+This repository does not include proprietary Crestron files (`cr-com-lib.*.js`, `webxpanel.*.js`).
+* In `mock` and `ws` modes (Node-RED, Q-SYS, AMX), the interface runs 100% standalone with no external dependencies.
+* To run in native `crestron` mode, place your compiled `cr-com-lib.*.js` file next to `index_1.html`—the template markup already references it **before** `av-core.js`:
   ```html
-  <!-- ═══════════ ЯДРО ═══════════ -->
+  <!-- ═══════════ CORE ═══════════ -->
   <script src="cr-com-lib.21e0d0c2.js"></script>
   <script src="av-core.js"></script>
   ```
+### 4. Dual Export Modes & Re-attaching the Editor (`panel-editor.js`)
 
-### 4. Два режима сохранения и повторное подключение редактора (`panel-editor.js`)
+Two export modes are available in the **Panel Editor** top toolbar:
 
-В верхней панели **Panel Editor** доступны два режима экспорта:
+1. **“💾 Save” (`Ctrl + S`) — Working File for Ongoing Development:**
+   * Saves the HTML file with `tailwindcss.js` and `panel-editor.js` still linked so you can reopen it and continue editing immediately without manually touching the code.
+   * Automatically strips temporary editor overlays, resets the stage to its initial “first frame,” and deduplicates Tailwind `<style>` tags so the file size never bloats across repeated saves.
+2. **“📦 Export Build” — Standalone Production Build (`*_standalone.html`):**
+   * Strips the editor loader (`#pe-script`) and the `tailwindcss.js` JIT compiler script.
+   * Bakes all used Tailwind CSS rules directly into `<head>` (`<style id="av-tailwind-css">`) and stores the theme configuration in an inert `<script type="text/tailwindcss-config" id="av-tailwind-config">` tag.
+   * The resulting file runs 100% standalone with zero external JS dependencies and is ready to deploy onto a touch panel.
 
-1. **«💾 Сохранить» (`Ctrl + S`) — рабочий файл для продолжения разработки:**
-   * Сохраняет HTML-файл с подключёнными `tailwindcss.js` и `panel-editor.js`, чтобы вы могли сразу открыть его и продолжить правку без ручного редактирования кода.
-   * Автоматически очищает временные оверлеи редактора, сбрасывает сцену в исходный «первый кадр» и удаляет дублирующиеся теги `<style>` от Tailwind, чтобы размер файла не рос при многократных сохранениях.
-2. **«📦 Сохранить без» — автономный продакшн-билд (`*_standalone.html`):**
-   * Вырезает загрузчик редактора (`#pe-script`) и скрипт компилятора `tailwindcss.js`.
-   * «Запекает» все использованные стили Tailwind прямо в `<head>` (`<style id="av-tailwind-css">`), а конфигурацию темы сохраняет в неисполняемый тег `<script type="text/tailwindcss-config" id="av-tailwind-config">`.
-   * Итоговый файл работает на 100% автономно без сторонних JS-зависимостей и готов к загрузке на сенсорную панель.
-
-#### Как сделать любой HTML-файл (новый или автономный `*_standalone.html`) снова редактируемым:
-1. Откройте HTML-файл в любом текстовом редакторе и убедитесь, что строка подключения `panel-editor.js` добавлена **после** `<script src="av-core.js"></script>` и **перед** закрывающим тегом `</body>` (а файлы `tailwindcss.js` и `panel-editor.js` лежат в той же папке):
+#### How to Make Any HTML File (New or `*_standalone.html`) Editable Again:
+1. Open the HTML file in any text editor and make sure the `panel-editor.js` script tag is placed **after** `<script src="av-core.js"></script>` and **before** the closing `</body>` tag (with `tailwindcss.js` and `panel-editor.js` in the same folder):
    ```html
    <script src="av-core.js"></script>
-   <!-- ... код отладчика ... -->
+   <!-- ... debugger code ... -->
    <script src="panel-editor.js" id="pe-script"></script>
    ```
-2. Откройте файл в браузере и нажмите клавишу **`E`** (или кнопку **«✎ Правка»** в верхней панели).
-3. Если файл был сохранён в режиме **«📦 Сохранить без»**, редактор при запуске автоматически обнаружит отсутствие живого Tailwind, восстановит `tailwind.config`, удалит статический `#av-tailwind-css` и динамически подключит `tailwindcss.js` — можно сразу вставлять новые экраны и виджеты.
+2. Open the file in a browser and press **`E`** (or click **“✎ Edit”** in the top toolbar).
+3. If the file was exported in **“📦 Export Build”** mode, the editor will automatically detect the missing live Tailwind runtime on startup, restore `tailwind.config`, remove the static `#av-tailwind-css` tag, and dynamically load `tailwindcss.js`—allowing you to insert new screens and widgets right away.
 
-> **Важно:** обязательно указывайте атрибут `id="pe-script"` — по нему экспортер находит и аккуратно удаляет загрузчик редактора при финальном сохранении.
+> **Important:** Always include the `id="pe-script"` attribute—the exporter uses it to locate and cleanly strip the editor loader during final production export.
+## Controlling Screens & Elements via WebSocket
 
-## Управление окнами и элементами по WebSocket
+Screens, dialogs, and UI controls update their states in response to simple JSON messages sent from a control processor or Node-RED. Joins can be either numeric or named. User interactions on the panel also emit matching JSON messages (signal type, join name/number, and value) back over WebSocket. Static label protection can be toggled off in the editor so text elements can be updated dynamically via string joins.
 
-Окна, диалоги и элементы управления изменяют своё состояние по командам с контроллера или из Node-RED через простые JSON-сообщения. Join могут быть числовыми или именованными. Сообщения (тип сигнала, имя join и значение) также поступают от панели по WebSocket при действиях пользователя. Защита надписей может быть снята в редакторе, и их можно будет изменять через join (string).
-
-1. **Показать экран** с `join = "page.audio"`:
+1. **Show a screen** with `join = "page.audio"`:
    `{"type":"digital","join":"page.audio","value":1}`
-2. **Сделать кнопку визуально активной:**
+2. **Set a button’s visual active state:**
    `{"type":"digital","join":"222","value":1}`
-3. **Установить слайдер на 17%:**
+3. **Set a slider to 17%:**
    `{"type":"analog","join":"2","value":17}`
-4. **Управление видимостью (`Visibility Join`):** если в редакторе для элемента задан `data-visibility-join`, его можно скрывать и показывать значениями `0` и `1` (`{"type":"digital","join":"...","value":0}`).
-5. **Кнопки с несколькими состояниями (`AVStates`):** текущий визуальный вид переключается через их `Analog Join` (`{"type":"analog","join":"...","value":2}`).
+4. **Visibility Control (`Visibility Join`):** when `data-visibility-join` is assigned to an element in the editor, it can be hidden or shown using `0` and `1` (`{"type":"digital","join":"...","value":0}`).
+5. **Multi-State Buttons (`AVStates`):** switch the active visual state via the button’s `Analog Join` (`{"type":"analog","join":"...","value":2}`).
+## Managing Address Books & Lists via WebSocket
 
-## Управление адресной книгой и списками по WebSocket
+Dynamic lists (such as a video conferencing directory with `data-list-join="phonebook"`) are controlled from a processor or Node-RED via `smart` JSON messages. Each row automatically receives string joins formatted as `book.<number>.name`, `book.<number>.desc`, `book.<number>.number`, along with the `book.count` readout.
 
-Динамические списки (например, телефонная книга ВКС с `data-list-join="phonebook"`) управляются с контроллера или из Node-RED через JSON-сообщения типа `smart`. Каждой строке автоматически назначаются текстовые join-ы вида `book.<number>.name`, `book.<number>.desc`, `book.<number>.number` и счётчик `book.count`.
-
-### 1. Добавить или обновить запись (`action: "add"`)
-Если запись с таким `number` уже есть в списке, она обновится; если нет — добавится в конец:
+### 1. Add or Update an Entry (`action: "add"`)
+If an entry with the same `number` already exists in the list, it is updated in place; otherwise, it is appended to the end:
 ```json
 {
   "type": "smart",
@@ -137,17 +163,17 @@
   "value": {
     "action": "add",
     "item": {
-      "name": "Переговорная 05.300",
-      "desc": "Тюмень · новый корпус",
+      "name": "Conference Room 05.300",
+      "desc": "Building B · 5th Floor",
       "number": "53001",
       "join": 411
     }
   }
 }
 ```
-*(Поле `"join"` задаёт digital-сигнал, который отправит панель при клике на эту строку; если его не указывать, ядро автоматически назначит `book.53001`.)*
+*(The `"join"` field defines the digital signal emitted when the user taps this row; if omitted, the runtime automatically assigns `book.53001`.)*
 
-### 2. Удалить запись по номеру (`action: "remove"`)
+### 2. Remove an Entry by Number (`action: "remove"`)
 ```json
 {
   "type": "smart",
@@ -159,91 +185,94 @@
 }
 ```
 
-### 3. Загрузить весь список целиком или очистить (`set` / `clear`)
-* **Заменить весь список:** `{"type":"smart","join":"phonebook","value":{"action":"set","items":[ ... ]}}`
-* **Очистить список:** `{"type":"smart","join":"phonebook","value":{"action":"clear"}}`
+### 3. Replace the Entire List or Clear It (`set` / `clear`)
+* **Replace the entire list:** `{"type":"smart","join":"phonebook","value":{"action":"set","items":[ ... ]}}`
+* **Clear the list:** `{"type":"smart","join":"phonebook","value":{"action":"clear"}}`
 
 ---
+## AI-Generation Workflow (LLM Integration)
 
-## Воркфлоу с нейросетями (AI-Generation)
+Four specialized prompt files tailored to different stages of development are included in the repository (alongside ready-to-use modular screens and widgets in `docs/addons/`):
 
-В репозитории доступны четыре специализированных промпт-файла под разные уровни задач (а также готовые модульные экраны и виджеты в папке `docs/addons/`):
+### A. Generating a Full Project from Scratch (`AV-FULL-PANEL-SKILL.md`)
+Use this prompt file when you want to build an **entire `index.html` interface from scratch** based on a specification, sketch, or screenshot of an existing system:
+1. Pass [`AV-FULL-PANEL-SKILL.md`](AV-FULL-PANEL-SKILL.md) as the system instruction to your LLM (Claude, GPT, Gemini, Cursor) along with your project description or reference screenshot.
+2. Save the generated code to a file (e.g., `my_panel.html`) next to `av-core.js`, `panel-editor.js`, and `tailwindcss.js`.
+3. Open the file in a browser and press **`E`**—all screens, dialogs, sliders, and join bindings are immediately ready for visual fine-tuning in **Panel Editor**.
 
-### А. Генерация нового проекта с нуля (`AV-FULL-PANEL-SKILL.md`)
-Используйте этот файл, когда нужно создать **целый интерфейс `index.html` с нуля** по текстовому ТЗ, наброску или скриншоту сторонней системы:
-1. Передайте файл [`AV-FULL-PANEL-SKILL.md`](AV-FULL-PANEL-SKILL.md) как системную инструкцию вашей LLM (Claude, GPT, Gemini, Cursor) и приложите описание задачи или скриншот.
-2. Сохраните сгенерированный код в файл (например, `my_panel.html`) рядом с `av-core.js`, `panel-editor.js` и `tailwindcss.js`.
-3. Откройте файл в браузере и нажмите **`E`** — все экраны, диалоги, слайдеры и join-сигналы сразу готовы к визуальной доводке в **Panel Editor**.
+### B. Generating a Custom Branded Starter Template (`AV-TEMPLATE-SKILL.md`)
+Use this prompt file when you need a **custom branded panel shell (`template.html`)** matching a specific client’s colors, visual identity, and screen resolution (complete with header, bottom dock bar, splash screen, system dialogs, and `#page-home`) to serve as a foundation for modular screens:
+1. Provide [`AV-TEMPLATE-SKILL.md`](AV-TEMPLATE-SKILL.md) to your LLM along with brand guidelines, color palette, target resolution (e.g., `1280×800` or portrait `800×1280`), and main menu sections.
+2. Save the resulting `template.html` next to `av-core.js`, `panel-editor.js`, and `tailwindcss.js`.
+3. All core CSS variables and `.av-*` classes remain intact, so any screen from `docs/addons/` or `AV-SCREEN.md` drops into the new design with zero manual re-theming.
+### C. Adding New Pages & Dialogs to a Project (`AV-SCREEN.md`)
+Use this prompt file to **extend a base or custom template** with new full-size pages (`<section class="av-page">`) or modal dialogs (`<div class="av-modal">`):
+1. Provide [`AV-SCREEN.md`](AV-SCREEN.md) in your LLM context.
+2. Describe the desired screen or dialog (e.g., *“Create a climate and motorized shades control page `page-climate`”*).
+3. Copy the generated HTML code to your clipboard and click **`📋` (Paste from Clipboard)** in the **Panel Editor** top toolbar—the editor automatically detects the container type, assigns unique joins, optionally adds a button to the bottom navigation bar, and binds all controls to `av-core.js`.
 
-### Б. Генерация фирменного стартового шаблона (`AV-TEMPLATE-SKILL.md`)
-Используйте этот файл, когда нужно создать **уникальный брендированный каркас панели (`template.html`)** под цвета, стиль и разрешение конкретного заказчика (с шапкой, нижним док-баром, сплэш-экраном, системными диалогами и главной страницей `#page-home`), чтобы затем наполнять его модулями:
-1. Передайте файл [`AV-TEMPLATE-SKILL.md`](AV-TEMPLATE-SKILL.md) в контекст вашей LLM и опишите брендбук, цветовую палитру, целевое разрешение (например, `1280×800` или портретное `800×1280`) и список разделов главного меню.
-2. Сохраните полученный `template.html` рядом с `av-core.js`, `panel-editor.js` и `tailwindcss.js`.
-3. Все базовые CSS-переменные и классы `.av-*` сохраняются нетронутыми, поэтому любые экраны из `docs/addons/` или `AV-SCREEN.md` вставляются в новый дизайн без ручной перекраски.
-
-### В. Добавление новых страниц и диалогов в проект (`AV-SCREEN.md`)
-Используйте этот файл, чтобы **дополнять базовый или кастомный шаблон** новыми полноразмерными страницами (`<section class="av-page">`) или модальными окнами (`<div class="av-modal">`):
-1. Передайте файл [`AV-SCREEN.md`](AV-SCREEN.md) в контекст вашей LLM.
-2. Опишите нужный экран или диалог (например: *«Сверстай страницу управления климатом и шторами `page-climate`»*).
-3. Скопируйте полученный HTML-код в буфер обмена и нажмите кнопку **`📋` (Вставить из буфера)** в верхней панели **Panel Editor** — редактор автоматически распознает тип окна, назначит уникальные join-ы, при необходимости добавит кнопку в нижнее меню и привяжет элементы к ядру `av-core.js`.
-
-### Г. Добавление автономных виджетов и карточек (`AV-WIDGET.md`)
-Используйте этот файл, чтобы **встраивать отдельные карточки управления** (`<div class="av-card">`) внутрь уже существующего экрана (например, блок управления проекционным экраном, термостатом или группой реле):
-1. Передайте файл [`AV-WIDGET.md`](AV-WIDGET.md) в контекст вашей LLM и опишите нужный виджет.
-2. Скопируйте сгенерированный HTML-код карточки и откройте вкладку **«Код → Вставить компонент»** в боковой панели **Panel Editor**.
-3. Выберите способ размещения: **«⤢ Поверх»** (свободное перемещение поверх вёрстки), **«↳ Внутрь»** (внутрь выделенного контейнера) или **«→ После»** (следом за выделенным элементом).
-
+### D. Adding Modular Widgets & Control Cards (`AV-WIDGET.md`)
+Use this prompt file to **embed standalone control cards** (`<div class="av-card">`) inside an existing screen (such as a projection screen controller, thermostat, or relay group):
+1. Provide [`AV-WIDGET.md`](AV-WIDGET.md) in your LLM context and describe the widget you need.
+2. Copy the generated HTML card markup and open the **“Code → Insert Component”** tab in the **Panel Editor** sidebar.
+3. Choose the placement mode: **“⤢ Float”** (free-floating overlay on the canvas), **“↳ Inside”** (nested inside the selected container), or **“→ After”** (inserted immediately after the selected element).
 
 ---
+## Video Wall Module (`LEDWall` v4)
 
-## Модуль видеостены (`LEDWall` v4)
+A built-in standalone widget for controlling multi-window video walls and video processors. It supports an unlimited number of displays, automatic SVG layout thumbnail generation, and safe card duplication in **Panel Editor** (when joins are remapped in the editor, the module reads updated signals directly from DOM attributes).
 
-Встроенный автономный виджет для управления многооконными видеостенами и видеопроцессорами. Поддерживает неограниченное количество экранов, автогенерацию SVG-миниатюр раскладок и безопасное дублирование карточек в **Panel Editor** (при ремапе join-ов в редакторе модуль подхватывает новые сигналы напрямую из DOM-атрибутов).
-
-### 1. Размещение на экране
-Добавьте пустой контейнер с атрибутом `data-lw-frame="<id>"` (должен совпадать с `id` в `window.LEDWALL_CONFIG.frames`):
+### 1. Placing on a Screen
+Add an empty container with the `data-lw-frame="<id>"` attribute (matching an `id` defined in `window.LEDWALL_CONFIG.frames`):
 ```html
 <div class="av-card p-4 flex flex-col gap-3" data-lw-frame="led1"></div>
 ```
 
-### 2. Настройка раскладок и источников (`window.LEDWALL_CONFIG`)
-* **Раскладки (`layouts`):** описывают сетку окон в процентах (`0–100%`) через хелпер `Z(id, x, y, w, h, prefix, fontSize, color)`. SVG-иконки кнопок раскладок строятся автоматически.
-* **Источники (`sources`):** формируют сетку кнопок в модальном окне `#modal-led-source` (`[data-lw-src-grid]`).
-* **Режим синхронизации (`controllerDriven`):**
-  * `false` — локальный отклик (панель сразу меняет раскладку и подписывает источник в окне, параллельно отправляя команды TX);
-  * `true` — строгое подтверждение от контроллера (UI обновляется только по входящим сигналам RX).
+### 2. Configuring Layouts & Sources (`window.LEDWALL_CONFIG`)
+* **Layouts (`layouts`):** define window grids in percentages (`0–100%`) using the `Z(id, x, y, w, h, prefix, fontSize, color)` helper. SVG icons for layout selector buttons are generated automatically.
+* **Sources (`sources`):** populate the button grid inside the `#modal-led-source` modal (`[data-lw-src-grid]`).
 
-### 3. Протокол сигналов (TX / RX контракт)
+* **Synchronization Mode (`controllerDriven`):**
+  * `false` *(Local / Optimistic mode)* — the panel switches layouts, opens the source picker dialog on zone tap, and updates the window label immediately while simultaneously sending TX commands.
+  * `true` *(Controller-Driven mode)* — the panel only emits TX pulses on user taps and waits for controller RX confirmation for every step:
+    1. Tapping a layout button sends `led1.set.<layout>` (`1`); the layout updates only when the controller sends back `string` `led1.layout` (or `digital` `led1.set.<layout>` = `1`).
+    2. Tapping a window zone sends `led1.<layout>.<zone>.open` (`1`); the source picker dialog `#modal-led-source` opens only when the controller responds with `digital` `led1.<layout>.<zone>.open` = `1` (allowing the processor to block editing or pre-select context).
+    3. Selecting a source inside the open dialog sends `led.src.<source>` (`1`); the window label updates via `string` `led1.<layout>.<zone>.name` (or `digital` `led.src.<source>` = `1` while the dialog is open).
 
-| Направление | Тип | Join (пример) | Назначение |
+
+### 3. Signal Protocol (TX / RX Contract)
+
+| Direction | Type | Join (Example) | Description |
 | :--- | :--- | :--- | :--- |
-| **TX** (Панель → Контроллер) | `Digital` | `led1.set.quad` | Импульс `1` при выборе раскладки «Четыре окна» |
-| **TX** (Панель → Контроллер) | `Digital` | `led1.quad.a.open` | Импульс `1` при клике по окну `A` (открытие выбора источника) |
-| **TX** (Панель → Контроллер) | `Digital` | `led.src.hdmi` | Импульс `1` при выборе источника «Ноутбук · HDMI» |
-| **RX** (Контроллер → Панель) | `String` | `led1.layout` | ID активной раскладки (`"full"`, `"duo"`, `"quad"`, `"pip"`) |
-| **RX** (Контроллер → Панель) | `String` | `led1.quad.a.name` | Имя текущего источника в окне `A` (`""` — сброс в заглушку) |
+| **TX** (Panel → Controller) | `Digital` | `led1.set.quad` | Pulse `1` when selecting the “Quad” layout |
+| **TX / RX** (Bidirectional) | `Digital` | `led1.quad.a.open` | **TX:** tap on window `A` · **RX (`1`):** open source picker dialog (when `controllerDriven: true`) |
+| **TX** (Panel → Controller) | `Digital` | `led.src.hdmi` | Pulse `1` when selecting the “Laptop · HDMI” source |
+| **TX / RX** (Toggle) | `Digital` | `led.ctrl.local` | Toggle panel logic mode (`1` — local/optimistic, `0` — controller-driven) |
+| **RX** (Controller → Panel) | `String` | `led1.layout` | Active layout ID (`"full"`, `"duo"`, `"quad"`, `"pip"`) |
+| **RX** (Controller → Panel) | `String` | `led1.layout.name` | Display name of the active layout shown in the card badge |
+| **RX** (Controller → Panel) | `String` | `led1.quad.a.name` | Current source label in window `A` (`""` resets to placeholder) |
+| **RX** (Controller → Panel) | `Digital` | `led.dialog.close` | Force-close the source picker dialog (`value: 1`) |
 
-### 4. Программный API (`window.LEDWall`)
-* `LEDWall.setLayout(frameId, layoutId)` — переключить раскладку на всех экземплярах видеостены `frameId`
-* `LEDWall.addLayout(frameId, layoutObj)` / `removeLayout(frameId, layoutId)` — добавить или удалить раскладку на лету
-* `LEDWall.addZone(frameId, layoutId, zoneObj)` / `removeZone(frameId, layoutId, zoneId)` — добавить или удалить окно внутри раскладки
-* `LEDWall.setBackground(frameId, layoutId, css)` — изменить фон раскладки
-* `LEDWall.setControllerDriven(bool)` — переключить режим синхронизации с контроллером
 
-## Лицензия, атрибуция и коммерческое использование
+### 4. Programmatic API (`window.LEDWall`)
+* `LEDWall.setLayout(frameId, layoutId)` — switch the layout across all instances of video wall `frameId`
+* `LEDWall.addLayout(frameId, layoutObj)` / `removeLayout(frameId, layoutId)` — dynamically add or remove a layout at runtime
+* `LEDWall.addZone(frameId, layoutId, zoneObj)` / `removeZone(frameId, layoutId, zoneId)` — dynamically add or remove a window inside a layout
+* `LEDWall.setBackground(frameId, layoutId, css)` — update the layout background style
+* `LEDWall.setControllerDriven(bool)` — toggle strict controller synchronization mode
+## License, Attribution & Commercial Use
 
-### Open Source лицензия
-Исходный код проекта распространяется под свободной лицензией **Apache License 2.0** (см. файл [`LICENSE`](LICENSE)).  
-При создании форков, модификаций или производных продуктов сохранение файла [`NOTICE`](NOTICE) и указание авторства **Вяхирева Алексея Алексеевича (Alexey A. Vyakhirev)** являются обязательными согласно разделу 4(d) лицензии Apache 2.0.
+### Open Source License
+This project’s source code is distributed under the permissive **Apache License 2.0** (see [`LICENSE`](LICENSE)).  
+When creating forks, modifications, or derivative works, retaining the [`NOTICE`](NOTICE) file and preserving author attribution to **Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)** is mandatory under Section 4(d) of the Apache License 2.0.
 
-### Коммерческое OEM-лицензирование и кастомизация
-Для системных интеграторов, производителей AV-оборудования и корпоративных заказчиков доступны:
-* **Коммерческая OEM-лицензия (Dual Licensing):** право на встраивание редактора и ядра в закрытые проприетарные программно-аппаратные комплексы без обязательств по раскрытию уведомлений `NOTICE`.
-* **Индивидуальная разработка и интеграция:** адаптация ядра под специфические протоколы контроллеров, разработка кастомных дизайн-систем и корпоративных библиотек компонентов.
-* **Официальный каталог шаблонов и дизайн-систем:** готовые отраслевые пакеты интерфейсов и интеграций скоро будут доступны на сайте [avden.pro](https://avden.pro).
+### Commercial OEM Licensing & Customization
+For system integrators, AV hardware manufacturers, and enterprise clients, the following options are available:
+* **Commercial OEM License (Dual Licensing):** the right to embed the editor and runtime into closed-source, proprietary hardware/software appliances without the obligation to display `NOTICE` attributions.
+* **Custom Engineering & Integration:** adapting the core runtime to proprietary controller protocols, developing custom design systems, and building corporate component libraries.
+* **Official Template & Design System Catalog:** turnkey vertical interface packages and integrations will soon be available at [avden.pro](https://avden.pro).
 
-По вопросам коммерческого лицензирования, передачи прав и кастомизации обращайтесь напрямую к автору:
-* **Правообладатель:** Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
+For commercial licensing, rights transfer, and custom development inquiries, please contact the author directly:
+* **Copyright Holder:** Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
 * **GitHub:** [avden-ai/AVDEN-Studio](https://github.com)
-* **Контакт для связи:** aav7ivv@gmail.com
-
+* **Contact Email:** aav7ivv@gmail.com

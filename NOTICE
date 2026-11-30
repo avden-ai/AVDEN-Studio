@@ -1,81 +1,80 @@
 ================================================================================
 AVDEN-STUDIO (AV-CORE & PANEL EDITOR) — ARCHITECTURAL MANIFESTO & ATTRIBUTION NOTICE
-Copyright (c) 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
+Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
 ================================================================================
 
-Данное программное обеспечение разработано Вяхиревым Алексеем Алексеевичем
-и реализует оригинальную вендоронезависимую архитектуру создания графических
-интерфейсов управления AV-оборудованием и инженерными системами (GUI / HMI):
+This software was developed by Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
+and implements an original, vendor-agnostic architecture for building graphical
+user interfaces for AV control and building automation systems (GUI / HMI):
 
 1. LLM-NATIVE & HUMAN-IN-THE-LOOP PARADIGM
-   Стек изначально спроектирован для гибридной разработки: генерации целых
-   проектов и отдельных экранов/виджетов большими языковыми моделями (LLM)
-   по формализованным декларативным контрактам (AV-SKILL / AV-FULL-PANEL-SKILL)
-   с последующей точной визуальной доводкой и привязкой сигналов во встроенном
-   редакторе без промежуточных проприетарных форматов, сборщиков и компиляторов.
+   The stack is engineered from the ground up for hybrid development: generating
+   complete projects and modular screens/widgets via Large Language Models (LLMs)
+   using formalized declarative contracts (AV-SKILL / AV-FULL-PANEL-SKILL),
+   followed by precise visual fine-tuning and signal binding inside an embedded
+   editor with zero intermediate proprietary formats, bundlers, or compilers.
 
 2. ZERO-BUILD PURE HTML-FIRST & BUILT-IN DECLARATIVE MICRO-RUNTIMES
-   Семантический HTML является единственным источником истины. Все базовые
-   механизмы AV-интерфейсов (многосостоянийные кнопки AVStates с JSON-конфигом
-   в data-states, защита статического текста AVTextLock, управление видимостью
-   0/1 AVVisibility, взаимоисключающие радиогруппы AVRadio, автоповтор шага
-   AVStepRepeat при удержании, пресеты с 3-секундным удержанием, маршрутизация
-   видео, динамические мульти-списки) встроены
-   непосредственно в ядро av-core.js на базе делегирования событий DOM.
-   Любой скопированный, вставленный из буфера или сгенерированный узел
-   начинает работать мгновенно без пересборки и повторной инициализации.
+   Semantic HTML is the single source of truth. All core AV interface mechanisms
+   (AVStates multi-state buttons with JSON configuration in data-states,
+   AVTextLock static label protection, AVVisibility 0/1 visibility toggling,
+   AVRadio mutually exclusive radio groups, AVStepRepeat press-and-hold step
+   auto-repeat, 3-second hold-to-save presets, video matrix routing, and
+   dynamic multi-lists) are built directly into the av-core.js runtime using DOM
+   event delegation. Any duplicated, clipboard-pasted, or generated node works
+   immediately with zero rebuilds or manual re-initialization.
 
 3. CONTROLLER-FIRST EQUIPMENT STATE & FLEXIBLE UI NAVIGATION
-   Архитектура гибко разделяет навигацию интерфейса и состояния инженерного
-   оборудования: переключение страниц, диалогов, вкладок и локальных элементов
-   управления (data-local / data-radio-local) может происходить мгновенно на
-   стороне панели для максимальной отзывчивости UI либо управляться внешними
-   командами от контроллера. В то же время индикация состояния оборудования
-   в онлайн-режиме строго следует принципу «контроллер — единственный источник
-   истины» и обновляется по подтверждающему фидбеку процессора управления
-   (автоматически переходя в локальный отклик в режимах Mock, Offline и при
-   пусконаладке). Многосостоянийные кнопки поддерживают гибридную модель
-   управления: одновременную отправку цифрового импульса (data-join-digital)
-   и/или индекса состояния с аналоговой обратной связью (data-state-join).
+   The architecture cleanly separates UI navigation from equipment state:
+   switching pages, dialogs, tabs, and local controls (data-local / data-radio-local)
+   can occur instantaneously on the touch panel for maximum UI responsiveness,
+   or be driven externally by control processor commands. Meanwhile, equipment
+   status feedback in online mode strictly follows the “controller as the single
+   source of truth” principle and updates only upon confirmed processor feedback
+   (automatically falling back to local feedback in Mock, Offline, and
+   commissioning modes). Multi-state buttons support a hybrid control model:
+   simultaneously emitting a digital pulse (data-join-digital) and/or a state
+   index with analog feedback (data-state-join).
 
 4. VENDOR-AGNOSTIC DUAL TRANSPORT LAYER
-   Изоляция UI от транспортного протокола с единым API для Crestron
-   (CrComLib / WebXPanel), универсального JSON WebSocket (Node-RED, Wiren Board, Q-SYS, AMX)
-   и локального имитатора (Mock).
+   Complete decoupling of the UI layer from the underlying transport protocol,
+   providing a unified API for Crestron (CrComLib / WebXPanel), universal JSON
+   WebSocket (Node-RED, Wiren Board, Q-SYS, AMX), and a built-in local
+   simulator (Mock).
 
 5. IN-BROWSER WYSIWYG IDE & SELF-VERIFYING CLEAN EXPORT
-   Встраиваемый непосредственно в целевую HTML-страницу визуальный редактор
-   (Panel Editor) с Smart Guides, групповым выравниванием, реестром,
-   валидацией и миграцией join-сигналов (числовые -> именованные), библиотекой
-   автономных компонентов с запеканием стилей, автоматической очисткой DOM
-   от UI редактора, восстановлением «первого кадра» и верификацией целостности
-   экспортируемого файла в изолированном iframe.
+   A visual editor (Panel Editor) embedded directly inside the target HTML page,
+   featuring Smart Guides, group alignment, a join registry, validation and
+   migration of join signals (numeric -> named), a self-contained component
+   library with style baking, automatic DOM cleanup of editor UI elements,
+   “first frame” restoration, and exported build integrity verification inside
+   an isolated iframe.
 
 6. FIELD-READY COMMISSIONING TERMINAL
-   Встроенный непосредственно в интерфейс панели инженерный пульт пусконаладки
-   (TX/RX журнал сигналов в реальном времени, визуальные бейджи привязок поверх
-   элементов, ручная инъекция RX-данных, эмулятор ответов контроллера и
-   атрибутивная защита статических надписей с контролем целостности DOM через
+   An engineering commissioning console embedded directly inside the panel
+   interface (real-time TX/RX signal log, visual join badges overlaid on UI
+   elements, manual RX data injection, controller response emulator, and
+   attribute-based static label protection with DOM integrity monitoring via
    MutationObserver).
 
-ПРИМЕЧАНИЕ О СТОРОННИХ ТОРГОВЫХ МАРКАХ И НЕЗАВИСИМОСТИ ПРОЕКТА:
-Данный проект является полностью независимой разработкой и не аффилирован,
-не спонсируется и не одобрен компаниями Crestron Electronics, Inc., QSC, LLC
-(Q-SYS), Harman International (AMX), OpenJS Foundation (Node-RED), Wiren Board
-или иными упоминаемыми правообладателями. Все названия продуктов, протоколов
-и библиотек (включая CrComLib, WebXPanel, CH5, Q-SYS, AMX, Node-RED, Wiren Board)
-являются товарными знаками соответствующих владельцев и используются исключительно
-в справочных целях для обозначения совместимости. Проприетарный код вендоров
-в состав данного репозитория не входит.
+THIRD-PARTY TRADEMARKS & PROJECT INDEPENDENCE DISCLAIMER:
+This project is an entirely independent open-source initiative and is not
+affiliated with, sponsored by, or endorsed by Crestron Electronics, Inc.,
+QSC, LLC (Q-SYS), Harman International (AMX), OpenJS Foundation (Node-RED),
+Wiren Board, or any other mentioned rights holders. All product, protocol, and
+library names (including CrComLib, WebXPanel, CH5, Q-SYS, AMX, Node-RED, and
+Wiren Board) are trademarks of their respective owners and are used solely for
+reference and interoperability identification purposes. No proprietary vendor
+code is included in this repository.
 
-ОБЯЗАТЕЛЬНОЕ УСЛОВИЕ ДЛЯ ФОРКОВ И ПРОИЗВОДНЫХ РАБОТ (Apache 2.0, Section 4d):
-Любое распространение, модификация или создание производных продуктов на базе
-данного кода требует обязательного сохранения настоящего файла NOTICE и ссылки
-на оригинальное авторство Вяхирева Алексея Алексеевича.
+MANDATORY REQUIREMENT FOR FORKS & DERIVATIVE WORKS (Apache 2.0, Section 4d):
+Any redistribution, modification, or creation of derivative works based on
+this codebase requires retaining this NOTICE file and preserving attribution
+to the original author, Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич).
 
 THIRD-PARTY SOFTWARE NOTICES (MIT LICENSE):
-В состав репозитория включён локальный рантайм-компилятор Tailwind CSS Play CDN
-(tailwindcss.js, v3.4.17), распространяемый под лицензией MIT:
+This repository bundles the local Tailwind CSS Play CDN runtime compiler
+(tailwindcss.js, v3.4.17), distributed under the MIT License:
 • Tailwind CSS v3.4.17 — Copyright (c) Tailwind Labs, Inc. (https://tailwindcss.com)
 • fill-range, is-number, to-regex-range — Copyright (c) Jon Schlinkert
 • cssesc v3.0.0 — Copyright (c) Mathias Bynens

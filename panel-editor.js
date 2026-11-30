@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR v4.4.2
+   AVDEN-Studio · PANEL EDITOR v4.4.3
    Встраиваемый визуальный WYSIWYG-редактор и менеджер сигналов для AV-панелей
 
    Copyright 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
@@ -589,7 +589,7 @@ function kindOf(n) {
   if (n.matches(DIALOG_SEL)) return 'dialog';
   return 'page';
 }
-function kindLabel(k) { return k === 'dialog' ? 'диалог' : k === 'saver' ? 'заставка' : 'страница'; }
+function kindLabel(k) { return k === 'dialog' ? 'dialog' : k === 'saver' ? 'screensaver' : 'page'; }
 function kindTag(k) { return k === 'dialog' ? 'DLG' : k === 'saver' ? 'SVR' : 'PAGE'; }
 function isOverlay(n) { return kindOf(n) === 'dialog'; }
 function hasActive(cls) { var l = String(cls || '').split(/\s+/); return ACTIVE_TOKENS.some(function (t) { return l.indexOf(t) >= 0; }); }
@@ -670,7 +670,7 @@ function fillScreens() {
   var cur = activeScreen();
   if (cur) s.value = String(list.indexOf(cur));
   var chip = $('pe-sstat');
-  if (chip) chip.innerHTML = 'экраны <b>' + groups.page.length + '</b> · диалоги <b>' + groups.dialog.length + '</b>';
+  if (chip) chip.innerHTML = 'screens <b>' + groups.page.length + '</b> · dialogs <b>' + groups.dialog.length + '</b>';
   syncActiveChip();
 }
 function syncActiveChip() {
@@ -679,7 +679,7 @@ function syncActiveChip() {
   if (!el) { chip.innerHTML = '▣ <b>нет экрана</b>'; chip.title = ''; return; }
   var j = screenJoin(el), id = screenId(el);
   chip.innerHTML = '▣ ' + esc(id) + ' · <b>D ' + esc(j || '—') + '</b>';
-  chip.title = kindLabel(kindOf(el)) + ' ' + id + '\ndata-join-digital = ' + (j || 'нет') + '\nКлик — выделить экран (S)';
+  chip.title = kindLabel(kindOf(el)) + ' ' + id + '\ndata-join-digital = ' + (j || 'none') + '\nClick — select screen (S)';
   chip.classList.toggle('hot', !j);
 }
 function selectActiveScreen() {
@@ -951,7 +951,7 @@ function applyLayout() {
   var root = PE.root, chip = $('pe-scale');
   if (!PE.offset || !root || root === document.body || root === document.documentElement) {
     layoutStyle.textContent = ''; PE.scale = 1;
-    if (chip) chip.innerHTML = 'масштаб <b>панели</b>';
+    if (chip) chip.innerHTML = 'scale <b>panel</b>';
     return;
   }
   var w = root.offsetWidth, hgt = root.offsetHeight;
@@ -965,7 +965,9 @@ function applyLayout() {
   layoutStyle.textContent = '[data-pe-root]{left:0 !important;top:0 !important;margin:0 !important;transform:translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) +
     'px) scale(' + k.toFixed(4) + ') !important;transform-origin:center center !important;}';
   PE.scale = k;
-  if (chip) chip.innerHTML = 'масштаб <b>' + Math.round(k * 100) + '%</b>';
+  //if (chip) chip.innerHTML = 'масштаб <b>' + Math.round(k * 100) + '%</b>';
+  if (chip) chip.innerHTML = 'scale <b>' + Math.round(k * 100) + '%</b>';
+  
 }
 
 
@@ -1032,6 +1034,21 @@ function bakeElementHTML(el) {
     PROPS.forEach(function (p) {
       if (!cln.style[p] && cs[p]) cln.style[p] = cs[p];
     });
+
+  /* Разворачиваем <use href="#..."> в автономный SVG, чтобы иконки работали в любом проекте */
+  Array.from(clone.querySelectorAll('use')).forEach(function (u) {
+    var ref = u.getAttribute('href') || u.getAttribute('xlink:href') || '';
+    if (ref.charAt(0) !== '#') return;
+    var sym = document.getElementById(ref.slice(1));
+    var svg = u.closest('svg');
+    if (!sym || !svg) return;
+    if (!svg.getAttribute('viewBox') && sym.getAttribute('viewBox')) {
+      svg.setAttribute('viewBox', sym.getAttribute('viewBox'));
+    }
+    svg.innerHTML = sym.innerHTML;
+  });
+
+
 
     /* Сохраняем динамическую смену цветов для многосостоянийных кнопок */
     if (orig.hasAttribute('data-states')) {
@@ -2170,10 +2187,11 @@ function renderProps() {
   var head = diagGroup(true) + verifyGroup() + bootGroup();
   
 if (!PE.sel) { 
-  box.innerHTML = head + interfaceGroup() + locksGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup(); 
+  box.innerHTML = head + interfaceGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup() + locksGroup(); 
   bindGroups(box); 
   return; 
 }
+
 
   var el = PE.sel, a = el.attributes, cs = getComputedStyle(el);
   PE.textNodes = textTargets(el);
@@ -2274,7 +2292,7 @@ if (!PE.sel) {
     '<p class="pe-note">Один join на роль. Значение пишется в канонический атрибут, legacy-алиасы снимаются.</p></div></div>' +
     '<div class="pe-grp"><h4>Надписи <em>' + PE.textNodes.length + '</em></h4><div>' + labels +
     '<div class="pe-row"><button class="pe-btn vio" id="pe-text-add" style="flex:1">＋ Добавить надпись</button></div></div></div>' +
-    locksGroup() +
+
     '<div class="pe-grp"><h4>Узел</h4><div>' + rows2 + '</div></div>' + dataGroup +
     '<div class="pe-grp"><h4>Геометрия</h4><div>' +
     '<div class="pe-row"><label>Позиция</label><select class="pe-sel" id="pe-pos">' + ['static','relative','absolute','fixed'].map(function (p) { return '<option' + (cs.position === p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div>' +
@@ -2288,7 +2306,8 @@ if (!PE.sel) {
     '<div class="pe-row"><button class="pe-btn vio" id="pe-dup" style="flex:1">⧉ Дублировать</button><button class="pe-btn dgr" id="pe-del" style="flex:1">🗑 Удалить</button></div>' +
     '<div class="pe-row"><button class="pe-btn" id="pe-parent" style="flex:1">↑ Родитель</button></div>' +
     '</div></div>' +
-    screensGroup();
+    screensGroup() +
+    locksGroup();
 
   bindGroups(box);
 
@@ -3131,7 +3150,7 @@ bar.innerHTML =
   '</div><span class="sp"></span>' +
   '<span class="pe-chip act" id="pe-ajoin" title="Активный экран и его digital join">▣ <b>—</b></span>' +
   '<span class="pe-chip" id="pe-sstat">экраны <b>0</b> · диалоги <b>0</b></span>' +
-  '<span class="pe-chip" id="pe-scale">масштаб <b>—</b></span>' +
+  '<span class="pe-chip" id="pe-scale">scale <b>—</b></span>' +
 
 
   '<span class="pe-chip" id="pe-jstat">join <b>0</b></span>' +
@@ -3310,7 +3329,377 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.2 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.3 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
+
+
+/* ===================== ДВУЯЗЫЧНЫЙ ИНТЕРФЕЙС (RU / EN) ===================== */
+(function initEditorI18n() {
+  var lang = 'ru';
+  var i18nStyle = document.createElement('style');
+  i18nStyle.setAttribute('data-pe-ui', '1');
+  i18nStyle.textContent = '.pe-lockrow span{font-size:10.5px!important}.pe-note{font-size:10.5px!important}';
+  document.head.appendChild(i18nStyle);
+
+  try {
+    var saved = localStorage.getItem('pe-lang');
+    if (saved === 'ru' || saved === 'en') lang = saved;
+    else lang = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
+  } catch (e) {}
+
+  /* Словарь точных совпадений */
+  var EXACT = {
+    '✎ Правка': '✎ Edit',
+    '✎ Правка: вкл': '✎ Editing: ON',
+    '▣ Экран': '▣ Screen',
+    '⧉ Копия': '⧉ Duplicate',
+    '⇱ Отвязать': '⇱ Detach',
+    '⌗ Join-ы': '⌗ Joins',
+    '⌗ Реестр': '⌗ Registry',
+    '‹› Код': '‹› Code',
+    '⤢ Отступ': '⤢ Margin',
+    '💾 Сохранить': '💾 Save',
+    '📦 Сохранить без': '📦 Export Build',
+    'Свойства': 'Properties',
+    'Join’ы': 'Joins',
+    'Состояния': 'States',
+    'Код': 'Code',
+    'База': 'Library',
+    'Проверка ещё не запускалась': 'Verification has not been run yet',
+    'Проверяю…': 'Verifying…',
+    'Проверить сохранённый файл': 'Verify Saved File',
+    'Сбрасывать при экспорте': 'Reset on export',
+    'Стартовый экран': 'Startup screen',
+    'как в исходнике': 'as in source',
+    'Первый кадр': 'First Frame',
+    'Переснять': 'Recapture',
+    'Интерфейс редактора': 'Editor Interface',
+    'Join-ы элементов (J)': 'Element Joins (J)',
+    'Авто-защита надписей': 'Auto-protect labels',
+    'Новые join при копировании': 'New joins on duplicate',
+    'Отступ холста': 'Canvas margin',
+    'Поля вокруг': 'Outer padding',
+    'Шапка сверху': 'Top toolbar',
+    'Скрывать в просмотре': 'Auto-hide in preview',
+    'Ярлык возврата': 'Restore handle',
+    'слева': 'left',
+    'по центру': 'center',
+    'справа': 'right',
+    'Сбросить вид': 'Reset View',
+    'Пока нет': 'None yet',
+    '◎ Показать': '◎ Locate',
+    'Снять': 'Unlock',
+    '▣ Выделить экран': '▣ Select Screen',
+    'Кликните элемент · Alt+клик — экран · S — активный экран': 'Click an element · Alt+click — screen · S — active screen',
+    '⫷ Лево': '⫷ Left',
+    '⫿ Центр X': '⫿ Center X',
+    '⫸ Право': '⫸ Right',
+    '⊤ Верх': '⊤ Top',
+    '⊟ Центр Y': '⊟ Middle Y',
+    '⊥ Низ': '⊥ Bottom',
+    '⇹ Распределить X': '⇹ Distribute X',
+    '⇳ Распределить Y': '⇳ Distribute Y',
+    '↔ Одинаковая W': '↔ Same Width',
+    '↕ Одинаковая H': '↕ Same Height',
+    '⎘ RX-команда открытия': '⎘ Copy Open RX',
+    'join из ID': 'Join from ID',
+    'Текстовых узлов нет': 'No text nodes',
+    'защищена': 'protected',
+    'рантайм может перезаписать': 'runtime can overwrite',
+    'подпись состояния': 'state label',
+    'надписью владеет контроллер': 'controlled by string join',
+    'составной узел': 'composite node',
+    '＋ Добавить надпись': '＋ Add Label',
+    'Новая надпись': 'New label',
+    'Нет': 'None',
+    'Узел': 'Node',
+    'Геометрия': 'Geometry',
+    'Позиция': 'Position',
+    'Ширина': 'Width',
+    'Высота': 'Height',
+    '⤢ Зафиксировать': '⤢ Lock Size',
+    '⇱ Отвязать от потока': '⇱ Detach from Flow',
+    'Действия': 'Actions',
+    '⧉ Дублировать': '⧉ Duplicate',
+    '🗑 Удалить': '🗑 Delete',
+    '↑ Родитель': '↑ Parent',
+    '✓ Конфликтов нет: один join на роль, у всех экранов есть join, общих digital у нажимаемых нет.': '✓ No conflicts: one join per role, all screens have joins, no shared digital joins on buttons.',
+    'Канонизировать атрибуты': 'Canonize Attributes',
+    'Перепривязать выделенное': 'Rebind Selected',
+    'Выдать уникальные': 'Assign Unique',
+    'открыт': 'open',
+    'закрыт': 'closed',
+    '⎘ Карта экранов JSON': '⎘ Copy Screens JSON',
+    'Все join из ID': 'All Joins from ID',
+    'Семья': 'Family',
+    'все': 'all',
+    'именованные': 'named',
+    'числовые': 'numeric',
+    'Роль': 'Role',
+    'все роли': 'all roles',
+    'Ничего не найдено': 'Nothing found',
+    'Миграция чисел в имена': 'Migrate Numbers to Names',
+    'Префикс': 'Prefix',
+    'Построить карту': 'Build Map',
+    'Применить': 'Apply',
+    'Карта не построена.': 'Map not built yet.',
+    'Экспорт карты': 'Export Map',
+    'Импорт карты': 'Import Map',
+    'Выделите кнопку': 'Select a button',
+    'Состояний': 'States',
+    'Создать': 'Create',
+    'Режим клика': 'Click mode',
+    'Показать': 'Preview',
+    'Нажмите «Создать»': 'Click "Create"',
+    '⧉ Копировать': '⧉ Copy',
+    '⧉ Со стилями': '⧉ Copy Baked',
+    '★ В базу': '★ To Library',
+    'Применить правки кода': 'Apply Code Changes',
+    'Вставить компонент': 'Insert Component',
+    '⤢ Поверх': '⤢ Float',
+    '↳ Внутрь': '↳ Inside',
+    '→ После': '→ After',
+    'Пусто': 'Empty',
+    'Экспорт JSON': 'Export JSON',
+    'Импорт JSON': 'Import JSON',
+    'Вставить': 'Insert',
+    'Отмена': 'Cancel',
+    'Добавить кнопку в нижнее меню': 'Add button to bottom navigation bar',
+    'Копия получит новые уникальные join’ы.': 'Copy will receive new unique joins.',
+    'Включён режим сохранения старых join’ов (изменить можно в Свойствах).': 'Keep-joins mode is active (can be changed in Properties).',
+
+    /* Заголовки текстовых узлов (в жёлтых рамках на скриншоте) */
+    'Надпись': 'Label',
+    'Подпись': 'Caption',
+    'Номер': 'Number',
+    'Название': 'Title',
+    'Пояснение': 'Subtitle',
+    'Значение': 'Value',
+    'Текст': 'Text',
+
+    /* Подсказки с вложенными тегами <b> и <code> */
+    'Alt+клик — выделить экран вместо вложенного элемента.': 'Alt+click — select screen instead of nested element.',
+    '— выделить активный экран.': '— select active screen.',
+    'Join экрана открывает его по контроллеру:': 'Screen join opens it from controller:',
+    'Один join на роль. Значение пишется в канонический атрибут, legacy-алиасы снимаются.': 'One join per role. Value is written to canonical attribute, legacy aliases are removed.',
+    '◎ показать и выделить · ⧉ копия · ⎘ join · RX готовая команда. Полное редактирование join экранов — вкладка': '◎ show & select · ⧉ duplicate · ⎘ join · RX ready command. Full screen join editing — in tab',
+    'Здесь виден и правится': 'Here you can view and edit',
+    'каждой страницы, диалога и заставки — включая закрытые.': 'of every page, dialog and screensaver — including closed ones.',
+    'копирует готовую команду для Node-RED.': 'copies a ready-to-use command for Node-RED.'
+
+
+  };
+
+
+  /* Регулярные выражения для динамических строк со счётчиками и переменными */
+  var PATTERNS = [
+    [/^Диагностика join’ов/, 'Join Diagnostics'],
+    [/^чисто$/, 'clean'],
+    [/^Сохранённый файл/, 'Saved File Verification'],
+    [/^(\d+) защ\.$/, '$1 protected'],
+    [/^Первый кадр/, 'First Frame'],
+    [/^сброс$/, 'reset'],
+    [/^как есть$/, 'as is'],
+    [/^Снимок: (\d+) узлов$/, 'Snapshot: $1 nodes'],
+    [/^Защищённые надписи/, 'Protected Labels'],
+    [/^Экран-владелец/, 'Owner Screen'],
+    [/^Выравнивание группы/, 'Group Alignment'],
+    [/^(\d+) эл\.$/, '$1 items'],
+    [/^🗑 Удалить группу \((\d+)\)$/, '🗑 Delete Group ($1)'],
+    [/^Join’ы страницы/, 'Page Joins'],
+    [/^Join’ы диалога/, 'Dialog Joins'],
+    [/^Join’ы заставки/, 'Screensaver Joins'],
+    [/^Join’ы элемента/, 'Element Joins'],
+    [/^Надписи/, 'Labels'],
+    [/^Прочие data-атрибуты/, 'Other data-attributes'],
+    [/^Экраны и диалоги · join/, 'Screens & Dialogs · Joins'],
+    [/^Экраны и диалоги/, 'Screens & Dialogs'],
+    [/^Страницы · (\d+)$/, 'Pages · $1'],
+    [/^Диалоги · (\d+)$/, 'Dialogs · $1'],
+    [/^Диалоги и оверлеи · (\d+)$/, 'Dialogs & Overlays · $1'],
+    [/^Заставка · (\d+)$/, 'Screensaver · $1'],
+    [/^— нет join —$/, '— no join —'],
+    [/^Реестр/, 'Registry'],
+    [/^Join’ы элементов/, 'Element Joins'],
+    [/^Многосостоянийная кнопка/, 'Multi-State Button'],
+    [/^Состояние (\d+)$/, 'State $1'],
+    [/^Код выделенного/, 'Selected Code'],
+    [/^‹› Код страница$/, '‹› Page Code'],
+    [/^‹› Код диалог$/, '‹› Dialog Code'],
+    [/^‹› Код заставка$/, '‹› Saver Code'],
+    [/^Библиотека/, 'Component Library'],
+    [/^Куда вставить копию (.+)\?$/, 'Where to insert copy ($1)?'],
+    [/^ID нового узла$/, 'New node ID'],
+    [/^Позиция в слое$/, 'Layer position'],
+    [/^После: (.+)$/, 'After: $1'],
+    [/^После последнего узла слоя$/, 'After last node in layer'],
+    [/^Внутрь выделенного \((.+)\)$/, 'Inside selected ($1)'],
+    [/^Исправить все \((\d+)\)$/, 'Fix All ($1)'],
+    [/^Развести все \((\d+)\)$/, 'Split All ($1)'],
+    [/^Выдать join из ID \((\d+)\)$/, 'Assign Join from ID ($1)'],
+    [/^Оставить (.+)$/, 'Keep $1'],
+    [/^⚠ Экраны без digital join: (.+)$/, '⚠ Screens without digital join: $1'],
+    [/^✕ Несколько join одной роли на узле: (\d+)$/, '✕ Multiple joins for same role on node: $1'],
+    [/^⚠ Один digital join на нескольких нажимаемых: (\d+)$/, '⚠ Shared digital join on pressable elements: $1'],
+    [/^лишние: (.+)$/, 'extra: $1'],
+    [/^значение в legacy (.+)$/, 'value in legacy $1'],
+    [/^Геометрия записана в style=""$/, 'Geometry saved to style=""'],
+    [/^Выделено элементов: (\d+)$/, 'Selected items: $1'],
+    [/^Выравнивание применено \((\d+) эл\.\)$/, 'Alignment applied ($1 items)'],
+    [/^Удалено элементов: (\d+) · Ctrl\+Z вернёт$/, 'Deleted items: $1 · Ctrl+Z to undo'],
+    [/^Отменено$/, 'Undone'],
+    [/^Повторено$/, 'Redone'],
+    [/^Ничего не выделено$/, 'Nothing selected'],
+    [/^Код в буфере$/, 'Code copied to clipboard'],
+    [/^Автономный код со стилями скопирован$/, 'Baked standalone HTML copied'],
+    [/^Сохранено в базу \(со стилями\)$/, 'Saved to library (with styles)'],
+    [/^Вставлено поверх экрана \(можно двигать\)$/, 'Inserted floating (draggable)'],
+    [/^Вставлено внутрь блока$/, 'Inserted inside container'],
+    [/^Вставлено следом$/, 'Inserted after element'],
+    [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
+    [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
+    [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.2 · screen join shown in ▣ chip$1']
+  ];
+
+  var ATTRS_MAP = {
+    'поиск join…': 'search join…',
+    'значение': 'value',
+    'фон': 'background',
+    'Страницы, диалоги, заставка — с их join': 'Pages, dialogs, screensaver — with digital joins',
+    'Выделить активный экран · S': 'Select active screen · S',
+    'Дублировать экран/диалог': 'Duplicate screen/dialog',
+    'HTML в буфер': 'Copy HTML to clipboard',
+    'Вставить из буфера': 'Paste HTML from clipboard',
+    'Join-ы элементов · J': 'Toggle element join badges · J',
+    'Сохранить рабочий файл проекта (с редактором и Tailwind) · Ctrl+S': 'Save working file (with Editor & Tailwind) · Ctrl+S',
+    'Сохранить автономный билд без редактора и без Tailwind': 'Export standalone build (without Editor & Tailwind)',
+    'Активный экран и его digital join': 'Active screen and its digital join',
+    'Показать и выделить': 'Show & select',
+    'Дублировать': 'Duplicate',
+    'Скопировать join': 'Copy join',
+    'Скопировать RX-команду для контроллера': 'Copy controller RX command',
+    'Свободный join': 'Allocate free join',
+    'Скопировать': 'Copy',
+    'Убрать': 'Clear',
+    'Тест 0/1 (переключить видимость)': 'Test 0/1 (toggle visibility)',
+    'По левому краю': 'Align left',
+    'По горизонтальному центру': 'Align center X',
+    'По правому краю': 'Align right',
+    'По верхнему краю': 'Align top',
+    'По вертикальному центру': 'Align middle Y',
+    'По нижнему краю': 'Align bottom',
+    'Равные отступы по горизонтали': 'Distribute horizontally',
+    'Равные отступы по вертикали': 'Distribute vertically',
+    'Сделать ширину как у первого выделенного элемента': 'Match width of first selected',
+    'Сделать высоту как у первого выделенного элемента': 'Match height of first selected',
+    'Скопировать автономный HTML со всеми стилями': 'Copy standalone HTML with baked styles',
+    'По центру экрана поверх вёрстки (absolute)': 'Center on screen as floating (absolute)',
+    'Внутрь выделенного контейнера': 'Inside selected container',
+    'Сразу после выделенного элемента': 'Right after selected element',
+    'Сохранить рабочий файл с редактором и Tailwind (Ctrl+S)': 'Save working file with Editor and Tailwind (Ctrl+S)',
+
+  };
+
+  function tr(str) {
+    if (lang !== 'en' || !str) return str;
+    var trimmed = str.trim();
+    if (!trimmed) return str;
+    if (EXACT[trimmed]) return str.replace(trimmed, EXACT[trimmed]);
+    for (var i = 0; i < PATTERNS.length; i++) {
+      if (PATTERNS[i][0].test(trimmed)) {
+        return str.replace(trimmed, trimmed.replace(PATTERNS[i][0], PATTERNS[i][1]));
+      }
+    }
+    return str;
+  }
+
+  function translateTree(root) {
+    if (lang !== 'en' || !root) return;
+    if (root.nodeType === 3) {
+      var next = tr(root.nodeValue);
+      if (next !== root.nodeValue) root.nodeValue = next;
+      return;
+    }
+    if (root.nodeType !== 1) return;
+    if (root.tagName === 'TEXTAREA' || root.tagName === 'CODE') return;
+    if (root.hasAttribute('title')) {
+      var tt = root.getAttribute('title');
+      if (ATTRS_MAP[tt]) root.setAttribute('title', ATTRS_MAP[tt]);
+    }
+    if (root.hasAttribute('placeholder')) {
+      var ph = root.getAttribute('placeholder');
+      if (ATTRS_MAP[ph]) root.setAttribute('placeholder', ATTRS_MAP[ph]);
+    }
+    for (var i = 0; i < root.childNodes.length; i++) {
+      translateTree(root.childNodes[i]);
+    }
+  }
+
+  /* Наблюдатель за UI редактора: переводит все новые вкладки, тосты и модальные окна на лету */
+  var mo = new MutationObserver(function (recs) {
+    if (lang !== 'en') return;
+    recs.forEach(function (r) {
+      if (r.type === 'characterData' && r.target.parentElement && r.target.parentElement.closest('[data-pe-ui]')) {
+        translateTree(r.target);
+        return;
+      }
+      Array.prototype.forEach.call(r.addedNodes || [], function (n) {
+        if (n.nodeType === 1 && (n.hasAttribute('data-pe-ui') || n.closest('[data-pe-ui]'))) {
+          translateTree(n);
+        }
+      });
+    });
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  /* Кнопка переключения языка RU / EN в верхней панели */
+  var barEl = document.getElementById('pe-bar');
+  var dockBtn = document.getElementById('pe-dockbtn');
+  if (barEl && dockBtn) {
+    var langBtn = document.createElement('button');
+    langBtn.id = 'pe-lang';
+    langBtn.className = 'pe-btn sm vio';
+    langBtn.setAttribute('data-pe-ui', '1');
+    langBtn.textContent = lang === 'en' ? 'EN' : 'RU';
+    langBtn.title = 'Switch Editor Language (RU / EN)';
+    langBtn.onclick = function () {
+      lang = (lang === 'ru') ? 'en' : 'ru';
+      try { localStorage.setItem('pe-lang', lang); } catch (e) {}
+      langBtn.textContent = lang === 'en' ? 'EN' : 'RU';
+      /* Перерисовываем UI редактора на выбранном языке */
+      var tog = document.getElementById('pe-toggle');
+      if (tog) tog.textContent = document.body.classList.contains('pe-editing') ? '✎ Правка: вкл' : '✎ Правка';
+      var tabs = document.querySelectorAll('#pe-dock .pe-tab');
+      var ruTabs = ['Свойства', 'Join’ы', 'Состояния', 'Код', 'База'];
+      tabs.forEach(function (tb, idx) { if (ruTabs[idx]) tb.textContent = ruTabs[idx]; });
+      var barBtns = {
+        'pe-screen-sel': '▣ Экран', 'pe-dup2': '⧉ Копия', 'pe-detach': '⇱ Отвязать',
+        'pe-badges-btn': '⌗ Join-ы', 'pe-joins2': '⌗ Реестр', 'pe-code2': '‹› Код',
+        'pe-offset': '⤢ Отступ', 'pe-export': '💾 Сохранить', 'pe-export-clean': '📦 Сохранить без'
+      };
+      Object.keys(barBtns).forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.textContent = barBtns[id];
+      });
+      var activeTab = document.querySelector('#pe-dock .pe-tab.on');
+      if (activeTab) activeTab.click();
+      if (lang === 'en') {
+        document.querySelectorAll('[data-pe-ui]').forEach(translateTree);
+      }
+    };
+    barEl.insertBefore(langBtn, dockBtn);
+  }
+
+  /* Начальный перевод при запуске, если выбран английский */
+  if (lang === 'en') {
+    document.querySelectorAll('[data-pe-ui]').forEach(translateTree);
+  }
+})();
+
+
+
+
+
 })();
