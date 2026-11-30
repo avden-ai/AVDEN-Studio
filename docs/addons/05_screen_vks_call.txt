@@ -1,0 +1,118 @@
+<section id="page-vks" class="av-page" data-screen="page-vks" data-nav-key="vks" data-join-digital="page.vks">
+  <style>
+    /* Dial-pad grid: 4 equal columns per row */
+    .vks-dial-row { display: flex; gap: 6px; }
+    .vks-dial-row .av-btn { flex: 1 1 0; min-width: 0; justify-content: center; }
+  </style>
+
+  <!-- ═══════ HEADER ═══════ -->
+  <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
+    <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back aria-label="Back">
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+    </button>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Video Conferencing">Video Conferencing</h1>
+    <div class="av-chip" style="--acc:var(--teal)" data-no-join>
+      <span class="av-dot"></span>
+      <span data-join-string="vks.call.status">Standby</span>
+    </div>
+  </div>
+
+  <!-- ═══════ MAIN CONTENT ═══════ -->
+  <div class="flex gap-4 flex-1 min-h-0">
+
+    <!-- ─── LEFT CARD: DIAL PAD ─── -->
+    <div class="av-card av-anim p-5 flex-[3] flex flex-col gap-3 relative" style="--d:1">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Dial Number">Dial Number</div>
+
+      <!-- Number display -->
+      <div class="bg-card2/60 border border-line rounded-xl px-4 py-3 flex items-center gap-2.5 min-h-[52px]" data-no-join>
+        <svg class="av-icon av-icon-sm text-faint shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/></svg>
+        <span class="font-mono text-[24px] font-bold text-ink tracking-wider flex-1 truncate" data-join-string="vks.dial.number">—</span>
+      </div>
+
+      <!-- Dial pad: 3 rows of 4 -->
+      <div class="flex flex-col gap-1.5 mt-1">
+        <div class="vks-dial-row">
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.1"><span data-text-lock="1">1</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.2"><span data-text-lock="2">2</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.3"><span data-text-lock="3">3</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.4"><span data-text-lock="4">4</span></button>
+        </div>
+        <div class="vks-dial-row">
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.5"><span data-text-lock="5">5</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.6"><span data-text-lock="6">6</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.7"><span data-text-lock="7">7</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.8"><span data-text-lock="8">8</span></button>
+        </div>
+        <div class="vks-dial-row">
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.9"><span data-text-lock="9">9</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.star"><span data-text-lock="*">*</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.0"><span data-text-lock="0">0</span></button>
+          <button type="button" class="av-btn h-11 text-[18px] font-bold" data-join-digital="vks.dial.hash"><span data-text-lock="#">#</span></button>
+        </div>
+      </div>
+
+      <!-- Backspace -->
+      <div class="flex gap-3 mt-1">
+        <button type="button" class="av-btn h-11 px-4 flex-1" data-join-digital="vks.dial.backspace" aria-label="Backspace">
+          <svg class="av-icon av-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></svg><span data-text-lock="Backspace">Backspace</span>
+        </button>
+      </div>
+
+      <!-- Call / End -->
+      <div class="flex gap-3 mt-auto pt-2">
+        <button type="button" class="av-btn av-btn--primary h-12 px-5 flex-1" data-join-digital="vks.call.start">
+          <svg class="av-icon av-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/></svg><span data-text-lock="Call">Call</span>
+        </button>
+        <button type="button" class="av-btn av-btn--danger-ghost h-12 px-5 flex-1" data-join-digital="vks.call.end">
+          <svg class="av-icon av-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M10.7 13.3a16 16 0 0 0 3.4 2.6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L9 10.9"/><path d="M2 2l20 20"/></svg><span data-text-lock="End Call">End Call</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── RIGHT CARD: CALL CONTROLS ─── -->
+    <div class="av-card av-anim p-5 flex- flex flex-col gap-4 relative" style="--d:2">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Call Controls">Call Controls</div>
+
+      <!-- Toggle buttons -->
+      <div class="flex flex-col gap-2.5">
+        <button type="button" class="av-btn h-12 px-4 w-full" data-join-digital="vks.mic.mute" data-active-style="danger" data-icon-on="#i-mic-x" data-icon-off="#i-mic" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-mic"/></svg><span data-text-lock="Mute Microphone">Mute Microphone</span>
+        </button>
+        <button type="button" class="av-btn h-12 px-4 w-full" data-join-digital="vks.cam.mute" data-active-style="danger" data-icon-on="#i-video-off" data-icon-off="#i-video" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span data-text-lock="Mute Camera">Mute Camera</span>
+        </button>
+        <button type="button" class="av-btn h-12 px-4 w-full" data-join-digital="vks.content.share" aria-pressed="false">
+          <svg class="av-icon av-icon-sm"><use href="#i-monitor"/></svg><span data-text-lock="Share Presentation">Share Presentation</span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="h-px bg-line" data-no-join></div>
+
+      <!-- Receiver volume -->
+      <div class="flex flex-col gap-2 mt-auto">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Far-End Volume">Far-End Volume</span>
+          <span class="av-readout font-mono text-[22px] font-bold leading-none text-ink" data-readout-for="vks.rx.level" data-suffix="%">80%</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" class="av-step av-btn h-11 px-3" data-join-digital="vks.rx.down" aria-label="Volume Down">
+            <svg class="av-icon av-icon-sm"><use href="#i-minus"/></svg>
+          </button>
+          <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="80" data-join-analog="vks.rx.level" aria-label="Far-End Volume">
+          <button type="button" class="av-step av-btn h-11 px-3" data-join-digital="vks.rx.up" aria-label="Volume Up">
+            <svg class="av-icon av-icon-sm"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+
+        <div class="av-meter" data-no-join>
+          <div class="av-meter-fill" data-meter-for="vks.rx.level"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+

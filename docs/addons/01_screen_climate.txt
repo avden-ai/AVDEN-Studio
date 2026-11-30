@@ -1,0 +1,97 @@
+<section id="page-climate" class="av-page" data-screen="page-climate" data-nav-key="climate" data-join-digital="page.climate">
+  <!-- Page Header -->
+  <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
+    <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+    </button>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Lighting & Climate Control">Lighting &amp; Climate Control</h1>
+    <span class="av-chip" style="--acc:var(--teal)">
+      <span class="av-dot"></span>
+      <span data-text-lock="Room Temp:">Room Temp:</span>
+      <b class="font-mono" data-join-string="climate.temp.current">22.5 °C</b>
+    </span>
+  </div>
+
+  <!-- Main Workspace (2 Columns) -->
+  <div class="flex gap-4 flex-1 min-h-0">
+
+    <!-- Column 1: Lighting & Shades -->
+    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-4 relative" style="--d:1">
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Lighting Presets">Lighting Presets</div>
+
+      <div class="flex flex-wrap gap-3">
+        <button type="button" class="av-btn h-12 px-5 flex-1 is-active" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.lecture">
+          <svg class="av-icon av-icon-sm text-amber"><use href="#i-sun"/></svg><span data-text-lock="Lecture (100%)">Lecture (100%)</span>
+        </button>
+        <button type="button" class="av-btn h-12 px-5 flex-1" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.cinema">
+          <svg class="av-icon av-icon-sm text-blue"><use href="#i-moon"/></svg><span data-text-lock="Presentation (30%)">Presentation (30%)</span>
+        </button>
+        <button type="button" class="av-btn h-12 px-5 flex-1" data-radio-group="light-scene" data-radio-local data-join-digital="light.scene.off">
+          <svg class="av-icon av-icon-sm text-dim"><use href="#i-power"/></svg><span data-text-lock="Lights Off">Lights Off</span>
+        </button>
+      </div>
+
+      <!-- Main Zone Dimmer -->
+      <div class="flex flex-col gap-1.5 pt-2 border-t border-line/60">
+        <div class="flex items-end justify-between">
+          <span class="text-[13px] font-bold text-ink" data-text-lock="Main Hall Brightness">Main Hall Brightness</span>
+          <span class="av-readout font-mono text-[24px] font-bold leading-none text-teal" data-readout-for="light.main.level" data-suffix="%">85%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="av-step av-btn" data-join-digital="light.main.down"><span data-text-lock="−5">−5</span></button>
+          <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="85" data-join-analog="light.main.level" aria-label="Lighting Brightness">
+          <button type="button" class="av-step av-btn" data-join-digital="light.main.up"><span data-text-lock="+5">+5</span></button>
+        </div>
+        <div class="av-meter"><div class="av-meter-fill" data-meter-for="light.main.level"></div></div>
+      </div>
+
+      <!-- Motorized Shades -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-line/60 mt-auto">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Motorized Shades">Motorized Shades</div>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" class="av-btn h-12 flex-1" data-join-digital="blinds.open">
+            <svg class="av-icon av-icon-sm text-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 15l6-6 6 6"/></svg><span data-text-lock="Open">Open</span>
+          </button>
+          <button type="button" class="av-btn h-12 flex-1" data-join-digital="blinds.stop">
+            <svg class="av-icon av-icon-sm text-amber"><use href="#i-x"/></svg><span data-text-lock="Stop">Stop</span>
+          </button>
+          <button type="button" class="av-btn h-12 flex-1" data-join-digital="blinds.close">
+            <svg class="av-icon av-icon-sm text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 9l6 6 6-6"/></svg><span data-text-lock="Close">Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Column 2: Climate Control -->
+    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-4 relative" style="--d:2">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Air Conditioning">Air Conditioning</div>
+        <button type="button" class="av-toggle" data-join-digital="climate.ac.power" data-initial="1" data-label-on="On" data-label-off="Off" role="switch" aria-pressed="true">
+          <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
+          <span class="av-toggle-label">On</span>
+        </button>
+      </div>
+
+      <!-- Temperature Setpoint -->
+      <div class="bg-card2/60 border border-line rounded-2xl p-4 flex flex-col items-center justify-center gap-2 my-auto">
+        <span class="text-[11px] uppercase tracking-widest text-dim font-bold" data-text-lock="Target Temperature">Target Temperature</span>
+        <div class="flex items-center gap-6 my-1">
+          <button type="button" class="av-step av-btn w-14 h-14 text-[22px]" data-join-digital="climate.temp.down"><span data-text-lock="−">−</span></button>
+          <span class="av-readout font-mono text-[44px] font-bold text-teal leading-none" data-readout-for="climate.temp.setpoint" data-suffix="°C">22°C</span>
+          <button type="button" class="av-step av-btn w-14 h-14 text-[22px]" data-join-digital="climate.temp.up"><span data-text-lock="+">+</span></button>
+        </div>
+        <input type="range" class="av-range w-full mt-2" min="16" max="30" step="1" value="22" data-join-analog="climate.temp.setpoint" aria-label="Temperature Setpoint">
+      </div>
+
+      <!-- Operating Mode -->
+      <div class="flex flex-col gap-2">
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Operating Mode">Operating Mode</div>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" class="av-btn h-12 flex-1 is-active" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.cool"><span data-text-lock="Cool">Cool</span></button>
+          <button type="button" class="av-btn h-12 flex-1" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.heat"><span data-text-lock="Heat">Heat</span></button>
+          <button type="button" class="av-btn h-12 flex-1" data-radio-group="ac-mode" data-radio-local data-join-digital="climate.mode.auto"><span data-text-lock="Auto">Auto</span></button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
