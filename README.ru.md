@@ -6,8 +6,7 @@
 > **Проект:** AVDEN-Studio · **Автор и создатель архитектуры:** Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev) · 2026
 
 ---
-
-
+<img width="1920" height="1034" alt="edit" src="https://github.com/user-attachments/assets/b434fc85-0efb-496e-aa33-38c020af47d0" />
 ## Философия и ключевые особенности
 
 Проект создан как современная открытая альтернатива традиционным инструментам разработки AV-интерфейсов (Crestron Construct, VTPro-e, Node-RED Dashboard) и построен на пяти фундаментальных принципах:
