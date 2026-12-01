@@ -1,27 +1,31 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR v4.4.3
-   Встраиваемый визуальный WYSIWYG-редактор и менеджер сигналов для AV-панелей
+   AVDEN-Studio · PANEL EDITOR · v4.4.4
+   Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
-   Copyright 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
+   Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
    Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE)
 
-   ПОДКЛЮЧЕНИЕ (после av-core.js и перед </body>):
+   INTEGRATION (place after av-core.js and before </body>):
    <script src="panel-editor.js" id="pe-script"></script>
 
-   ОСНОВНЫЕ ВОЗМОЖНОСТИ:
-   • Визуальная правка геометрии: Smart Guides, сетка, Lasso-выделение, выравнивание
-   • Реестр, валидация, авто-выделение и миграция join-сигналов (числовые ↔ именованные)
-   • Прямая вставка HTML-экранов и виджетов из буфера обмена (LLM-генерация по AV-SKILL.md)
-   • Менеджер цветовых тем (готовые пресеты + 3 пипетки на color-mix с сохранением в HTML)
-   • Редактор многосостоянийных кнопок (data-states) и защита текста (data-text-lock)
-   • Чистый экспорт: автоматическое удаление UI редактора, сброс сцены и верификация в iframe
-   • Два режима сохранения: рабочий (с редактором и чисткой дублей CSS)
-     и автономный билд («Сохранить без» Tailwind и редактора с авто-реактивацией при повторной правке)
+   CORE CAPABILITIES:
+   • Visual Layout Editing: Smart Guides, Lasso multi-selection, group alignment & resizing
+   • Signal Management: Join registry, conflict diagnostics, auto-allocation, and
+     one-click migration (numeric <-> named joins)
+   • Live Label & Typography Inspector: Direct editing of label text, font size, weight,
+     color, and explicit string join (data-join-string) binding per label
+   • AI-Native Clipboard Workflow: Instant paste of LLM-generated HTML screens and widgets
+     (AV-FULL-PANEL-SKILL / AV-SCREEN / AV-WIDGET) with automatic join isolation
+   • Multi-State Button Editor: Visual state builder (data-states) with inline SVG/PNG support
+   • Portable Component Library: Style-baked and SVG-expanded self-contained snippets
+   • Dual-Mode Clean Export: Deterministic DOM self-sanitization for working project files
+     or standalone builds (with automatic Tailwind JIT reactivation on re-edit)
 
-   ГОРЯЧИЕ КЛАВИШИ:
-   • E — режим правки · J — бейджи join-ов · S — активный экран · O — отступ холста
-   • Tab / H — скрыть инспектор / верхнюю панель · Ctrl+Z / Ctrl+Y — история · Ctrl+S — экспорт
+   KEYBOARD SHORTCUTS:
+   • E — Toggle Edit Mode · J — Element Join Badges · S — Select Active Screen · O — Canvas Margin
+   • Tab / H — Toggle Inspector / Top Toolbar · Ctrl+Z / Ctrl+Y — Undo / Redo · Ctrl+S — Save
    ===================================================================================== */
+
 
 (function () {
 'use strict';
@@ -310,7 +314,6 @@ function softRebind() {
   if (window.Panel && typeof window.Panel.rebuild === 'function') { try { window.Panel.rebuild(); } catch (e) {} }
   else if (window.AVPanel && typeof window.AVPanel.rebind === 'function') { try { window.AVPanel.rebind(); } catch (e) {} }
   if (window.AVStates) window.AVStates.refresh();
-  if (window.AVTextLock) window.AVTextLock.refresh();
   setTimeout(function () { paintBadges(); paintStats(); syncActiveChip(); }, 60);
 }
 function rebindChanged(els) {
@@ -447,7 +450,7 @@ var PE = {
   tab: 'props', lib: [], dock: true, jq: '', jfam: 'all', jkind: 'all', migPrefix: 'panel', mig: null,
   bar: true, offset: true, margin: 12, autoHide: false, handlePos: 'center', scale: 1,
   boot: null, bootScreen: '', resetOnExport: true, bootReport: null, lastReset: 0,
-  textNodes: [], autoLock: true, verify: null, verifying: false, badges: false, pageBadgesHidden: false,
+  textNodes: [], badges: false, pageBadgesHidden: false,
   newJoinsOnCopy: true
 };
 
@@ -482,7 +485,7 @@ function saveUI() {
   try {
     localStorage.setItem(UI_KEY, JSON.stringify({
       bar: PE.bar, offset: PE.offset, margin: PE.margin, autoHide: PE.autoHide,
-      handlePos: PE.handlePos, dock: PE.dock, resetOnExport: PE.resetOnExport, autoLock: PE.autoLock, newJoinsOnCopy: PE.newJoinsOnCopy
+      handlePos: PE.handlePos, dock: PE.dock, resetOnExport: PE.resetOnExport, newJoinsOnCopy: PE.newJoinsOnCopy
     }));
   } catch (e) {}
 }
@@ -563,15 +566,7 @@ function labelHost(el, t) {
   if (node !== lab) return null;
   return { btn: btn, idx: +(btn.getAttribute('data-state-index') || 0) };
 }
-function lockOwner(t) {
-  if (!t) return null;
-  var el = t.node.nodeType === 3 ? t.node.parentElement : t.node;
-  if (!el || el.nodeType !== 1 || el.children.length) return null;
-  if (el.hasAttribute('data-text-join') || el.hasAttribute('data-join-string')) return null;
-  if (el.closest('[data-text-join]') || el.closest('[data-join-string]')) return null;
-  return el;
-}
-function lockedList() { return panelNodes().filter(function (n) { return n.hasAttribute(LOCK_ATTR); }); }
+
 
 /* ===================== ЭКРАНЫ / ДИАЛОГИ / ЗАСТАВКА ===================== */
 function screenNodes(scope) {
@@ -1128,64 +1123,6 @@ function cleanDocument(forVerify, keepEditor, standalone) {
 
 
 
-
-function pathOf(n) {
-  var parts = [], el = n, guard = 0;
-  while (el && el.parentElement && guard++ < 30) {
-    parts.unshift(el.tagName.toLowerCase() + ':' + Array.prototype.indexOf.call(el.parentElement.children, el));
-    el = el.parentElement;
-  }
-  return parts.join('/');
-}
-function verifySaved() {
-  if (PE.verifying) return;
-  PE.verifying = true;
-  var btn = $('pe-verify'); if (btn) { btn.disabled = true; btn.textContent = 'Проверяю…'; }
-  var html;
-  try { html = cleanDocument(true); }
-  catch (e) { PE.verifying = false; if (btn) { btn.disabled = false; btn.textContent = 'Проверить сохранённый файл'; } toast('err', e.message); return; }
-  var want = lockedList().map(function (n) {
-    return { key: n.id ? 'id:' + n.id : 'path:' + pathOf(n), text: n.getAttribute(LOCK_ATTR), note: noteOf(n) };
-  });
-  var f = ui(h('iframe'));
-  f.setAttribute('title', 'Проверка сохранённого файла');
-  f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-  f.style.cssText = 'position:fixed;left:-99999px;top:0;width:1280px;height:720px;border:0;opacity:0;pointer-events:none';
-  document.body.appendChild(f);
-  var done = false;
-  var finish = function () {
-    if (done) return; done = true;
-    var res = { ok: 0, bad: [], frame: null, saver: null, dialogs: 0, total: want.length, screenJoins: 0 };
-    try {
-      var d = f.contentDocument;
-      if (d) {
-        var scr = screenNodes(d);
-        res.dialogs = scr.filter(isOverlay).length;
-        res.screenJoins = scr.filter(function (n) { return !!screenJoin(n); }).length;
-        var sv = scr.filter(isSaver)[0];
-        res.saver = sv ? !sv.classList.contains('is-hidden') : null;
-        res.frame = scr.filter(function (n) { return hasActive(n.getAttribute('class')); })
-          .map(function (n) { return n.id || n.getAttribute('data-screen') || n.tagName.toLowerCase(); });
-        want.forEach(function (w) {
-          var el = w.key.indexOf('id:') === 0 ? d.getElementById(w.key.slice(3)) : null;
-          if (!el) el = Array.from(d.querySelectorAll('[' + LOCK_ATTR + ']')).filter(function (n) { return n.getAttribute(LOCK_ATTR) === w.text; })[0] || null;
-          if (!el) { res.bad.push(w.note + ' — узел не найден'); return; }
-          if (String(el.textContent || '') === w.text) res.ok++;
-          else res.bad.push(w.note + ': «' + el.textContent + '» вместо «' + w.text + '»');
-        });
-      }
-    } catch (e) { res.bad.push('Доступ к фрейму: ' + e.message); }
-    try { f.srcdoc = ''; f.remove(); } catch (e) {}
-    PE.verifying = false; PE.verify = res;
-    if (btn) { btn.disabled = false; btn.textContent = 'Проверить сохранённый файл'; }
-    renderProps();
-    toast(res.bad.length ? 'err' : 'ok', res.bad.length ? ('Перезаписано: ' + res.bad.length + ' из ' + res.total)
-      : ('Надписи целы · join у экранов ' + res.screenJoins + '/' + (res.dialogs + screensOfKind('page').length + screensOfKind('saver').length)));
-  };
-  f.onload = function () { setTimeout(finish, 900); };
-  setTimeout(finish, 4000);
-  f.srcdoc = html;
-}
 
 /* ===================== UNDO / REDO ===================== */
 function snapshot() {
@@ -1971,19 +1908,7 @@ function screensJoinGroup() {
     '<button class="pe-btn amb" data-a="allfromid">Все join из ID</button></div>' +
     '</div></div>';
 }
-function verifyGroup() {
-  var v = PE.verify, stat = 'Проверка ещё не запускалась', cls = 'pe-stat';
-  if (v) {
-    cls = 'pe-stat ' + (v.bad.length ? 'err' : 'ok');
-    stat = (v.bad.length ? '✕ ' : '✓ ') + 'надписей ' + v.ok + '/' + v.total + ' · диалогов ' + v.dialogs +
-      ' · join у экранов ' + v.screenJoins +
-      ' · заставка ' + (v.saver === null ? '—' : (v.saver ? 'вкл' : 'выкл')) +
-      ' · первый кадр → ' + ((v.frame && v.frame.join(', ')) || '—') + (v.bad.length ? '\n' + v.bad.join('\n') : '');
-  }
-  return '<div class="pe-grp"><h4>Сохранённый файл <em>' + lockedList().length + ' защ.</em></h4><div>' +
-    '<button class="pe-btn pri" id="pe-verify">Проверить сохранённый файл</button>' +
-    '<div class="' + cls + '" style="white-space:pre-wrap">' + esc(stat) + '</div></div></div>';
-}
+
 function bootGroup() {
   var opts = bootOptions(), rep = PE.bootReport;
   var pgOpts = opts.filter(function (r) { return !r.saver; }), svOpts = opts.filter(function (r) { return r.saver; });
@@ -2009,7 +1934,6 @@ function bootGroup() {
 function interfaceGroup() {
   return '<div class="pe-grp"><h4>Интерфейс редактора</h4><div>' +
     '<div class="pe-row"><label>Join-ы элементов (J)</label><div class="pe-sw' + (PE.badges ? ' on' : '') + '" data-ui="badges"><i></i></div></div>' +
-    '<div class="pe-row"><label>Авто-защита надписей</label><div class="pe-sw' + (PE.autoLock ? ' on' : '') + '" data-ui="autoLock"><i></i></div></div>' +
     '<div class="pe-row"><label>Новые join при копировании</label><div class="pe-sw' + (PE.newJoinsOnCopy ? ' on' : '') + '" data-ui="newJoinsOnCopy"><i></i></div></div>' +
     '<div class="pe-row"><label>Отступ холста</label><div class="pe-sw' + (PE.offset ? ' on' : '') + '" data-ui="offset"><i></i></div></div>' +
     '<div class="pe-row"><label>Поля вокруг</label><input type="range" class="pe-range" data-ui="margin" min="0" max="48" step="2" value="' + PE.margin + '"><span class="pe-chip" id="pe-margin-v"><b>' + PE.margin + 'px</b></span></div>' +
@@ -2021,16 +1945,7 @@ function interfaceGroup() {
     '<p class="pe-note">Alt+клик — выделить экран вместо вложенного элемента. <b>S</b> — выделить активный экран.</p>' +
     '</div></div>';
 }
-function locksGroup() {
-  var list = lockedList();
-  return '<div class="pe-grp"><h4>Защищённые надписи <em>' + list.length + '</em></h4><div>' +
-    (list.length ? list.map(function (n, i) {
-      return '<div class="pe-jrow" data-lockrow="' + i + '"><div class="pe-jhead"><span class="pe-tag name">lock</span>' +
-        '<span class="pe-jname">' + esc(n.getAttribute(LOCK_ATTR)) + '</span></div>' +
-        '<div class="pe-kind">' + esc(noteOf(n)) + '</div>' +
-        '<div class="pe-row"><button class="pe-btn sm" data-a="sel">◎ Показать</button><button class="pe-btn sm dgr" data-a="free">Снять</button></div></div>';
-    }).join('') : '<div class="pe-empty">Пока нет</div>') + '</div></div>';
-}
+
 
 /* единый обработчик строк экранов (используется в обеих вкладках) */
 function bindScreenRows(box) {
@@ -2099,7 +2014,6 @@ function bindGroups(box) {
     if (k === 'bootRecapture') { n.onclick = function () { var c = captureBoot(true); PE.bootReport = null; renderProps(); toast('ok', 'Снимок переснят: ' + c); }; return; }
     if (k === 'bootScreen') { n.onchange = function () { PE.bootScreen = n.value; PE.bootReport = null; renderProps(); }; return; }
     if (k === 'resetOnExport') { n.onclick = function () { PE.resetOnExport = !PE.resetOnExport; saveUI(); PE.bootReport = null; renderProps(); }; return; }
-    if (k === 'autoLock') { n.onclick = function () { PE.autoLock = !PE.autoLock; saveUI(); renderProps(); }; return; }
     if (k === 'newJoinsOnCopy') { n.onclick = function () { PE.newJoinsOnCopy = !PE.newJoinsOnCopy; saveUI(); renderProps(); toast('info', PE.newJoinsOnCopy ? 'При копировании: новые join' : 'При копировании: старые join сохраняются'); }; return; }
     if (k === 'margin') {
       var paint = function () { n.style.setProperty('--p', ((n.value - n.min) / (n.max - n.min)) * 100 + '%'); };
@@ -2153,17 +2067,7 @@ function bindGroups(box) {
     };
   });
   bindScreenRows(box);
-  var ll = lockedList();
-  box.querySelectorAll('[data-lockrow]').forEach(function (row) {
-    var n = ll[+row.dataset.lockrow]; if (!n) return;
-    row.querySelector('[data-a="sel"]').onclick = function () { select(n); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-    row.querySelector('[data-a="free"]').onclick = function () {
-      snapshot();
-      if (window.AVTextLock) window.AVTextLock.release(n); else n.removeAttribute(LOCK_ATTR);
-      PE.verify = null; renderAll(); toast('info', 'Защита снята');
-    };
-  });
-  var vb = box.querySelector('#pe-verify'); if (vb) vb.onclick = verifySaved;
+
 }
 
 /* ===================== СВОЙСТВА ===================== */
@@ -2183,15 +2087,15 @@ function ownerGroup(el) {
     '</div></div>';
 }
 function renderProps() {
+
   var box = $('pe-props'); if (!box) return;
-  var head = diagGroup(true) + verifyGroup() + bootGroup();
+  var head = diagGroup(true) + bootGroup();
   
 if (!PE.sel) { 
-  box.innerHTML = head + interfaceGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup() + locksGroup(); 
+  box.innerHTML = head + interfaceGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup(); 
   bindGroups(box); 
   return; 
 }
-
 
   var el = PE.sel, a = el.attributes, cs = getComputedStyle(el);
   PE.textNodes = textTargets(el);
@@ -2217,18 +2121,25 @@ if (!PE.sel) {
 
 
   var labels = PE.textNodes.length ? PE.textNodes.map(function (t, i) {
-    var host = labelHost(el, t), own = lockOwner(t), locked = own && own.hasAttribute(LOCK_ATTR);
+    var host = labelHost(el, t);
     var ownerNode = t.node.nodeType === 3 ? t.node.parentElement : t.node;
-    var ctrl = ownerNode && ownerNode.hasAttribute && ownerNode.hasAttribute('data-join-string');
-    return '<div class="pe-txt-row' + (locked ? ' locked' : '') + '">' +
+    var isWrapped = t.node.nodeType === 1 || (ownerNode && ownerNode.childNodes.length === 1 && !ownerNode.children.length);
+    var sjInfo = isWrapped && ownerNode ? readRole(ownerNode, 'text') : { main: null };
+    var sj = sjInfo.main ? sjInfo.main.value : '';
+    var bad = sj && !validJoin(sj);
+    return '<div class="pe-txt-row' + (sj ? ' locked' : '') + '">' +
       '<div class="pe-txt-head"><i class="' + (i ? 'sec' : '') + '"></i>' + esc(t.cap) +
-      (ctrl ? ' <span class="pe-kind">join</span>' : '') + '<code>' + esc(t.note) + '</code></div>' +
-      '<input class="pe-inp wide" data-text="' + i + '" value="' + esc(readText(t)) + '">' +
-      (own && !host ? '<div class="pe-lockrow"><span>' + (locked ? 'защищена' : 'рантайм может перезаписать') + '</span>' +
-        '<button class="pe-btn sm ' + (locked ? 'on' : '') + '" data-lock="' + i + '">' + (locked ? '🔒' : '🔓') + '</button></div>'
-        : '<div class="pe-lockrow"><span>' + (host ? 'подпись состояния' : ctrl ? 'надписью владеет контроллер' : 'составной узел') + '</span></div>') +
+      (sj ? ' <span class="pe-tag name">S</span>' : '') + '<code>' + esc(t.note) + '</code></div>' +
+      '<input class="pe-inp wide" data-text="' + i + '" value="' + esc(readText(t)) + '" placeholder="Текст надписи">' +
+      (!host
+        ? '<div class="pe-row"><span class="pe-kind" style="flex:none">S</span>' +
+          '<input class="pe-inp mono wide' + (bad ? ' bad' : '') + '" data-text-sjoin="' + i + '" list="pe-jlist" value="' + esc(sj) + '" placeholder="статичный (без join)">' +
+          '<button class="pe-btn sm vio" data-text-salloc="' + i + '" title="Назначить свободный String join">＋</button>' +
+          (sj ? '<button class="pe-btn sm dgr" data-text-sclear="' + i + '" title="Сделать статичным (убрать join)">✕</button>' : '') + '</div>'
+        : '<div class="pe-lockrow"><span>управляется через data-states</span></div>') +
       '</div>';
   }).join('') : '<div class="pe-empty">Текстовых узлов нет</div>';
+
 
   var dataRows = [];
   Array.from(a).forEach(function (at) {
@@ -2306,8 +2217,7 @@ if (!PE.sel) {
     '<div class="pe-row"><button class="pe-btn vio" id="pe-dup" style="flex:1">⧉ Дублировать</button><button class="pe-btn dgr" id="pe-del" style="flex:1">🗑 Удалить</button></div>' +
     '<div class="pe-row"><button class="pe-btn" id="pe-parent" style="flex:1">↑ Родитель</button></div>' +
     '</div></div>' +
-    screensGroup() +
-    locksGroup();
+    screensGroup();
 
   bindGroups(box);
 
@@ -2374,6 +2284,21 @@ box.querySelectorAll('[data-align]').forEach(function (b) {
     toast('info', nextShow ? 'Видимость: 1 (показан)' : 'Видимость: 0 (скрыт)');
   };
 
+
+
+
+  function ensureTextSpan(t) {
+    if (!t) return null;
+    if (t.node.nodeType === 1) return t.node;
+    var p = t.node.parentElement;
+    if (p && p.childNodes.length === 1 && !p.children.length && !isScreenEl(p)) return p;
+    var sp = document.createElement('span');
+    sp.textContent = t.node.textContent;
+    t.node.replaceWith(sp);
+    t.node = sp;
+    return sp;
+  }
+
   box.querySelectorAll('[data-text]').forEach(function (inp) {
     var commit = function () {
       var t = PE.textNodes[+inp.dataset.text];
@@ -2384,28 +2309,65 @@ box.querySelectorAll('[data-align]').forEach(function (b) {
       if (host2) {
         var st = readStates(host2.btn);
         if (st[host2.idx]) { st[host2.idx].label = inp.value; host2.btn.setAttribute('data-states', JSON.stringify(st)); }
-      } else if (PE.autoLock) {
-        var own = lockOwner(t);
-        if (own) { if (window.AVTextLock) window.AVTextLock.set(own, inp.value); else own.setAttribute(LOCK_ATTR, inp.value); }
+      } else if (ownerEl.hasAttribute && ownerEl.hasAttribute(LOCK_ATTR)) {
+        ownerEl.setAttribute(LOCK_ATTR, inp.value);
       }
       if (window.AVStates) window.AVStates.refresh();
-      if (window.AVTextLock) window.AVTextLock.refresh();
-      PE.verify = null; placeOv(); renderProps(); renderStates(); renderCode(); paintBadges();
+      placeOv(); renderProps(); renderStates(); renderCode(); paintBadges();
       toast('ok', t.cap + ' обновлён');
     };
     inp.onchange = commit;
     inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); } };
   });
-  box.querySelectorAll('[data-lock]').forEach(function (b) {
-    b.onclick = function () {
-      var t = PE.textNodes[+b.dataset.lock], own = lockOwner(t);
-      if (!own) return;
+
+  box.querySelectorAll('[data-text-sjoin]').forEach(function (inp) {
+    var commit = function () {
+      var t = PE.textNodes[+inp.dataset.textSjoin], v = inp.value.trim();
+      if (v && !validJoin(v)) { inp.classList.add('bad'); toast('err', 'Недопустимый join: ' + v); return; }
+      inp.classList.remove('bad');
       snapshot();
-      if (own.hasAttribute(LOCK_ATTR)) { if (window.AVTextLock) window.AVTextLock.release(own); else own.removeAttribute(LOCK_ATTR); }
-      else { if (window.AVTextLock) window.AVTextLock.set(own, readText(t)); else own.setAttribute(LOCK_ATTR, readText(t)); }
-      PE.verify = null; renderProps(); renderCode();
+      var target = ensureTextSpan(t);
+      if (!target) return;
+      if (v) target.removeAttribute(LOCK_ATTR);
+      writeRole(target, 'text', v);
+      softRebind(); renderAll(); placeOv();
+      toast('ok', v ? ('String join = ' + v) : 'Надпись сделана статичной');
+    };
+    inp.onchange = commit;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); } };
+  });
+
+  box.querySelectorAll('[data-text-salloc]').forEach(function (b) {
+    b.onclick = function () {
+      var t = PE.textNodes[+b.dataset.textSalloc];
+      snapshot();
+      var target = ensureTextSpan(t);
+      if (!target) return;
+      target.removeAttribute(LOCK_ATTR);
+      var cur = readRole(target, 'text');
+      var seed = cur.main ? cur.main.value : suggestName(target, 'text');
+      var v = nextFree(seed, usedSet(), new Set());
+      writeRole(target, 'text', v);
+      softRebind(); renderAll(); placeOv();
+      toast('ok', 'String join = ' + v);
     };
   });
+
+  box.querySelectorAll('[data-text-sclear]').forEach(function (b) {
+    b.onclick = function () {
+      var t = PE.textNodes[+b.dataset.textSclear];
+      var target = t && (t.node.nodeType === 3 ? t.node.parentElement : t.node);
+      if (!target) return;
+      snapshot();
+      writeRole(target, 'text', '');
+      softRebind(); renderAll(); placeOv();
+      toast('info', 'String join убран (надпись статична)');
+    };
+  });
+
+
+
+
   var tadd = box.querySelector('#pe-text-add');
   if (tadd) tadd.onclick = function () {
     snapshot();
@@ -2983,14 +2945,18 @@ function renderCode() {
 /* ===================== БИБЛИОТЕКА ===================== */
 function loadLib() { try { PE.lib = JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch (e) { PE.lib = []; } }
 function saveLib() { try { localStorage.setItem(LIB_KEY, JSON.stringify(PE.lib)); } catch (e) { toast('err', 'Библиотека не сохранена'); } }
+
 function download(text, name, mime) {
   var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
-  var u = URL.createObjectURL(blob), a = h('a'); a.href = u; a.download = name;
+  var u = URL.createObjectURL(blob), a = ui(h('a')); a.href = u; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(u); }, 1200);
 }
+
+
+
 function pickFile(accept, cb, asDataUrl) {
-  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept;
+  var inp = ui(document.createElement('input')); inp.type = 'file'; inp.accept = accept;
   inp.onchange = function () {
     var f = inp.files && inp.files[0]; if (!f) return;
     var r = new FileReader();
@@ -3000,6 +2966,9 @@ function pickFile(accept, cb, asDataUrl) {
   };
   inp.click();
 }
+
+
+
 function insertFromLib(html, mode) {
   var w = document.createElement('div');
   w.innerHTML = html;
@@ -3105,26 +3074,51 @@ function renderLib() {
 
 function renderAll() { renderProps(); renderStates(); renderJoins(); renderCode(); fillScreens(); paintBadges(); paintStats(); }
 
+
+function warnEditBeforeExport() {
+  var isEn = document.getElementById('pe-lang') && document.getElementById('pe-lang').textContent === 'EN';
+  var wrap = ui(h('div'));
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483150;background:rgba(4,10,18,.78);display:flex;align-items:center;justify-content:center;';
+  wrap.innerHTML =
+    '<div style="width:360px;background:var(--pe-bg2);border:1px solid var(--pe-line2);border-radius:12px;padding:16px;color:var(--pe-txt);box-shadow:0 20px 50px #000;display:flex;flex-direction:column;gap:12px">' +
+    '<div style="font-size:13px;font-weight:800;color:var(--pe-amb)">⚠ ' + (isEn ? 'Exit Editing Mode First' : 'Сначала выключите режим правки') + '</div>' +
+    '<p style="margin:0;font-size:11.5px;line-height:1.5;color:var(--pe-mut)">' +
+    (isEn
+      ? 'Saving or exporting a build is available only when Editing mode is OFF (E), so you can verify the panel in preview mode first.'
+      : 'Сохранение файла и экспорт билда доступны только при выключенном режиме редактирования (E), чтобы сначала проверить работу панели в режиме просмотра.') +
+    '</p>' +
+    '<div style="display:flex;gap:6px;margin-top:2px">' +
+    '<button class="pe-btn pri" id="pe-exp-exit" style="flex:1">' + (isEn ? 'Exit Edit Mode' : 'Выключить правку') + '</button>' +
+    '<button class="pe-btn" id="pe-exp-cancel">' + (isEn ? 'Cancel' : 'Отмена') + '</button>' +
+    '</div></div>';
+  document.body.appendChild(wrap);
+  wrap.querySelector('#pe-exp-exit').onclick = function () {
+    wrap.remove();
+    setEdit(false);
+    toast('info', isEn ? 'Editing disabled — verify preview and click Save' : 'Режим правки выключен — проверьте панель и нажмите «Сохранить»');
+  };
+  wrap.querySelector('#pe-exp-cancel').onclick = function () { wrap.remove(); };
+}
+
 function exportDoc() {
+  if (PE.on) { warnEditBeforeExport(); return; }
   var html = cleanDocument(false, true);
   var name = (document.title || 'panel').replace(/[^\wа-яё.-]+/gi, '_').slice(0, 40) + '.html';
   download(html, name, 'text/html;charset=utf-8');
   var sv = screensOfKind('saver')[0];
   toast('ok', 'Сохранено (рабочий файл с редактором): ' + name + ' · старт: ' + (PE.bootScreen || 'как в исходнике') + ' · заставка ' + (sv && isOn(sv) ? 'вкл' : 'выкл'));
-  setTimeout(verifySaved, 200);
 }
 
-
-
 function exportCleanDoc() {
+  if (PE.on) { warnEditBeforeExport(); return; }
   var html = cleanDocument(false, false, true);
   var base = (document.title || 'panel').replace(/[^\wа-яё.-]+/gi, '_').slice(0, 36);
   var name = base + '_standalone.html';
   download(html, name, 'text/html;charset=utf-8');
   var sv = screensOfKind('saver')[0];
   toast('ok', 'Автономный билд (без Tailwind и редактора): ' + name + ' · заставка ' + (sv && isOn(sv) ? 'вкл' : 'выкл'));
-  setTimeout(verifySaved, 200);
 }
+
 
 
 
@@ -3329,7 +3323,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.3 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.4 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -3368,7 +3362,6 @@ setTimeout(function () {
     'База': 'Library',
     'Проверка ещё не запускалась': 'Verification has not been run yet',
     'Проверяю…': 'Verifying…',
-    'Проверить сохранённый файл': 'Verify Saved File',
     'Сбрасывать при экспорте': 'Reset on export',
     'Стартовый экран': 'Startup screen',
     'как в исходнике': 'as in source',
@@ -3376,7 +3369,6 @@ setTimeout(function () {
     'Переснять': 'Recapture',
     'Интерфейс редактора': 'Editor Interface',
     'Join-ы элементов (J)': 'Element Joins (J)',
-    'Авто-защита надписей': 'Auto-protect labels',
     'Новые join при копировании': 'New joins on duplicate',
     'Отступ холста': 'Canvas margin',
     'Поля вокруг': 'Outer padding',
@@ -3502,7 +3494,6 @@ setTimeout(function () {
     [/^сброс$/, 'reset'],
     [/^как есть$/, 'as is'],
     [/^Снимок: (\d+) узлов$/, 'Snapshot: $1 nodes'],
-    [/^Защищённые надписи/, 'Protected Labels'],
     [/^Экран-владелец/, 'Owner Screen'],
     [/^Выравнивание группы/, 'Group Alignment'],
     [/^(\d+) эл\.$/, '$1 items'],
@@ -3560,7 +3551,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.3 · screen join shown in ▣ chip$1']
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.4 · screen join shown in ▣ chip$1']
   ];
 
   var ATTRS_MAP = {
@@ -3599,6 +3590,7 @@ setTimeout(function () {
     'Внутрь выделенного контейнера': 'Inside selected container',
     'Сразу после выделенного элемента': 'Right after selected element',
     'Сохранить рабочий файл с редактором и Tailwind (Ctrl+S)': 'Save working file with Editor and Tailwind (Ctrl+S)',
+    'статичный (без join)': 'static (no join)',
 
   };
 

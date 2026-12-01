@@ -25,12 +25,13 @@ This project is designed as a modern, open-source alternative to traditional AV 
 4. **In-Browser WYSIWYG IDE & Dual-Mode Export.**
    The visual editor (`panel-editor.js`) attaches directly to a live panel in the browser. It supports live geometry editing (Smart Guides, group alignment), a join registry, a multi-state button manager, and dual export modes: saving a working project file with the editor attached, or exporting a standalone production build without Tailwind and the editor, complete with first-frame verification in an isolated `iframe`.
 5. **Field-Ready Commissioning (On-Site Engineering Diagnostics).**
-   An autonomous commissioning terminal is built right into the interface: a live `TX/RX` signal log, visual join badges overlaid on elements, a test RX command generator, and static label protection against accidental runtime overwrites (`data-text-lock`). Label locks can be toggled in the editor so text can also be updated dynamically via string joins.
+   An autonomous commissioning terminal is built right into the interface: a live `TX/RX` signal log, visual join badges overlaid on elements, a test RX command generator, and safe-by-default static UI labels. Any label can be bound to a string join (`data-join-string`) directly in the visual editor when dynamic updates from the controller are needed.
+
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.1.2 (transports, DOM bindings, dynamic lists, routing)
-├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.3 (live RU / EN switcher in toolbar)
+├── av-core.js                        # Core runtime v3.1.3 (transports, DOM bindings, dynamic lists, routing)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.4 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
 ├── index_1.html … index_17.html      # Ready-to-use UI themes & panel templates
@@ -140,7 +141,8 @@ Two export modes are available in the **Panel Editor** top toolbar:
 > **Important:** Always include the `id="pe-script"` attribute—the exporter uses it to locate and cleanly strip the editor loader during final production export.
 ## Controlling Screens & Elements via WebSocket
 
-Screens, dialogs, and UI controls update their states in response to simple JSON messages sent from a control processor or Node-RED. Joins can be either numeric or named. User interactions on the panel also emit matching JSON messages (signal type, join name/number, and value) back over WebSocket. Static label protection can be toggled off in the editor so text elements can be updated dynamically via string joins.
+Screens, dialogs, and UI controls update their states in response to simple JSON messages sent from a control processor or Node-RED. Joins can be either numeric or named. User interactions on the panel also emit matching JSON messages (signal type, join name/number, and value) back over WebSocket. All labels are static by default; any label can be assigned a `data-join-string` attribute in the editor to allow dynamic text updates from the controller (`{"type":"string","join":"...","value":"..."}`).
+
 
 1. **Show a screen** with `join = "page.audio"`:
    `{"type":"digital","join":"page.audio","value":1}`

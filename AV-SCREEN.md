@@ -24,18 +24,20 @@ Your task is to generate valid, self-contained HTML screens (`<section class="av
 6. **Flexible Geometry for Visual Editing:**
    - Do not set `overflow: hidden` on cards or button containers (only on scrollable lists `overflow-y: auto`).
    - Use `flex flex-wrap gap-3` instead of CSS `grid` for button rows/grids so duplicating or dragging a button in the editor does not break neighboring elements.
-   - Inside buttons with icons, wrap text in `<span data-text-lock="Label">Label</span>`.
+   - Inside buttons with icons, wrap text in `<span>Label</span>` so the label can be edited or bound to a string join independently of the icon.
 7. **Design Tokens Only:** Exclusively use built-in `.av-*` classes, CSS variables (`var(--bg0)`, `var(--bg1)`, `var(--card)`, `var(--card2)`, `var(--line)`, `var(--ink)`, `var(--dim)`, `var(--faint)`, `var(--teal)`, `var(--green)`, `var(--blue)`, `var(--amber)`, `var(--red)`), and Tailwind theme tokens (`bg-bg0`, `bg-bg1`, `bg-card`, `bg-card2`, `border-line`, `text-ink`, `text-dim`, `text-faint`, `text-teal`, `text-green`, `text-blue`, `text-amber`, `text-orange`, `text-red`, `text-magenta`, `text-violet`). Never hardcode HEX background/text colors (`#ffffff`, `#000000`, `bg-slate-900`) so the screen works seamlessly in both dark and light (`[data-theme="light"]`) themes.
 8. **Touchscreen Ergonomics (`1280×720`):** Minimum touch button height is `44px` (`h-11` or `h-12`). Usable workspace height is `580px` (top header `56px`, bottom dock bar `84px`). Avoid full-screen vertical scrolling.
 9. **Entrance Animation:** Add the `av-anim` class and staggered delay `style="--d:0"`, `style="--d:1"`, `style="--d:2"`, etc. to top-level cards and sections.
 
 ---
 
-## 2. Join Naming Conventions & Auto-Join Protection
+## 2. Join Naming Conventions & Text Rules
 
-On startup, `av-core.js` automatically assigns numeric joins to unannotated text nodes (`assignAutoJoins`). To prevent static UI elements from receiving auto-joins:
-- **Decorative containers, SVG scales, and list search inputs:** always add `data-no-join` to the container.
-- **Static button labels, headings, and card titles:** add `data-text-lock="Exact Text"` (never put `data-text-lock` on elements with `data-join-string` or `data-readout-for`).
+All text nodes are **static by default** (the runtime does not auto-assign string joins to text):
+- **Static button labels, headings, and card titles:** leave without `data-join-string` (and never use deprecated `data-text-lock`). Engineers can bind a string join to any label later in Panel Editor if needed.
+- **Dynamic text fields (updated by the controller):** explicitly assign `data-join-string="<zone>.<field>"`.
+- **Decorative containers, SVG scales, and list search inputs:** add `data-no-join` to the container.
+
 
 Signal naming format (`category.object.action`, lowercase Latin, digits, dots or hyphens):
 - **Pages:** `page.<name>` (e.g., `page.climate`)
@@ -69,15 +71,15 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
   ```html
   <button type="button" class="av-btn h-12 px-4" data-join-digital="mic.mute" data-active-style="danger" data-icon-on="#i-mic-x" data-icon-off="#i-mic" aria-pressed="false">
     <svg class="av-icon av-icon-sm"><use href="#i-mic"/></svg>
-    <span data-text-lock="Mute Microphone">Mute Microphone</span>
+    <span>Mute Microphone</span>
   </button>
   ```
 - **Local Latch Button** (toggles locally without waiting for controller feedback): add `data-latch data-local`.
 - **Radio Groups (mutually exclusive buttons: presets, input selection, modes):**
   Add the same `data-radio-group="group_name"` attribute to all buttons in the group (plus `data-radio-local` for immediate visual highlighting on tap without waiting for the controller):
   ```html
-  <button type="button" class="av-btn h-12 px-4 is-active" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.1"><span data-text-lock="Lecture">Lecture</span></button>
-  <button type="button" class="av-btn h-12 px-4" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.2"><span data-text-lock="Cinema">Cinema</span></button>
+  <button type="button" class="av-btn h-12 px-4 is-active" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.1"><span>Lecture</span></button>
+  <button type="button" class="av-btn h-12 px-4" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.2"><span>Cinema</span></button>
   ```
 - **Multi-State Button (3+ states):**
   ```html
@@ -88,7 +90,7 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
     <span data-role="label" class="av-label">Off</span>
   </button>
   ```
-  *(Optionally add `data-join-digital="..."` to the same button to also send a digital `1`/`0` pulse on press. Do NOT put `data-join-string` or `data-text-lock` on `[data-role="label"]`—its text is managed by `data-states`.)*
+  *(Optionally add `data-join-digital="..."` to the same button to also send a digital `1`/`0` pulse on press. Do NOT put `data-join-string` on `[data-role="label"]`—its text is managed by `data-states`.)*
 - **Toggle Switch:**
   ```html
   <button type="button" class="av-toggle" data-join-digital="display.power" data-initial="1" data-label-on="On" data-label-off="Off" role="switch" aria-pressed="false">
@@ -100,7 +102,7 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
   ```html
   <button type="button" class="av-check-row" data-join-digital="opt.1" role="checkbox" aria-checked="false">
     <svg class="av-icon av-icon-sm text-teal"><use href="#i-check"/></svg>
-    <span class="flex-1" data-text-lock="Option Label">Option Label</span>
+    <span class="flex-1">Option Label</span>
     <span class="av-checkbox"><svg class="av-icon"><use href="#i-check"/></svg></span>
   </button>
   ```
@@ -117,7 +119,7 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
 
 ### E. Text, Routing & Dynamic Lists
 - **Dynamic Controller Text:** `<span data-join-string="room.temp">22.5 °C</span>`
-- **Static Label Protection:** `<span data-text-lock="Heading">Heading</span>` (use only when text is NOT bound to `data-join-string`).
+- **Static Labels:** <span>Heading</span> (no data-join-string required; editable and bindable in Panel Editor).
 - **Active Video Route Display:** `<div data-route-dest="display"><span data-route-current>Room PC</span></div>` (label mapping is defined in `data-route-labels='{"pc":"Room PC"}'`).
 - **Dynamic Lists:** `<div data-list-join="my_list"></div>` + `<template data-list-template="my_list">...</template>` (no `id` attributes inside the template).
 
@@ -139,15 +141,15 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
 <section id="page-custom" class="av-page" data-screen="page-custom" data-nav-key="custom" data-join-digital="page.custom">
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
     <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
-      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Back</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Section Title">Section Title</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">Section Title</h1>
     <span class="av-chip" style="--acc:var(--teal)"><span class="av-dot"></span><span data-join-string="custom.status">Active</span></span>
   </div>
 
   <div class="flex gap-4 flex-1 min-h-0">
     <div class="av-card av-anim p-5 flex-1 flex flex-col gap-3 relative" style="--d:1">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Card Subtitle">Card Subtitle</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Card Subtitle</div>
       <div class="flex flex-wrap gap-3 content-start">
       </div>
     </div>
@@ -165,15 +167,15 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
       <div class="av-tile av-tile--sm" style="--acc:var(--teal);--g1:var(--teal);--g2:var(--green)">
         <svg class="av-icon"><use href="#i-info"/></svg>
       </div>
-      <div class="text-[19px] font-extrabold flex-1 text-ink" data-text-lock="Dialog Title">Dialog Title</div>
+      <div class="text-[19px] font-extrabold flex-1 text-ink">Dialog Title</div>
       <button type="button" class="av-btn av-icon-btn !w-9 !h-9" data-join-digital="custom.close" data-dialog-close aria-label="Close">
         <svg class="av-icon av-icon-sm"><use href="#i-x"/></svg>
       </button>
     </div>
-    <div class="text-[13.5px] text-dim mb-5" data-text-lock="Action description or configuration parameters.">Action description or configuration parameters.</div>
+    <div class="text-[13.5px] text-dim mb-5">Action description or configuration parameters.</div>
     <div class="flex flex-wrap gap-3">
-      <button type="button" class="av-btn h-[50px] flex-1" data-join-digital="custom.cancel" data-dialog-close><span data-text-lock="Cancel">Cancel</span></button>
-      <button type="button" class="av-btn av-btn--primary h-[50px] flex-1" data-join-digital="custom.apply" data-dialog-close><span data-text-lock="Apply">Apply</span></button>
+      <button type="button" class="av-btn h-[50px] flex-1" data-join-digital="custom.cancel" data-dialog-close><span>Cancel</span></button>
+      <button type="button" class="av-btn av-btn--primary h-[50px] flex-1" data-join-digital="custom.apply" data-dialog-close><span>Apply</span></button>
     </div>
   </div>
 </div>

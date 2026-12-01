@@ -4,58 +4,65 @@ Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алекс
 ================================================================================
 
 This software was developed by Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
-and implements an original, vendor-agnostic architecture for building graphical
-user interfaces for AV control and building automation systems (GUI / HMI):
+and establishes an original, vendor-agnostic architectural paradigm for
+designing, generating, and commissioning graphical user interfaces (GUI / HMI)
+for AV control and building automation systems:
 
-1. LLM-NATIVE & HUMAN-IN-THE-LOOP PARADIGM
-   The stack is engineered from the ground up for hybrid development: generating
-   complete projects and modular screens/widgets via Large Language Models (LLMs)
-   using formalized declarative contracts (AV-SKILL / AV-FULL-PANEL-SKILL),
-   followed by precise visual fine-tuning and signal binding inside an embedded
-   editor with zero intermediate proprietary formats, bundlers, or compilers.
+1. ZERO-BUILD LIVING HTML & SELF-HOSTED VISUAL IDE
+   Unlike legacy proprietary AV editors that rely on closed binary project
+   files and compilation pipelines, AVDEN-Studio treats standard semantic HTML
+   as both the single source of truth and the live runtime artifact. The
+   WYSIWYG IDE (Panel Editor) injects directly into the running panel in the
+   browser—enabling Smart Guides, group alignment, live label and multi-state
+   icon/color editing, and signal management without bundlers, compilers, or
+   intermediate formats—and produces deployment-ready builds via deterministic
+   DOM self-sanitization.
 
-2. ZERO-BUILD PURE HTML-FIRST & BUILT-IN DECLARATIVE MICRO-RUNTIMES
-   Semantic HTML is the single source of truth. All core AV interface mechanisms
-   (AVStates multi-state buttons with JSON configuration in data-states,
-   AVTextLock static label protection, AVVisibility 0/1 visibility toggling,
-   AVRadio mutually exclusive radio groups, AVStepRepeat press-and-hold step
-   auto-repeat, 3-second hold-to-save presets, video matrix routing, and
-   dynamic multi-lists) are built directly into the av-core.js runtime using DOM
-   event delegation. Any duplicated, clipboard-pasted, or generated node works
-   immediately with zero rebuilds or manual re-initialization.
+2. SYMBIOTIC LLM-NATIVE & HUMAN-IN-THE-LOOP WORKFLOW
+   The declarative data-attribute contract (AV-FULL-PANEL-SKILL, AV-SCREEN,
+   AV-WIDGET) is engineered specifically for hybrid AI + human engineering.
+   Large Language Models generate clean, dependency-free HTML screens and
+   widgets that engineers can paste directly from the clipboard into the visual
+   editor for immediate drag-and-drop layout refinement and signal binding,
+   preserving 100% round-trip compatibility between AI generation and manual editing.
 
-3. CONTROLLER-FIRST EQUIPMENT STATE & FLEXIBLE UI NAVIGATION
-   The architecture cleanly separates UI navigation from equipment state:
-   switching pages, dialogs, tabs, and local controls (data-local / data-radio-local)
-   can occur instantaneously on the touch panel for maximum UI responsiveness,
-   or be driven externally by control processor commands. Meanwhile, equipment
-   status feedback in online mode strictly follows the “controller as the single
-   source of truth” principle and updates only upon confirmed processor feedback
-   (automatically falling back to local feedback in Mock, Offline, and
-   commissioning modes). Multi-state buttons support a hybrid control model:
-   simultaneously emitting a digital pulse (data-join-digital) and/or a state
-   index with analog feedback (data-state-join).
+3. EVENT-DELEGATED DECLARATIVE MICRO-RUNTIMES
+   Core AV interaction patterns—multi-state buttons with self-contained JSON
+   definitions (AVStates), 0/1 conditional visibility across flex/grid layouts
+   (AVVisibility), scoped mutually exclusive radio groups (AVRadio),
+   press-and-hold step auto-repeat (AVStepRepeat), 3-second hold-to-save
+   presets, matrix routing visualization, and dynamic multi-lists—are built
+   into av-core.js via document-level event delegation. Any duplicated, cloned,
+   or clipboard-pasted DOM node becomes interactive immediately with zero
+   re-initialization overhead.
 
-4. VENDOR-AGNOSTIC DUAL TRANSPORT LAYER
-   Complete decoupling of the UI layer from the underlying transport protocol,
-   providing a unified API for Crestron (CrComLib / WebXPanel), universal JSON
-   WebSocket (Node-RED, Wiren Board, Q-SYS, AMX), and a built-in local
-   simulator (Mock).
+4. SAFE-BY-DEFAULT OPT-IN TEXT BINDING
+   All UI labels are immutable static text by default. Neither the runtime
+   nor LLM generators implicitly bind static labels to serial joins; text
+   becomes dynamically controllable only when explicitly bound to a string join
+   (data-join-string) in markup or via the visual inspector, eliminating
+   accidental label overwrites during field commissioning.
 
-5. IN-BROWSER WYSIWYG IDE & SELF-VERIFYING CLEAN EXPORT
-   A visual editor (Panel Editor) embedded directly inside the target HTML page,
-   featuring Smart Guides, group alignment, a join registry, validation and
-   migration of join signals (numeric -> named), a self-contained component
-   library with style baking, automatic DOM cleanup of editor UI elements,
-   “first frame” restoration, and exported build integrity verification inside
-   an isolated iframe.
+5. HYBRID CONTROLLER-FIRST EQUIPMENT STATE & INSTANT UI RESPONSIVENESS
+   The runtime decouples local UI responsiveness (instant page/dialog/tab
+   navigation, local radio states, and latch controls) from physical equipment
+   state. In production mode, equipment feedback strictly enforces the
+   "controller as the single source of truth" principle—updating indicators
+   only upon confirmed processor RX feedback—while seamlessly falling back to
+   built-in Mock/Offline simulation when disconnected from hardware.
 
-6. FIELD-READY COMMISSIONING TERMINAL
-   An engineering commissioning console embedded directly inside the panel
-   interface (real-time TX/RX signal log, visual join badges overlaid on UI
-   elements, manual RX data injection, controller response emulator, and
-   attribute-based static label protection with DOM integrity monitoring via
-   MutationObserver).
+6. PORTABLE STYLE-BAKED & SELF-CONTAINED WIDGETS
+   Widgets saved to the component library or exported as snippets undergo
+   automatic computed-style baking and SVG <use> symbol expansion, producing
+   100% portable, dependency-free HTML blocks that retain their exact visual
+   appearance and interactive behavior across any project or theme.
+
+7. VENDOR-AGNOSTIC DUAL TRANSPORT & EMBEDDED COMMISSIONING CONSOLE
+   A unified transport abstraction layer decouples the UI from control
+   protocols—supporting Crestron (CrComLib / WebXPanel), universal JSON
+   WebSocket (Node-RED, Wiren Board, Q-SYS, AMX), and local Mock simulation—
+   paired with an embedded field commissioning terminal (real-time TX/RX log,
+   interactive join badges, manual RX injection, and controller echo).
 
 THIRD-PARTY TRADEMARKS & PROJECT INDEPENDENCE DISCLAIMER:
 This project is an entirely independent open-source initiative and is not

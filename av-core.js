@@ -1,39 +1,42 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.2 «Dual Transport»
-   Controller-First Runtime для AV-панелей · сменные транспорты · декларативный DOM
+   AVDEN-Studio · AV-CORE · v3.1.3 «Dual Transport»
+   Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
-   Copyright 2026 Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev)
+   Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
    Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE)
 
-   ПОДКЛЮЧЕНИЕ:
+   INTEGRATION:
    <script src="av-core.js"></script>
-   <script src="panel-editor.js" id="pe-script"></script> <!-- опционально, для правки -->
+   <script src="panel-editor.js" id="pe-script"></script> <!-- optional, for visual editing -->
 
-   ТРАНСПОРТЫ (?transport=ws|crestron|mock или data-transport на #panel-stage):
-   • ws       — универсальный JSON WebSocket (?ws=ws://host:port/path)
+   TRANSPORTS (?transport=ws|crestron|mock or data-transport on #panel-stage):
+   • ws       — Universal JSON WebSocket (?ws=ws://host:port/path)
    • crestron — CrComLib / WebXPanel (?host=...&ipId=0x03&port=49200&authToken=...)
-   • mock     — локальный имитатор ответов контроллера (демо и отладка)
+   • mock     — Built-in local controller simulator (demo & commissioning)
 
-   ПУБЛИЧНЫЙ API (window.Panel):
-   • Panel.send(type, join, val)      — отправка сигнала контроллеру (TX)
-   • Panel.receive(msg | type, j, v)  — приём сигнала от контроллера (RX)
-   • Panel.setDigital / setAnalog / setString / setSmart(join, val) — обновление UI без TX
-   • Panel.showPage(id) / back()      — навигация по экранам (data-screen)
-   • Panel.openDialog(id) / closeDialog(id) — управление модальными окнами (data-dialog)
-   • Panel.wake() / sleep()           — пробуждение / переход на заставку (#splash)
-   • Panel.list(join).set/add/remove/select(...) — управление динамическими списками
-   • Panel.use(mode, cfg) / connect / disconnect / resync — управление транспортом
-   • Panel.setJoinMap(obj) / joinMap() — таблица соответствия имён и числовых join-ов
-   • Panel.rebuild() / fit()          — перепривязка DOM и масштабирование сцены
-   • Panel.diagnostics() / stats()    — диагностика привязок и состояния моста
+   PUBLIC API (window.Panel):
+   • Panel.send(type, join, val)            — Send control signal to processor (TX)
+   • Panel.receive(msg | type, j, v)        — Receive feedback signal from processor (RX)
+   • Panel.setDigital / setAnalog / setString / setSmart(join, val) — Update UI without TX
+   • Panel.showPage(id) / back()            — Screen navigation (data-screen)
+   • Panel.openDialog(id) / closeDialog(id) — Modal dialog control (data-dialog)
+   • Panel.wake() / sleep()                 — Wake panel / show screensaver (#splash)
+   • Panel.list(join).set/add/remove/select(...) — Dynamic multi-list management
+   • Panel.use(mode, cfg) / connect / disconnect / resync — Transport management
+   • Panel.setJoinMap(obj) / joinMap()      — Named-to-numeric join mapping table
+   • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
+   • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   1. Исправлено - увод курсора мыши с кнопки без выдачи join = 0
-   2. Убрано появление меню при удержании пальца на сенсорных экранах
-   3. Поддержка одновременного digital и state-analog join на мультикнопках
-   4. Гарантированное скрытие элементов с data-visibility-join поверх flex/grid стилей
-   5. Отображение data-visibility-join в диагностике привязок (Panel.bindings)
-
+   RELEASE NOTES (v3.1.3):
+   1. Safe-by-default static text: removed automatic string join assignment and DOM
+      MutationObserver overhead; text nodes update only via explicit data-join-string
+      (preserving legacy data-text-lock backward compatibility).
+   2. Pointer capture handling prevents stuck buttons without emitting false join=0 on leave.
+   3. Suppressed native touch hold context menus on touch panels.
+   4. Hybrid digital pulse + analog state join support on multi-state buttons.
+   5. Guaranteed element hiding with data-visibility-join over flex/grid layouts.
    ===================================================================================== */
+
 
 
 (function () {
@@ -42,7 +45,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.2';
+  var CORE_VERSION = '3.1.3';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -1294,6 +1297,8 @@
   }
 
   /* ===================== АВТО-JOIN · REBUILD ===================== */
+
+  /* ===================== АВТО-JOIN · REBUILD ===================== */
   function assignAutoJoins() {
     document.querySelectorAll('button,[role="button"]').forEach(function (btn) {
       if (isEditorNode(btn) || btn.closest('[data-no-join]') || btn.hasAttribute('data-no-join')) return;
@@ -1301,19 +1306,9 @@
       while (document.querySelector('[data-join-digital="' + autoDigCounter + '"]')) autoDigCounter++;
       btn.setAttribute('data-join-digital', String(autoDigCounter++));
     });
-    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, null), node;
-    while ((node = walker.nextNode())) {
-      if (isEditorNode(node) || node.closest('[data-no-join]') || node.hasAttribute('data-no-join')) continue;
-      if (/^(SVG|SCRIPT|STYLE|INPUT|TEXTAREA|SELECT|OPTION|TEMPLATE)$/.test(node.tagName)) continue;
-      if (node.closest('svg')) continue;
-      if (node.children.length > 0) continue;
-      if (!node.textContent || !node.textContent.trim()) continue;
-      if (getStringJoin(node) || node.hasAttribute('data-readout-for') || node.hasAttribute('data-text-lock')) continue;
-      if (node.getAttribute('data-role') === 'label' && node.closest('[data-states]')) continue;
-      while (document.querySelector('[data-join-string="' + autoStrCounter + '"]')) autoStrCounter++;
-      node.setAttribute('data-join-string', String(autoStrCounter++));
-    }
   }
+
+
   function rebuild() {
     Object.keys(state.lists).forEach(function (j) { if (state.lists[j] && state.lists[j].length) renderList(j); });
     assignAutoJoins();
@@ -1608,53 +1603,6 @@ function rtInstallStates() {
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
-/* ---------- защита статических надписей ---------- */
-function rtInstallTextLock() {
-  if (window.AVTextLock) return;
-  var ATTR = 'data-text-lock', writing = false;
-  function guarded(el) {
-    if (!el || el.nodeType !== 1 || el.children.length) return false;
-    if (el.hasAttribute('data-text-join') || el.hasAttribute('data-join-string')) return false;
-    if (el.closest('[data-text-join]') || el.closest('[data-join-string]')) return false;
-    return true;
-  }
-  function apply(el) {
-    if (!guarded(el)) return;
-    var want = el.getAttribute(ATTR);
-    if (want == null || el.textContent === want) return;
-    writing = true; el.textContent = want; writing = false;
-  }
-  function all(root) {
-    var out = [];
-    if (!root) return out;
-    if (root.nodeType === 1 && root.hasAttribute && root.hasAttribute(ATTR)) out.push(root);
-    if (root.querySelectorAll) out = out.concat(Array.prototype.slice.call(root.querySelectorAll('[' + ATTR + ']')));
-    return out;
-  }
-  function refresh() { all(document.documentElement).forEach(apply); }
-  window.AVTextLock = {
-    attr: ATTR, refresh: refresh, guarded: guarded,
-    set: function (el, text) { if (!guarded(el)) return false; el.setAttribute(ATTR, String(text)); apply(el); return true; },
-    release: function (el) { if (el && el.removeAttribute) el.removeAttribute(ATTR); },
-    list: function () { return all(document.documentElement); }
-  };
-  refresh();
-  new MutationObserver(function (recs) {
-    if (writing) return;
-    recs.forEach(function (r) {
-      if (r.type === 'attributes') { apply(r.target); return; }
-      if (r.type === 'characterData') {
-        var p = r.target.parentElement;
-        if (p && p.hasAttribute && p.hasAttribute(ATTR)) apply(p);
-        return;
-      }
-      if (r.target && r.target.nodeType === 1 && r.target.hasAttribute && r.target.hasAttribute(ATTR)) apply(r.target);
-      Array.prototype.forEach.call(r.addedNodes || [], function (n) { all(n).forEach(apply); });
-    });
-  }).observe(document.documentElement, {
-    childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ATTR]
-  });
-}
 
 /* ---------- видимость: data-visibility-join + data-visibility ---------- */
 function rtInstallVisibility() {
@@ -1807,7 +1755,6 @@ function rtInstallScreens() {
 /* ставим сразу, не дожидаясь DOMContentLoaded:
    редактор и LLM-разметка могут обратиться к API раньше init() */
 rtInstallStates();
-rtInstallTextLock();
 rtInstallVisibility();
 rtInstallRadio();
 rtInstallStepRepeat();
@@ -1815,7 +1762,6 @@ rtInstallScreens();
 
 function refreshRuntime() {
   if (window.AVStates) window.AVStates.refresh();
-  if (window.AVTextLock) window.AVTextLock.refresh();
 }
 
 

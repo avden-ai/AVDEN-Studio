@@ -24,18 +24,20 @@
 6. **Свободная геометрия для редактора:**
    - Не вешай `overflow: hidden` на карточки и контейнеры с кнопками (только на прокручиваемые списки `overflow-y: auto`).
    - Для рядов и сеток кнопок используй `flex flex-wrap gap-3` вместо `grid`, чтобы дублирование или перетаскивание кнопки мышкой в редакторе не ломало соседей.
-   - Внутри кнопок с иконками оборачивай текст в `<span data-text-lock="Текст">Текст</span>`.
+   - Внутри кнопок с иконками оборачивай текст в `<span>Текст</span>`, чтобы редактор мог редактировать надпись или привязать к ней string join отдельно от иконки.
 7. **Только дизайн-токены.** Используй исключительно встроенные CSS-классы `.av-*`, CSS-переменные (`var(--bg0)`, `var(--bg1)`, `var(--card)`, `var(--card2)`, `var(--line)`, `var(--ink)`, `var(--dim)`, `var(--faint)`, `var(--teal)`, `var(--green)`, `var(--blue)`, `var(--amber)`, `var(--red)`) и Tailwind-токены темы (`bg-bg0`, `bg-bg1`, `bg-card`, `bg-card2`, `border-line`, `text-ink`, `text-dim`, `text-faint`, `text-teal`, `text-green`, `text-blue`, `text-amber`, `text-orange`, `text-red`, `text-magenta`, `text-violet`). Никогда не зашивай жёсткие HEX-цвета фона или текста (`#ffffff`, `#000000`, `bg-slate-900`), чтобы экран корректно работал и в тёмной, и в светлой (`[data-theme="light"]`) темах.
 8. **Адаптация под тачскрин 1280×720.** Минимальная высота нажимаемых кнопок — `44px` (`h-11` или `h-12`). Рабочая область экрана — `580px` по высоте (шапка `56px`, нижний док-бар `84px`). Избегай вертикального скролла всего экрана.
 9. **Анимация появления.** Всем крупным блокам верхнего уровня на экране добавляй класс `av-anim` и каскадную задержку `style="--d:0"`, `style="--d:1"`, `style="--d:2"` и т.д.
 
 ---
 
-## 2. Именование Join-сигналов и защита от Auto-Join
+## 2. Именование Join-сигналов и правила для текста
 
-Ядро `av-core.js` при загрузке автоматически назначает числовые join-ы всем текстовым узлам без атрибутов (`assignAutoJoins`). Чтобы этого не происходило на статических элементах:
-- **Декоративные блоки, SVG-шкалы и поля поиска по списку:** обязательно ставь `data-no-join` на контейнер.
-- **Статические подписи кнопок, заголовков и карточек:** ставь `data-text-lock="Текст"` (никогда не ставь `data-text-lock` на элементы с `data-join-string` или `data-readout-for`).
+Все текстовые узлы **статичны по умолчанию** (ядро не назначает string join-ы тексту автоматически):
+- **Статические подписи кнопок, заголовков и карточек:** оставляй без `data-join-string` (и не используй устаревший `data-text-lock`). При необходимости инженер сможет привязать string join к любой надписи позже в Panel Editor.
+- **Динамические текстовые поля (обновляемые контроллером):** явно задавай `data-join-string="<зона>.<поле>"`.
+- **Декоративные блоки, SVG-шкалы и поля поиска по списку:** ставь `data-no-join` на контейнер.
+
 
 Формат именования сигналов (`категория.объект.действие`, латиница, нижний регистр, разделитель — точка или дефис):
 - **Страницы:** `page.<имя>` (например, `page.climate`)
@@ -69,15 +71,15 @@
   ```html
   <button type="button" class="av-btn h-12 px-4" data-join-digital="mic.mute" data-active-style="danger" data-icon-on="#i-mic-x" data-icon-off="#i-mic" aria-pressed="false">
     <svg class="av-icon av-icon-sm"><use href="#i-mic"/></svg>
-    <span data-text-lock="Отключить микрофон">Отключить микрофон</span>
+    <span>Отключить микрофон</span>
   </button>
   ```
 - **Локальная кнопка-защёлка** (переключается сама без ожидания контроллера): добавь `data-latch data-local`.
 - **Радиогруппы (взаимоисключающие кнопки: пресеты, выбор входа, режимы):**
   Добавь одинаковый `data-radio-group="имя_группы"` на кнопки группы (и `data-radio-local`, если переключение должно подсвечиваться сразу при клике без ожидания контроллера):
   ```html
-  <button type="button" class="av-btn h-12 px-4 is-active" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.1"><span data-text-lock="Лекция">Лекция</span></button>
-  <button type="button" class="av-btn h-12 px-4" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.2"><span data-text-lock="Кино">Кино</span></button>
+  <button type="button" class="av-btn h-12 px-4 is-active" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.1"><span>Лекция</span></button>
+  <button type="button" class="av-btn h-12 px-4" data-radio-group="lighting" data-radio-local data-join-digital="light.scene.2"><span>Кино</span></button>
   ```
 - **Многосостоянийная кнопка (3+ состояний):**
   ```html
@@ -88,7 +90,7 @@
     <span data-role="label" class="av-label">Выкл</span>
   </button>
   ```
-  *(При необходимости можно добавить `data-join-digital="..."` на ту же кнопку для отправки цифрового импульса `1`/`0` при нажатии. Внутри `[data-role="label"]` НЕ ставь `data-join-string` и `data-text-lock` — текстом управляет `data-states`).*
+  *(При необходимости можно добавить `data-join-digital="..."` на ту же кнопку для отправки цифрового импульса `1`/`0` при нажатии. Внутри `[data-role="label"]` НЕ ставь `data-join-string` — текстом управляет `data-states`).*
 - **Тумблер (Switch):**
   ```html
   <button type="button" class="av-toggle" data-join-digital="display.power" data-initial="1" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="false">
@@ -100,7 +102,7 @@
   ```html
   <button type="button" class="av-check-row" data-join-digital="opt.1" role="checkbox" aria-checked="false">
     <svg class="av-icon av-icon-sm text-teal"><use href="#i-check"/></svg>
-    <span class="flex-1" data-text-lock="Название опции">Название опции</span>
+    <span class="flex-1">Название опции</span>
     <span class="av-checkbox"><svg class="av-icon"><use href="#i-check"/></svg></span>
   </button>
   ```
@@ -117,7 +119,7 @@
 
 ### Д. Текст, маршруты и списки
 - **Динамический текст от контроллера:** `<span data-join-string="room.temp">22.5 °C</span>`
-- **Защита статической надписи от перезаписи:** `<span data-text-lock="Заголовок">Заголовок</span>` (используй только если текст НЕ привязан к `data-join-string`).
+- **Статические надписи:** <span>Заголовок</span> (атрибут data-join-string не нужен; редактируется и привязывается в Panel Editor).
 - **Индикация активного маршрута коммутации:** `<div data-route-dest="display"><span data-route-current>Компьютер класса</span></div>` (список имён задаётся в `data-route-labels='{"pc":"Компьютер класса"}'`).
 - **Динамические списки:** `<div data-list-join="my_list"></div>` + `<template data-list-template="my_list">...</template>` (без `id` внутри шаблона).
 
@@ -139,15 +141,15 @@
 <section id="page-custom" class="av-page" data-screen="page-custom" data-nav-key="custom" data-join-digital="page.custom">
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
     <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
-      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Назад">Назад</span>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Назад</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Название раздела">Название раздела</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">Название раздела</h1>
     <span class="av-chip" style="--acc:var(--teal)"><span class="av-dot"></span><span data-join-string="custom.status">Активно</span></span>
   </div>
 
   <div class="flex gap-4 flex-1 min-h-0">
     <div class="av-card av-anim p-5 flex-1 flex flex-col gap-3 relative" style="--d:1">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Подзаголовок карточки">Подзаголовок карточки</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Подзаголовок карточки</div>
       <div class="flex flex-wrap gap-3 content-start">
       </div>
     </div>
@@ -165,21 +167,19 @@
       <div class="av-tile av-tile--sm" style="--acc:var(--teal);--g1:var(--teal);--g2:var(--green)">
         <svg class="av-icon"><use href="#i-info"/></svg>
       </div>
-      <div class="text-[19px] font-extrabold flex-1 text-ink" data-text-lock="Заголовок окна">Заголовок окна</div>
+      <div class="text-[19px] font-extrabold flex-1 text-ink">Заголовок окна</div>
       <button type="button" class="av-btn av-icon-btn !w-9 !h-9" data-join-digital="custom.close" data-dialog-close aria-label="Закрыть">
         <svg class="av-icon av-icon-sm"><use href="#i-x"/></svg>
       </button>
     </div>
-    <div class="text-[13.5px] text-dim mb-5" data-text-lock="Описание действия или параметры настройки.">Описание действия или параметры настройки.</div>
+    <div class="text-[13.5px] text-dim mb-5">Описание действия или параметры настройки.</div>
     <div class="flex flex-wrap gap-3">
-      <button type="button" class="av-btn h-[50px] flex-1" data-join-digital="custom.cancel" data-dialog-close><span data-text-lock="Отмена">Отмена</span></button>
-      <button type="button" class="av-btn av-btn--primary h-[50px] flex-1" data-join-digital="custom.apply" data-dialog-close><span data-text-lock="Применить">Применить</span></button>
+      <button type="button" class="av-btn h-[50px] flex-1" data-join-digital="custom.cancel" data-dialog-close><span>Отмена</span></button>
+      <button type="button" class="av-btn av-btn--primary h-[50px] flex-1" data-join-digital="custom.apply" data-dialog-close><span>Применить</span></button>
     </div>
   </div>
 </div>
 ```
-
----
 
 ## 6. Формат ответа при генерации
 

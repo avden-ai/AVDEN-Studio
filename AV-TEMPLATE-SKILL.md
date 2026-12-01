@@ -11,10 +11,9 @@ An engineer will subsequently populate this template with modular screens (`<sec
 1. **Output EXACTLY ONE complete HTML file** in a single code block, with no explanations outside the code.
 2. **Do not invent extra sub-pages:** `<main id="pages">` must contain **ONLY the initial home page `<section id="page-home" class="av-page is-active" ...>`** with scenario cards matching the client’s specification.
 3. **No external CDN links for Tailwind:** link strictly the local `<script src="tailwindcss.js"></script>` inside `<head>`.
-4. **CRITICAL `data-text-lock` RULE (DO NOT CONFUSE WITH JOIN!):**
-   - The `data-text-lock` attribute stores the **exact visible text of the element** (e.g., `<span data-text-lock="Monitoring">Monitoring</span>`) to protect it from runtime overwrites.
-   - **NEVER** put a join name or identifier inside `data-text-lock` (forbidden: `data-text-lock="scn.title"`—the runtime will overwrite the visible label with `"scn.title"`!).
-   - **NEVER** place `data-text-lock` and `data-join-string` on the same tag (otherwise `data-text-lock` will block controller string updates).
+4. **CRITICAL TEXT & `data-join-string` RULE:**
+   - All text labels are **static by default**—do **not** assign `data-join-string` to static headings, captions, or button labels, and do **not** use deprecated `data-text-lock`.
+   - Assign `data-join-string="..."` **ONLY** to dynamic text fields updated by the controller (`sys.time`, `sys.date.week`, `sys.date.long`, `ctrl.status`, `room.name`, `room.sub`, `mode.text`, `home.ready`, `splash.room`).
 5. **CRITICAL `av-core.js` STATE CLASSES:**
    - Modal dialogs `.av-modal` open via the **`.is-active`** class (NOT `.is-open`!): `.av-modal.is-active { opacity: 1; visibility: visible; }`.
    - The screensaver `#splash` hides via the **`.is-hidden`** class: `#splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }`.
@@ -22,7 +21,7 @@ An engineer will subsequently populate this template with modular screens (`<sec
 6. **Flexible Geometry:**
    - Do **not** set `overflow: hidden` on `.av-card` or button containers.
    - Arrange scenario cards on `#page-home` using `flex flex-wrap gap-5 content-start` (not `grid`) so they can be freely duplicated and dragged in the visual editor.
-   - Inside buttons with icons, always wrap the text label in `<span data-text-lock="Label">Label</span>`.
+   - Inside buttons with icons, always wrap the text label in `<span>Label</span>` so the editor can edit or bind a string join to the label independently of the icon.
    - Nested `id` attributes inside `.av-page` and `.av-modal` are strictly forbidden.
 7. **Mandatory System Attributes in `<body>` (Do Not Omit!):**
    - On the root stage container: `<div id="panel-stage" data-panel-root data-width="1280" data-height="800">` (the `data-panel-root` attribute is mandatory for both the runtime and editor).
