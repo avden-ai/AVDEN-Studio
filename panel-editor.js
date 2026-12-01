@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.4
+   AVDEN-Studio · PANEL EDITOR · v4.4.5
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -738,6 +738,18 @@ function normalizeBoot(d) {
       }
     }
   }
+
+  if (PE.resetOnExport) {
+    Array.from(d.querySelectorAll('[data-pe-init-text]')).forEach(function (el) {
+      var orig = el.getAttribute('data-pe-init-text');
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.setAttribute('value', orig);
+      else el.textContent = orig;
+      changed++;
+    });
+  }
+
+
+
   Array.from(d.querySelectorAll('*')).forEach(function (n) {
     if (n.closest('[data-pe-ui]') || !n.classList) return;
     var hit = TRANSIENT_CLASSES.filter(function (c) { return n.classList.contains(c); });
@@ -888,7 +900,8 @@ input[type=range].pe-range::-moz-range-thumb{width:11px;height:11px;border-radiu
 .pe-align-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 
 .pe-badge.H{background:#94A3B8}
-body.pe-editing [data-vis-hidden]{display:revert!important;opacity:.35!important;outline:1px dashed #94A3B8}
+
+body.pe-editing [data-join-string]:empty:not(.hidden):not([hidden]):not([data-vis-hidden]),body.pe-editing [data-text-join]:empty:not(.hidden):not([hidden]):not([data-vis-hidden]){display:inline-block;min-width:36px;min-height:1.2em;outline:1px dashed #E879F9;background:rgba(232,121,249,.1);border-radius:4px}
 
 #pe-ov .frame{position:absolute;inset:0;border:2px solid var(--pe-cyn);border-radius:3px;box-shadow:0 0 0 1px rgba(4,10,18,.6),0 0 18px -4px rgba(34,211,238,.8);pointer-events:auto;cursor:move}
 #pe-ov .tag{position:absolute;left:-2px;top:-22px;height:20px;padding:0 7px;border-radius:6px 6px 0 0;background:var(--pe-cyn);color:#04241A;font-size:10px;font-weight:800;display:flex;align-items:center;white-space:nowrap}
@@ -1076,11 +1089,11 @@ function bakeElementHTML(el) {
 function cleanDocument(forVerify, keepEditor, standalone) {
   syncLiveFields(document.body);
   var d = document.documentElement.cloneNode(true);
-  Array.from(d.querySelectorAll('[data-pe-ui]')).forEach(function (n) { n.remove(); });
-  cleanNode(d, keepEditor && !forVerify && !standalone);
+  Array.from(d.querySelectorAll('[data-pe-ui]')).forEach(function (n) { n.remove(); });  
   var b = d.querySelector('body'); if (b) b.classList.remove('pe-editing');
   var r = d.querySelector('[data-pe-root]'); if (r) r.removeAttribute('data-pe-root');
   PE.lastReset = normalizeBoot(d);
+  cleanNode(d, keepEditor && !forVerify && !standalone);
 
   /* Удаляем служебные рантайм-теги ядра — оно создаст их заново при запуске */
   Array.from(d.querySelectorAll('script[id^="av-"][id$="-runtime"]')).forEach(function (n) { n.remove(); });
@@ -1931,6 +1944,28 @@ function bootGroup() {
     '<div class="pe-row"><button class="pe-btn" data-ui="bootProbe" style="flex:1">Первый кадр</button>' +
     '<button class="pe-btn amb" data-ui="bootRecapture">Переснять</button></div></div></div>';
 }
+
+
+function controllerGroup() {
+  var root = PE.root || findRoot();
+  var wsUrl = (root.getAttribute('data-ws-url') || '').trim();
+  var ipId = (root.getAttribute('data-ipid') || root.getAttribute('data-ip-id') || '').trim();
+  var token = (root.getAttribute('data-auth-token') || root.getAttribute('data-authtoken') || '').trim();
+  var badge = ipId || (wsUrl ? 'ws' : (token ? 'token' : 'по умолч.'));
+
+  return '<div class="pe-grp"><h4>Контроллер / Crestron <em>' + esc(badge) + '</em></h4><div>' +
+    '<div class="pe-row"><label>WS URL</label>' +
+    '<input class="pe-inp mono" data-ctrl-attr="data-ws-url" value="' + esc(wsUrl) + '" placeholder="ws://192.168.1.49:1880/socket"></div>' +
+    '<div class="pe-row"><label>IP-ID</label>' +
+    '<input class="pe-inp mono" data-ctrl-attr="data-ipid" value="' + esc(ipId) + '" placeholder="0x03"></div>' +
+    '<div class="pe-row"><label>Auth Token</label>' +
+    '<input class="pe-inp mono" data-ctrl-attr="data-auth-token" value="' + esc(token) + '" placeholder="токен Crestron"></div>' +
+    '</div></div>';
+}
+
+
+
+
 function interfaceGroup() {
   return '<div class="pe-grp"><h4>Интерфейс редактора</h4><div>' +
     '<div class="pe-row"><label>Join-ы элементов (J)</label><div class="pe-sw' + (PE.badges ? ' on' : '') + '" data-ui="badges"><i></i></div></div>' +
@@ -2066,6 +2101,49 @@ function bindGroups(box) {
       rebindChanged(touched); renderAll(); toast('ok', 'Разведены: ' + touched.length);
     };
   });
+
+
+  box.querySelectorAll('[data-ctrl-attr]').forEach(function (inp) {
+    var commit = function () {
+      var root = PE.root || findRoot();
+      if (!root) return;
+      var attr = inp.dataset.ctrlAttr;
+      var val = inp.value.trim();
+      var aliases = attr === 'data-ipid' ? ['data-ip-id']
+        : attr === 'data-auth-token' ? ['data-authtoken'] : [];
+
+      var cur = (root.getAttribute(attr) || '').trim();
+      var hasAlias = aliases.some(function (a) { return root.hasAttribute(a); });
+      if (cur === val && !hasAlias) return;
+
+      snapshot();
+      aliases.forEach(function (a) { root.removeAttribute(a); });
+      if (val) root.setAttribute(attr, val);
+      else root.removeAttribute(attr);
+
+      renderProps();
+      renderCode();
+
+      if (window.Panel) {
+        var mode = Panel.transport().mode;
+        if (attr === 'data-ws-url' && mode === 'ws') {
+          Panel.connect();
+          var jbInp = document.getElementById('jb-url');
+          if (jbInp) jbInp.value = Panel.wsState().url;
+        } else if (attr !== 'data-ws-url' && mode === 'crestron') {
+          Panel.connect();
+        }
+      }
+      toast('ok', val ? (attr + ' = ' + val) : (attr + ' удалён'));
+    };
+    inp.onchange = commit;
+    inp.onkeydown = function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); }
+    };
+  });
+
+
+
   bindScreenRows(box);
 
 }
@@ -2089,7 +2167,7 @@ function ownerGroup(el) {
 function renderProps() {
 
   var box = $('pe-props'); if (!box) return;
-  var head = diagGroup(true) + bootGroup();
+  var head = diagGroup(true) + bootGroup() + controllerGroup();
   
 if (!PE.sel) { 
   box.innerHTML = head + interfaceGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup(); 
@@ -2305,6 +2383,9 @@ box.querySelectorAll('[data-align]').forEach(function (b) {
       var ownerEl = t && (t.node.nodeType === 3 ? t.node.parentElement : t.node);
       if (!t || !ownerEl || !document.contains(ownerEl) || readText(t) === inp.value) return;
       snapshot(); t.node.textContent = inp.value;
+      if (ownerEl.hasAttribute && ownerEl.hasAttribute('data-pe-init-text')) {
+        ownerEl.setAttribute('data-pe-init-text', inp.value);
+      }
       var host2 = labelHost(el, t);
       if (host2) {
         var st = readStates(host2.btn);
@@ -3323,7 +3404,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.4 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.5 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -3478,7 +3559,8 @@ setTimeout(function () {
     '◎ показать и выделить · ⧉ копия · ⎘ join · RX готовая команда. Полное редактирование join экранов — вкладка': '◎ show & select · ⧉ duplicate · ⎘ join · RX ready command. Full screen join editing — in tab',
     'Здесь виден и правится': 'Here you can view and edit',
     'каждой страницы, диалога и заставки — включая закрытые.': 'of every page, dialog and screensaver — including closed ones.',
-    'копирует готовую команду для Node-RED.': 'copies a ready-to-use command for Node-RED.'
+    'копирует готовую команду для Node-RED.': 'copies a ready-to-use command for Node-RED.',
+    'по умолч.': 'default',
 
 
   };
@@ -3551,7 +3633,9 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.4 · screen join shown in ▣ chip$1']
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.5 · screen join shown in ▣ chip$1'],
+    [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
+
   ];
 
   var ATTRS_MAP = {
@@ -3591,6 +3675,8 @@ setTimeout(function () {
     'Сразу после выделенного элемента': 'Right after selected element',
     'Сохранить рабочий файл с редактором и Tailwind (Ctrl+S)': 'Save working file with Editor and Tailwind (Ctrl+S)',
     'статичный (без join)': 'static (no join)',
+    'токен Crestron': 'Crestron auth token',
+
 
   };
 

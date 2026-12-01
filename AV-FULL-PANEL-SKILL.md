@@ -26,6 +26,7 @@ Your goal is to produce clean, semantic, declarative, and 100% compatible HTML/C
 ```html
 <div id="panel-stage" data-panel-root data-width="1280" data-height="720"> ... </div>
 ```
+*(Optional: if the specification explicitly provides a WebSocket endpoint or Crestron connection details, add them as attributes on `#panel-stage`: `data-ws-url="ws://..."`, `data-host="..."`, `data-ipid="0x03"`, `data-auth-token="..."`. Otherwise omit them—`av-core.js` and `panel-editor.js` handle defaults automatically).*
 
 2.2. **Screens, Dialogs, Overlays & Screensaver (Strict Selectors & Layers):**
 * All pages, dialogs, shutdown overlay, and screensaver must sit **at the same top level inside `#panel-stage`** (as sibling elements). **NEVER nest `.av-modal` inside `.av-page`**, or the dialog will fail to render above other pages and will be duplicated when cloning a page.

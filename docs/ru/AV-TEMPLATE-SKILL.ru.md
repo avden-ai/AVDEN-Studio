@@ -24,7 +24,7 @@
    - Внутри кнопок с иконками текст всегда оборачивай в `<span>Текст</span>`, чтобы редактор мог редактировать надпись или привязать к ней string join отдельно от иконки.
    - Вложенные `id` внутри `.av-page` и `.av-modal` строго запрещены.
 7. **Обязательные атрибуты системных элементов в `<body>` (не пропускать!):**
-   - На корневом контейнере сцены: `<div id="panel-stage" data-panel-root data-width="1280" data-height="800">` (атрибут `data-panel-root` обязателен для ядра и редактора).
+   - На корневом контейнере сцены: `<div id="panel-stage" data-panel-root data-width="1280" data-height="800">` (атрибут `data-panel-root` обязателен для ядра и редактора; при необходимости в ТЗ можно сразу добавить опциональные `data-ws-url`, `data-host`, `data-ipid`, `data-auth-token`).
    - На заставке: `<div id="splash" data-screensaver data-join-digital="panel.wake" role="button">` (без `data-screensaver` заставка не скроется при клике).
    - В шапке (`<header>`) рядом с переключателем темы `#btn-theme` обязательна кнопка открытия отладчика: `<button class="av-btn av-icon-btn !w-9 !h-9" data-join-digital="debugger.open" data-nav-dialog="journal" data-nav-toggle aria-label="Отладчик join"><svg class="av-icon av-icon-sm"><use href="#i-terminal"/></svg></button>`.
    - В `<defs>` SVG-спрайта обязательно сохраняй канонические имена иконок (`#i-chev-l`, `#i-chev-r`, `#i-speaker`, `#i-speaker-x`, `#i-mic`, `#i-mic-x`, `#i-video`, `#i-video-off`, `#i-question`, `#i-power`, `#i-home`, `#i-monitor`, `#i-grid`, `#i-plus`, `#i-minus`, `#i-x`, `#i-check`, `#i-info`, `#i-alert`, `#i-terminal`, `#i-sun`, `#i-moon`), чтобы подключаемые экраны из `docs/addons/` отображались без потерь.

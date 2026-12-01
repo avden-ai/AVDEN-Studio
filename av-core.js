@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.3 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.4 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -45,7 +45,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.3';
+  var CORE_VERSION = '3.1.4';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -133,7 +133,7 @@
     if (!el) return null;
     var raw = el.getAttribute(attr);
     if (!raw) return null;
-    try { return JSON.parse(raw); } catch (e) { console.warn('[AV] некорректный JSON в ' + attr, e); return null; }
+    try { return JSON.parse(raw); } catch (e) { console.warn('[AV] invalid JSON in ' + attr, e); return null; }
   }
   function fixUtf8FromLatin1(str) {
     if (!utf8Decoder || !str || !/[\u0080-\u00FF]/.test(str)) return str;
@@ -269,25 +269,60 @@
   var driver = null;
   var driverApi = null;
 
+
+  var _lastWsKey = '';
   function status(online, text) {
     state.online = !!online;
+    var label = text || (online ? 'Controller · online' : 'Controller · offline');
     setDigital('ctrl.online', online ? 1 : 0);
-    setString('ctrl.status', text || (online ? 'Контроллер · онлайн' : 'Контроллер · офлайн'));
-    emit('ws', { online: state.online, text: text, url: state.wsUrl, transport: state.transport });
+    setString('ctrl.status', label);
+
+    var key = (state.online ? '1' : '0') + '|' + state.transport + '|' + state.wsUrl + '|' + label;
+    if (key !== _lastWsKey) {
+      _lastWsKey = key;
+      emit('ws', { online: state.online, text: label, url: state.wsUrl, transport: state.transport });
+    }
   }
+
+
+
+var OUTBOX_TTL_MS = 2000;
+
   function enqueue(msg, r) {
-    outbox.push({ msg: msg, r: r });
+    var t = String(msg.type || '').toLowerCase();
+    var key = t + ':' + normJoin(msg.join);
+    var now = Date.now();
+    // Для аналоговых/строковых/smart сигналов обновляем последнее значение вместо накопления дублей
+    if (t === 'analog' || t === 'string' || t === 'smart') {
+      for (var i = outbox.length - 1; i >= 0; i--) {
+        var prev = outbox[i].msg;
+        if (String(prev.type || '').toLowerCase() + ':' + normJoin(prev.join) === key) {
+          outbox[i] = { msg: msg, r: r, queuedAt: now };
+          return;
+        }
+      }
+    }
+    outbox.push({ msg: msg, r: r, queuedAt: now });
     if (outbox.length > MAX_OUTBOX) outbox.shift();
   }
+
   function flushOutbox() {
     if (!driverApi || !outbox.length || state.manualOffline) return;
     if (driverApi.state && !driverApi.state().open) return;
+    var now = Date.now();
     var pending = outbox.splice(0, outbox.length);
     for (var i = 0; i < pending.length; i++) {
+      if (now - (pending[i].queuedAt || now) > OUTBOX_TTL_MS) continue;
       try { driverApi.publish(pending[i].msg, pending[i].r); }
-      catch (e) { enqueue(pending[i].msg, pending[i].r); break; }
+      catch (e) {
+        for (var k = pending.length - 1; k >= i; k--) {
+          outbox.unshift(pending[k]);
+        }
+        break;
+      }
     }
   }
+
 
   function sendControlSignal(type, join, value, extra) {
 
@@ -309,7 +344,7 @@
     if (!r) {
       if (!warnedLocal.has(jStr)) {
         warnedLocal.add(jStr);
-        console.info('[AV] join «' + jStr + '» локальный: нет числа в data-join-map для режима ' + state.transport);
+        console.info('[AV] join "' + jStr + '" is local: no numeric mapping in data-join-map for ' + state.transport + ' mode');
       }
       return msg;
     }
@@ -385,119 +420,320 @@
     });
   }
 
-  /* ---------- ДРАЙВЕР: универсальный JSON WebSocket ---------- */
+  /* ---------- ДРАЙВЕР: универсальный JSON WebSocket (Resilient v2) ---------- */
   function driverWS() {
-    var ws = null, retry = null, attempts = 0, manual = false, url = DEFAULT_WS;
-    function connect(cfg) {
-      cfg = cfg || {};
-      var p = urlParams();
-      var root = stageRoot() || document.documentElement;
-      url = cfg.url || p.get('ws') || root.getAttribute('data-ws-url') || DEFAULT_WS;
-      state.wsUrl = url;
+    var ws = null;
+    var retryTimer = null;
+    var connectTimer = null;
+    var hbTimer = null;
+    var attempts = 0;
+    var everConnected = false;
+    var manual = false;
+    var url = DEFAULT_WS;
+    var lastRxAt = 0;
+    var lastPingAt = 0;
+
+    var CONNECT_TIMEOUT_MS = 8000;
+    var PING_INTERVAL_MS = 10000;
+    var RX_TIMEOUT_MS = 26000;
+
+    function clearTimers() {
+      clearTimeout(retryTimer); retryTimer = null;
+      clearTimeout(connectTimer); connectTimer = null;
+      clearInterval(hbTimer); hbTimer = null;
+    }
+
+    function sendRaw(obj) {
+      if (!ws || ws.readyState !== 1) return false;
+      try {
+        ws.send(JSON.stringify(obj));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function startHeartbeat() {
+      clearInterval(hbTimer);
+      lastRxAt = Date.now();
+      lastPingAt = 0;
+      hbTimer = setInterval(function () {
+        if (!ws || ws.readyState !== 1) return;
+        var now = Date.now();
+        // Если от сервера давно не было никаких данных (ни рабочих пакетов, ни pong)
+        if (now - lastRxAt > RX_TIMEOUT_MS) {
+          console.warn('[AV-WS] controller response timeout (' + Math.round((now - lastRxAt) / 1000) + 's), reconnecting…');
+          try { ws.close(); } catch (e) {}
+          return;
+        }
+        // Отправляем ping только если канал простаивает больше PING_INTERVAL_MS
+        if (now - lastRxAt >= PING_INTERVAL_MS && now - lastPingAt >= PING_INTERVAL_MS) {
+          lastPingAt = now;
+          sendRaw({ type: 'ping', ts: now });
+        }
+      }, 3000);
+    }
+
+function connect(cfg) {
+  if (typeof cfg === 'string') cfg = { url: cfg };
+  cfg = cfg || {};
+  var p = urlParams();
+  var root = stageRoot() || document.documentElement;
+  url = cfg.url || p.get('ws') || root.getAttribute('data-ws-url') || DEFAULT_WS;
+  state.wsUrl = url;
       manual = false;
-      clearTimeout(retry);
-      if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
-      status(false, 'Подключение…');
-      try { ws = new WebSocket(url); } catch (e) { status(false, 'Ошибка адреса WS'); schedule(); return; }
-      ws.onopen = function () {
+      clearTimers();
+      if (ws) {
+        try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+        ws = null;
+      }
+      status(false, attempts > 0 ? ('Reconnecting (#' + attempts + ')…') : 'Connecting…');
+
+      var sock;
+      try {
+        sock = new WebSocket(url);
+      } catch (e) {
+        status(false, 'Invalid WS URL');
+        schedule();
+        return;
+      }
+      ws = sock;
+
+      connectTimer = setTimeout(function () {
+        if (ws === sock && sock.readyState === 0) {
+          console.warn('[AV-WS] connection timeout (' + CONNECT_TIMEOUT_MS + 'ms)');
+          try { sock.close(); } catch (e) {}
+        }
+      }, CONNECT_TIMEOUT_MS);
+
+      sock.onopen = function () {
+        if (ws !== sock) return;
+        clearTimeout(connectTimer); connectTimer = null;
+        var isReconnect = everConnected;
+        everConnected = true;
         attempts = 0;
-        status(true, 'Контроллер · онлайн');
-        flushOutbox();
-        sendControlSignal('smart', 'panel.hello', { panel: document.title || 'AV-Panel', version: CORE_VERSION, page: state.activePage || '' });
+        lastRxAt = Date.now();
+        status(true, 'Controller · online');
+        startHeartbeat();
+        sendControlSignal('smart', 'panel.hello', {
+          panel: document.title || 'AV-Panel',
+          version: CORE_VERSION,
+          page: state.activePage || '',
+          reconnected: isReconnect
+        });
+        flushOutbox(); 
       };
-      ws.onmessage = function (ev) {
+
+      sock.onmessage = function (ev) {
+        if (ws !== sock) return;
+        lastRxAt = Date.now();
         try {
           var d = JSON.parse(ev.data);
-          (Array.isArray(d) ? d : [d]).forEach(receiveControlSignal);
-        } catch (e) { console.warn('[AV] не-JSON от контроллера', ev.data); }
+          var list = Array.isArray(d) ? d : [d];
+          for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (!item || typeof item !== 'object') continue;
+            var t = String(item.type || '').toLowerCase();
+            if (t === 'pong') continue;
+            if (t === 'ping') { sendRaw({ type: 'pong', ts: item.ts || Date.now() }); continue; }
+            receiveControlSignal(item);
+          }
+        } catch (e) {
+          console.warn('[AV] non-JSON message from controller', ev.data);
+        }
       };
-      ws.onerror = function () {};
-      ws.onclose = function () { ws = null; status(false, 'Контроллер · офлайн'); if (!manual) schedule(); };
+
+      sock.onerror = function () {};
+
+      sock.onclose = function () {
+        if (ws !== sock) return;
+        clearTimers();
+        ws = null;
+        status(false, 'Controller · offline');
+        if (!manual) schedule();
+      };
     }
+
     function schedule() {
-      clearTimeout(retry); attempts++;
-      retry = setTimeout(function () { connect({ url: url }); }, Math.min(10000, 1500 * Math.pow(1.6, Math.min(attempts, 6))));
+      clearTimeout(retryTimer);
+      attempts++;
+      var base = Math.min(15000, 1200 * Math.pow(1.65, Math.min(attempts - 1, 6)));
+      var jitter = Math.round(base * (0.75 + Math.random() * 0.5));
+      retryTimer = setTimeout(function () {
+        if (!manual && state.transport === 'ws') connect({ url: url });
+      }, jitter);
     }
+
+    function nudge() {
+      if (manual || state.transport !== 'ws' || state.manualOffline) return;
+      if (!ws || ws.readyState === 3) {
+        attempts = 0;
+        connect({ url: url });
+      } else if (ws.readyState === 1) {
+        lastPingAt = Date.now();
+        sendRaw({ type: 'ping', ts: lastPingAt });
+      }
+    }
+
+    if (!window._avWsRecoveryBound) {
+      window._avWsRecoveryBound = true;
+      window.addEventListener('online', function () {
+        if (driverApi && typeof driverApi.nudge === 'function') driverApi.nudge();
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && driverApi && typeof driverApi.nudge === 'function') driverApi.nudge();
+      });
+    }
+
     return {
       name: 'ws',
       caps: { named: true, smart: true, analogMax: 100, serialMax: 0, subscription: false },
       connect: connect,
+      nudge: nudge,
       disconnect: function () {
-        manual = true; clearTimeout(retry);
-        if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
-        status(false, 'Отключено');
+        manual = true;
+        clearTimers();
+        if (ws) {
+          try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+          ws = null;
+        }
+        status(false, 'Disconnected');
       },
       publish: function (msg) {
         if (!ws || ws.readyState !== 1) throw new Error('ws closed');
         ws.send(JSON.stringify({ type: msg.type, join: msg.join, value: msg.value }));
       },
       subscribe: function () {},
-      state: function () { return { open: !!(ws && ws.readyState === 1), url: url }; }
+      state: function () {
+        return {
+          open: !!(ws && ws.readyState === 1),
+          url: url,
+          attempts: attempts,
+          lastRxAgeMs: lastRxAt ? (Date.now() - lastRxAt) : null
+        };
+      }
     };
   }
 
+
   /* ---------- ДРАЙВЕР: Crestron CrComLib / WebXPanel ---------- */
   function driverCrestron() {
+    
+
     var subscribed = { b: new Set(), n: new Set(), s: new Set() };
-    var wxpInitialized = false;
+    var eventsBound = false;
+    var activeWxp = null;
+    var connectingUntil = 0;
+
     function connect(cfg) {
+      if (typeof cfg === 'string') {
+        // Если передали строку из инпута дебаггера вида "wss://192.168.1.62:49200 (IP-ID 0x03)" — вытаскиваем чистый host
+        var m = cfg.match(/^(?:wss?:\/\/)?([^:/\s(]+)/i);
+        cfg = { host: m ? m[1] : '' };
+      }
       cfg = cfg || {};
       var p = urlParams();
-      var host = cfg.host || p.get('host') || window.location.hostname || '';
-      var ipId = cfg.ipId || p.get('ipId') || '0x03';
-      var port = Number(cfg.port || p.get('port')) || 49200;
-      var roomId = cfg.roomId || p.get('roomId') || '';
-      var authToken = cfg.authToken || p.get('authToken') || '';
-      state.host = host; state.ipId = ipId;
-      state.wsUrl = host ? ('wss://' + host + ':' + port + ' (IP-ID ' + ipId + ')') : 'локальный мост';
+      var root = stageRoot() || document.documentElement;
+      var attr = function (name) { return (root.getAttribute(name) || '').trim(); };
+
+      var host = cfg.host || p.get('host') || attr('data-host') || window.location.hostname || '';
+      var ipId = cfg.ipId || p.get('ipId') || attr('data-ipid') || attr('data-ip-id') || '0x03';
+      var port = Number(cfg.port || p.get('port') || attr('data-port')) || 49200;
+      var roomId = cfg.roomId || p.get('roomId') || attr('data-room-id') || attr('data-roomid') || '';
+      var authToken = cfg.authToken || p.get('authToken') || attr('data-auth-token') || attr('data-authtoken') || '';
+
+      state.host = host;
+      state.ipId = ipId;
+      state.wsUrl = host ? ('wss://' + host + ':' + port + ' (IP-ID ' + ipId + ')') : 'local bridge';
 
       var WXP = window.WebXPanel;
       var inContainer = WXP && typeof WXP.runsInContainerApp === 'function' ? WXP.runsInContainerApp() : false;
       var pkg = WXP && typeof WXP.getWebXPanel === 'function' ? WXP.getWebXPanel(!inContainer) : null;
       var wxp = pkg && (pkg.WebXPanel || pkg.default || pkg);
       var ev = (pkg && pkg.WebXPanelEvents) || {};
+      activeWxp = wxp;
 
       if (inContainer) {
         state.bridgeReady = !!window.CrComLib;
-        status(state.bridgeReady, state.bridgeReady ? 'Crestron · панель' : 'Ожидание CrComLib');
+        status(state.bridgeReady, state.bridgeReady ? 'Crestron · touchpanel' : 'Waiting for CrComLib');
       } else if (wxp && typeof wxp.initialize === 'function') {
-        if (!wxpInitialized) {
-          wxpInitialized = true;
+        if (!eventsBound) {
+          eventsBound = true;
           if (pkg && typeof pkg.enableDebugging === 'function' && p.get('debug') === '1') pkg.enableDebugging();
-          var conf = pkg.WebXPanelConfigParams || {};
-          conf.host = host; conf.ipId = ipId; conf.port = port;
-          conf.tokenUrl = 'https://' + host + '/cws/websocket/getWebSocketToken';
-          if (roomId) conf.roomId = roomId;
-          if (authToken) conf.authToken = authToken;
-          try { wxp.initialize(conf); } catch (e) { console.error('[WebXPanel] initialize', e); }
           wxp.addEventListener(ev.CONNECT_CIP || 'connect-cip', function () {
-            state.bridgeReady = true; status(true, 'Crestron · онлайн'); resubscribe(); flushOutbox();
+            state.bridgeReady = true;
+            status(true, 'Crestron · online');
+            resubscribe();
+            flushOutbox();
+            connectingUntil = 0;
           });
-          wxp.addEventListener(ev.DISCONNECT_CIP || 'disconnect-cip', function () { status(false, 'Crestron · офлайн'); });
-          wxp.addEventListener(ev.ERROR_WS || 'error-ws', function (e) { console.error('[WebXPanel WS]', e); status(false, 'Ошибка WebXPanel WS'); });
-          wxp.addEventListener(ev.NOT_AUTHORIZED || 'not-authorized', function () { status(false, 'Нужен authToken'); });
+          wxp.addEventListener(ev.DISCONNECT_CIP || 'disconnect-cip', function () {
+            status(false, 'Crestron · offline');
+            connectingUntil = 0;
+          });
+          wxp.addEventListener(ev.ERROR_WS || 'error-ws', function (e) {
+            console.error('[WebXPanel WS]', e);
+            status(false, 'WebXPanel WS error');
+            connectingUntil = 0;
+          });
+          wxp.addEventListener(ev.NOT_AUTHORIZED || 'not-authorized', function () {
+            status(false, 'Crestron · authToken required');
+            connectingUntil = 0;
+          });
         }
+
+        // Если уже было открыто соединение — мягко закрываем перед повторной инициализацией
+        if (typeof wxp.disconnect === 'function') {
+          try { wxp.disconnect(); } catch (e) {}
+        }
+
+        var conf = Object.assign({}, pkg.WebXPanelConfigParams || {});
+        conf.host = host;
+        conf.ipId = ipId;
+        conf.port = port;
+        if (host) conf.tokenUrl = 'https://' + host + '/cws/websocket/getWebSocketToken';
+        if (roomId) conf.roomId = roomId;
+        if (authToken) conf.authToken = authToken;
+
+          connectingUntil = Date.now() + 4500;
+        status(false, 'Connecting to processor…');
+        setTimeout(function () {
+          try {
+            wxp.initialize(conf);
+          } catch (e) {
+            console.error('[WebXPanel] initialize', e);
+          }
+        }, 50);
+
+
         state.bridgeReady = !!window.CrComLib;
-        if (!state.online) status(state.bridgeReady, state.bridgeReady ? 'Crestron · мост готов' : 'Подключение к процессору…');
       } else {
         state.bridgeReady = !!window.CrComLib;
-        status(false, state.bridgeReady ? 'CrComLib без WebXPanel' : 'Ожидание моста CrComLib');
+        status(false, state.bridgeReady ? 'CrComLib without WebXPanel' : 'Waiting for CrComLib bridge');
       }
       resubscribe();
     }
+
+
+
     return {
       name: 'crestron',
       caps: { named: false, smart: false, analogMax: 65535, serialMax: 255, subscription: true },
       connect: connect,
       disconnect: function () {
+        connectingUntil = 0;
+        if (activeWxp && typeof activeWxp.disconnect === 'function') {
+          try { activeWxp.disconnect(); } catch (e) {}
+        }
         if (window.CrComLib && typeof window.CrComLib.unsubscribeState === 'function') {
           ['b', 'n', 's'].forEach(function (t) {
             subscribed[t].forEach(function (n) { try { window.CrComLib.unsubscribeState(t, n); } catch (e) {} });
             subscribed[t].clear();
           });
         } else { subscribed.b.clear(); subscribed.n.clear(); subscribed.s.clear(); }
-        status(false, 'Crestron · отключено');
+        status(false, 'Crestron · disconnected');
       },
+
       publish: function (msg, r) {
         if (!window.CrComLib) throw new Error('no CrComLib');
         if (r.t === 'b') window.CrComLib.publishEvent('b', r.n, toBool(msg.value));
@@ -518,13 +754,31 @@
           if (seen.has(key) || subscribed[r.t].has(r.n)) return;
           seen.add(key);
           subscribed[r.t].add(r.n);
+          
           var t = r.t, n = r.n;
-          try { window.CrComLib.subscribeState(t, n, function (val) { onRx(t, n, val); }); }
-          catch (e) { subscribed[t].delete(n); }
+          var initializing = true;
+          try {
+            window.CrComLib.subscribeState(t, n, function (val) {
+              if (initializing && t === 's' && (val == null || val === '')) return;
+              onRx(t, n, val);
+            });
+          } catch (e) { subscribed[t].delete(n); }
+          initializing = false;
+
+
         });
       },
       resync: function () { subscribed.b.clear(); subscribed.n.clear(); subscribed.s.clear(); resubscribe(); },
-      state: function () { return { open: state.online, url: state.wsUrl, subscribed: { b: subscribed.b.size, n: subscribed.n.size, s: subscribed.s.size } }; }
+      
+state: function () {
+  return {
+    open: state.online || Date.now() < connectingUntil,
+    url: state.wsUrl,
+    subscribed: { b: subscribed.b.size, n: subscribed.n.size, s: subscribed.s.size }
+  };
+}
+
+
     };
   }
 
@@ -533,8 +787,8 @@
     return {
       name: 'mock',
       caps: { named: true, smart: true, analogMax: 100, serialMax: 0, subscription: false },
-      connect: function () { state.wsUrl = 'mock://local'; status(true, 'Демо · имитатор'); },
-      disconnect: function () { status(false, 'Демо · выключено'); },
+      connect: function () { state.wsUrl = 'mock://local'; status(true, 'Demo · simulator'); },
+      disconnect: function () { status(false, 'Demo · disabled'); },
       publish: function (msg) { setTimeout(function () { simulateControllerEcho(msg, true); }, 60); },
       subscribe: function () {},
       state: function () { return { open: state.online, url: 'mock://local' }; }
@@ -543,27 +797,39 @@
 
   var DRIVERS = { ws: driverWS, crestron: driverCrestron, mock: driverMock };
 
+
   function detectMode() {
     var p = urlParams();
-    var forced = p.get('transport') || (stageRoot() || document.documentElement).getAttribute('data-transport');
+    var root = stageRoot() || document.documentElement;
+    var forced = p.get('transport') || root.getAttribute('data-transport');
     if (forced && DRIVERS[forced]) return forced;
-    if (window.CrComLib || window.WebXPanel) return 'crestron';
+
+    // Если библиотека Crestron уже загружена ИЛИ её скрипт есть в HTML-разметке — сразу crestron
+    if (window.CrComLib || window.WebXPanel ||
+        document.querySelector('script[src*="cr-com-lib"],script[src*="webxpanel"]')) {
+      return 'crestron';
+    }
+
     return 'ws';
   }
+
   function useTransport(mode, cfg) {
     mode = mode === 'auto' || !mode ? detectMode() : mode;
-    if (!DRIVERS[mode]) { console.warn('[AV] неизвестный транспорт', mode); return false; }
+    if (!DRIVERS[mode]) { console.warn('[AV] unknown transport', mode); return false; }
     if (driverApi && typeof driverApi.disconnect === 'function') { try { driverApi.disconnect(); } catch (e) {} }
     outbox.length = 0;
     warnedLocal.clear();
     state.transport = mode;
     state.manualOffline = false;
+    state.wxpStarted = false;
     driver = DRIVERS[mode];
     driverApi = driver();
     driverApi.connect(cfg || {});
     emit('transport', { mode: mode, caps: driverApi.caps });
     return true;
   }
+
+
 
   /* ===================== СЕТТЕРЫ (БЕЗ TX) ===================== */
   function setDigital(join, val) {
@@ -668,11 +934,17 @@
     var str = text == null ? '' : fixUtf8FromLatin1(String(text));
     state.string[j] = str;
     if (/^sys\.(time|date|datetime|weekday|date\.week|date\.long)$/.test(j)) state.clockControlled = true;
+
     document.querySelectorAll('[data-join-string],[data-text-join]').forEach(function (el) {
       if (isEditorNode(el) || getStringJoin(el) !== j) return;
+      if (!el.hasAttribute('data-pe-init-text')) {
+        el.setAttribute('data-pe-init-text', (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.textContent);
+      }
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') { if (el.value !== str) el.value = str; }
       else if (!el.hasAttribute('data-text-lock')) el.textContent = str;
     });
+
+
     document.querySelectorAll('[data-join-placeholder]').forEach(function (el) {
       if (!isEditorNode(el) && normJoin(el.getAttribute('data-join-placeholder')) === j) el.setAttribute('placeholder', str);
     });
@@ -1452,7 +1724,7 @@
       seen.add(key);
       var r = resolveOut(ref.type, ref.name);
       if (!r) {
-        if (driverApi && driverApi.caps.named) numeric.push(ref.name + ' (имя, OK в ' + state.transport + ')');
+        if (driverApi && driverApi.caps.named) numeric.push(ref.name + ' (named, OK in ' + state.transport + ')');
         else local.push(ref.name);
         return;
       }
@@ -1492,7 +1764,12 @@
     modes: function () { return Object.keys(DRIVERS); },
     transport: transportInfo,
     diagnostics: diagnostics,
-    connect: function (cfg) { if (driverApi) driverApi.connect(cfg || {}); },
+
+    connect: function (cfg) {
+      state.manualOffline = false;
+      if (driverApi) driverApi.connect(cfg || {});
+    },    
+
     disconnect: function () { state.manualOffline = true; if (driverApi) driverApi.disconnect(); },
     resync: function () {
       if (driverApi && driverApi.resync) driverApi.resync(); else resubscribe();
@@ -1802,19 +2079,28 @@ function refreshRuntime() {
     window.addEventListener('orientationchange', fitStage);
     useTransport('auto');
     /* мост Crestron может подгрузиться позже ядра — добираем подписки */
+
     var tries = 0;
     var wait = setInterval(function () {
       tries++;
-      if (state.transport === 'crestron' && window.CrComLib && !state.bridgeReady) {
-        state.bridgeReady = true;
-        resubscribe();
-        flushOutbox();
-        if (!state.online) status(true, 'Crestron · мост готов');
+      if (state.transport === 'crestron' && !state.bridgeReady) {
+        if (window.WebXPanel && !state.wxpStarted) {
+          state.wxpStarted = true;
+          driverApi.connect();
+        } else if (window.CrComLib) {
+          state.bridgeReady = true;
+          resubscribe();
+          flushOutbox();
+          if (!state.online) status(true, 'Crestron · bridge ready');
+        }
       }
       if (state.bridgeReady || state.transport !== 'crestron' || tries > 40) clearInterval(wait);
     }, 250);
-    console.log('[AV-CORE] v' + CORE_VERSION + ' · режим:', state.transport,
-      '· join-привязок:', bindings().length, '· карта:', Object.keys(joinMap).length);
+
+
+    console.log('[AV-CORE] v' + CORE_VERSION + ' · mode:', state.transport,
+      '· join bindings:', bindings().length, '· map:', Object.keys(joinMap).length);
+
   }
 
 

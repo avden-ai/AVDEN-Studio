@@ -83,20 +83,23 @@ This project is designed as a modern, open-source alternative to traditional AV 
 
 This project requires no build steps, Node.js, npm, or internet access (CDN)—simply serve the folder with any static web server or open the HTML file directly in a browser. A local `tailwindcss.js` JIT compiler is bundled in the repository for instant offline development, while the final production build is exported with all CSS baked in.
 
-### 1. Launch Modes (URL Parameters)
-- **Connecting to Node-RED / Universal WebSocket:**
-  `index_1.html?transport=ws&ws=ws://192.168.1.49:1880/socket`
+### 1. Launch Modes & Connection Setup (WS / Crestron / Mock)
 
-> **Important Note on WebSocket Configuration:**  
-> By default, the WebSocket server address is defined at the top of `av-core.js` in the following constant:
-> ```javascript
-> var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
-> ```
-> You can specify your own server or controller address in any of four ways (in order of priority):
-> 1. **Via URL parameter:** `?ws=ws://<your-ip>:<port>/socket`
-> 2. **In HTML markup:** add the `data-ws-url="ws://..."` attribute to the root `#panel-stage` container
-> 3. **At runtime (from script or console):** call `Panel.use('ws', { url: 'ws://...' })`
-> 4. **Permanently in code:** change the `DEFAULT_WS` value inside `av-core.js`
+At startup, `av-core.js` automatically detects the active transport in the following order of priority:
+1. **URL parameter:** `?transport=ws` | `crestron` | `mock`
+2. **HTML attribute:** `data-transport="..."` on the root `#panel-stage` container
+3. **Crestron bridge auto-detection:** if `CrComLib` / `WebXPanel` libraries are loaded or included via `<script>` tags—switches to `crestron`; otherwise defaults to universal `ws`.
+
+#### WebSocket Configuration (`transport=ws`)
+The server endpoint is resolved top-to-bottom (first match wins):
+1. **Explicit JS call / Debugger:** `Panel.connect('ws://...')` or the input field in the built-in commissioning terminal
+2. **URL parameter:** `?ws=ws://192.168.1.49:1880/socket`
+3. **HTML markup or Panel Editor:** `data-ws-url="ws://..."` attribute on `#panel-stage` (editable visually in the right sidebar under **Properties → Controller / Crestron → WS URL**)
+4. **Core fallback default:** `DEFAULT_WS = 'ws://192.168.1.49:1880/socket'` constant inside `av-core.js`
+
+*(Note: on connection loss, the panel automatically reconnects with jittered backoff, sends `panel.hello`, and flushes only fresh queued commands under 2 seconds old—stale actions are discarded).*
+
+
 ### 2. Panel Editor Keyboard Shortcuts
 - `E` — toggle visual edit mode on / off
 - `J` — show / hide element join badges overlay
@@ -107,15 +110,28 @@ This project requires no build steps, Node.js, npm, or internet access (CDN)—s
 - `Ctrl + Z` / `Ctrl + Y` — undo and redo actions
 - `Ctrl + S` — save working project file (with editor and `tailwindcss.js`)
 
-### 3. Connecting Crestron Libraries (Optional)
-This repository does not include proprietary Crestron files (`cr-com-lib.*.js`, `webxpanel.*.js`).
-* In `mock` and `ws` modes (Node-RED, Q-SYS, AMX), the interface runs 100% standalone with no external dependencies.
-* To run in native `crestron` mode, place your compiled `cr-com-lib.*.js` file next to `index_1.html`—the template markup already references it **before** `av-core.js`:
-  ```html
-  <!-- ═══════════ CORE ═══════════ -->
-  <script src="cr-com-lib.21e0d0c2.js"></script>
-  <script src="av-core.js"></script>
-  ```
+### 3. Connecting to a Crestron Processor (WebXPanel / CrComLib)
+This repository does not include proprietary Crestron files (`cr-com-lib.*.js`, `webxpanel.*.js`). In `ws` and `mock` modes, the interface runs 100% standalone with no external dependencies.
+
+To connect an external browser or touch panel to a Crestron control processor (4-Series / VC-4):
+1. Place the Crestron libraries alongside your HTML file and include them **before** `av-core.js`:
+   ```html
+   <!-- ═══════════ CORE ═══════════ -->
+   <script src="cr-com-lib.21e0d0c2.js"></script>
+   <script src="av-core.js"></script>
+   ```
+2. Configure the connection parameters in **Panel Editor** (**Properties → Controller / Crestron → IP-ID / Auth Token**) or add `data-*` attributes directly to `#panel-stage` (priority: `JS cfg` → `URL ?param=` → `data-*` on `#panel-stage`):
+   ```html
+   <div id="panel-stage"
+        data-panel-root=""
+        data-host="192.168.1.50"
+        data-ipid="0x03"
+        data-port="49200"
+        data-auth-token="YOUR_CRESTRON_TOKEN">
+   ```
+   * If `data-host` is omitted, `window.location.hostname` (the processor address serving the page) is used automatically.
+   * Providing `data-auth-token` allows the panel to establish an authenticated CIP session immediately without requiring manual login in a separate browser tab.
+
 ### 4. Dual Export Modes & Re-attaching the Editor (`panel-editor.js`)
 
 Two export modes are available in the **Panel Editor** top toolbar:
