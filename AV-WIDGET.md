@@ -24,13 +24,11 @@ Your task is to generate **ONE self-contained HTML widget** (control card) ready
    - Minimum touch target height for interactive buttons is `44px` (`h-11` or `h-12`).
 7. **Canonical Join Attributes (One Join per Role):**
    - Buttons & indicators: `data-join-digital="zone.action"` (add `data-latch data-local` for local toggle buttons, `data-radio-group="name" data-radio-local` for radio groups, `data-active-style="danger"` for red active state, `data-icon-on="#i-..." data-icon-off="#i-..."` for icon swapping).
-   - Sliders: `data-join-analog="zone.level"` (place **ONLY** on `<input type="range" class="av-range">`).
+   - Sliders & Level Meters: `data-join-analog="zone.level"` (place on `<input type="range" class="av-range">` for sliders, or directly on `<div class="av-meter" data-join-analog="zone.meter"><div class="av-meter-fill"></div></div>` for VU meters). For vertical bottom-to-top meters, add `data-meter-axis="y"` and inline styles: `style="position:relative;width:14px;height:180px;overflow:hidden"` on `.av-meter` and `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` on `.av-meter-fill`.
    - Slider readout: `data-readout-for="zone.level"` + `data-suffix="%"`.
-   - Level meter: `data-meter-for="zone.level"`.
    - Dynamic text: `data-join-string="zone.text"`.
    - Conditional visibility (`0`/`1`): `data-visibility-join="zone.visible"` + `hidden` class (if hidden by default).
    - Multi-state button (3+ states): `data-states='[...]'` + `data-state-join="zone.state"` + `data-cmd-mode="cycle"` (do not add `data-join-string` on `<span data-role="label">`).
-
 
 ---
 

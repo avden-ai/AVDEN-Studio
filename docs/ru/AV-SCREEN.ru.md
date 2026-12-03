@@ -14,12 +14,11 @@
 3. **Никакого лишнего JavaScript.** Вся логика (клики, слайдеры, навигация, вкладки, радиогруппы, автоповтор, удержание, видимость 0/1, фидбек от контроллера) работает декларативно через `data-*` атрибуты в `av-core.js` v3.1.2+. Не пиши `<script>` и инлайновые `onclick="..."`.
 4. **Один join на одну роль.** Никогда не дублируй синонимичные атрибуты на одном узле. Используй только канонические имена:
    - Digital: `data-join-digital`
-   - Analog: `data-join-analog` (ставится СТРОГО на `<input type="range">`)
+   - Analog: `data-join-analog` (ставится на `<input type="range">` слайдеров и на `.av-meter` / `.av-meter-fill` индикаторов уровня)
    - String: `data-join-string`
    - Placeholder: `data-join-placeholder`
    - State (многосостоянийные): `data-state-join`
    - Visibility (0/1): `data-visibility-join`
-   - Индикаторы уровня: `data-meter-for` (не вешай `data-join-analog` на `<div>`!)
 5. **Запрет на вложенные `id`:** НИКОГДА не ставь атрибут `id` на вложенные элементы (кнопки, слайдеры, списки, надписи, карточки). Уникальный `id` допустим ТОЛЬКО на корневом `<section id="page-...">` или `<div id="modal-...">`. При дублировании или вставке в редакторе все вложенные `id` удаляются.
 6. **Свободная геометрия для редактора:**
    - Не вешай `overflow: hidden` на карточки и контейнеры с кнопками (только на прокручиваемые списки `overflow-y: auto`).
@@ -111,10 +110,10 @@
   Используй `data-visibility-join="alert.active"` + класс `hidden` (если элемент скрыт по умолчанию). При получении `1` ядро покажет элемент (включая `flex`/`grid` кнопки), при `0` — скроет.
 
 ### Г. Аналоговые слайдеры, автоповтор шага и индикаторы
-- **Слайдер:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (ставится СТРОГО на `<input>`).
+- **Слайдер:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (ставится на `<input>`, а не на обёртку).
 - **Кнопки пошагового изменения с автоповтором:** давай кнопкам `−5` / `+5` класс **`av-step`** (или атрибут `data-repeat`) — ядро автоматически включит плавный автоповтор при удержании пальца (450 мс задержка, 140 мс шаг).
 - **Текстовое значение слайдера:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="vol.main" data-suffix="%">50%</span>`
-- **Линейный индикатор уровня (Meter):** `<div class="av-meter"><div class="av-meter-fill" data-meter-for="vol.main"></div></div>` (для вертикальной шкалы добавь `data-meter-axis="y"`).
+- **Линейный индикатор уровня (Meter):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. Для вертикальной шкалы (рост снизу вверх) добавь `data-meter-axis="y"` и инлайн-стили: `style="position:relative;width:14px;height:180px;overflow:hidden"` на `.av-meter` и `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` на `.av-meter-fill`.
 - **Светодиод статуса:** `<span class="av-led" data-join-digital="dev.status" data-initial="1"></span>`
 
 ### Д. Текст, маршруты и списки

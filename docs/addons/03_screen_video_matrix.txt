@@ -5,18 +5,18 @@
   <!-- Page Header -->
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
     <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
-      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Back</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Video Matrix Routing">Video Matrix Routing</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">Video Matrix Routing</h1>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="av-btn h-11 px-4" data-join-digital="video.preset.lecture">
-        <svg class="av-icon av-icon-sm text-teal"><use href="#i-monitor"/></svg><span data-text-lock="Preset: Lecture">Preset: Lecture</span>
+        <svg class="av-icon av-icon-sm text-teal"><use href="#i-monitor"/></svg><span>Preset: Lecture</span>
       </button>
       <button type="button" class="av-btn h-11 px-4" data-join-digital="video.preset.vks">
-        <svg class="av-icon av-icon-sm text-blue"><use href="#i-video"/></svg><span data-text-lock="Preset: VTC">Preset: VTC</span>
+        <svg class="av-icon av-icon-sm text-blue"><use href="#i-video"/></svg><span>Preset: VTC</span>
       </button>
       <button type="button" class="av-btn h-11 px-4" data-join-digital="video.mute.all" data-active-style="danger" data-icon-on="#i-video-off" data-icon-off="#i-video" aria-pressed="false">
-        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span data-text-lock="Video Mute">Video Mute</span>
+        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Video Mute</span>
       </button>
     </div>
   </div>
@@ -26,7 +26,7 @@
 
     <!-- Column 1: Outputs / Destinations -->
     <div class="av-card av-anim p-5 flex flex-col gap-3 relative" style="--d:1">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="1. Select Output">1. Select Output</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">1. Select Output</div>
 
       <button type="button" class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left is-active"
               data-radio-group="video-dest" data-radio-local data-join-digital="video.dest.display" data-route-dest="display">
@@ -34,7 +34,7 @@
           <svg class="av-icon"><use href="#i-monitor"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="Main Display 86″">Main Display 86″</div>
+          <div class="text-[15px] font-extrabold text-ink">Main Display 86″</div>
           <div class="text-[12px] text-teal font-bold truncate mt-1" data-route-current>Room PC</div>
         </div>
       </button>
@@ -45,7 +45,7 @@
           <svg class="av-icon"><use href="#i-grid"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="Repeater Display">Repeater Display</div>
+          <div class="text-[15px] font-extrabold text-ink">Repeater Display</div>
           <div class="text-[12px] text-amber font-bold truncate mt-1" data-route-current>Laptop · HDMI</div>
         </div>
       </button>
@@ -56,13 +56,13 @@
           <svg class="av-icon"><use href="#i-video"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="VTC Codec">VTC Codec</div>
+          <div class="text-[15px] font-extrabold text-ink">VTC Codec</div>
           <div class="text-[12px] text-blue font-bold truncate mt-1" data-route-current>Camera 1</div>
         </div>
       </button>
 
       <div class="mt-auto pt-3 border-t border-line/60 flex items-center justify-between">
-        <span class="text-[12px] font-bold text-dim" data-text-lock="Matrix Status">Matrix Status</span>
+        <span class="text-[12px] font-bold text-dim">Matrix Status</span>
         <span class="av-chip" style="--acc:var(--green)"><span class="av-dot"></span><span data-join-string="video.matrix.status">4K60 · Online</span></span>
       </div>
     </div>
@@ -70,7 +70,7 @@
     <!-- Column 2: Inputs / Signal Sources -->
     <div class="av-card av-anim p-5 flex flex-col gap-3 relative" style="--d:2">
       <div class="flex items-center justify-between">
-        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="2. Assign Signal Source">2. Assign Signal Source</div>
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">2. Assign Signal Source</div>
         <span class="text-[11.5px] font-bold text-dim" data-join-string="video.active.route">Output: Main Display 86″</span>
       </div>
 
@@ -79,11 +79,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.pc">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 10h6"/><circle cx="12" cy="17" r="1.6"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 1">IN 1</span>
+            <span class="font-mono text-[11px] text-faint">IN 1</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Room PC">Room PC</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Windows · 4K">Windows · 4K</div>
+            <div class="text-[15px] font-extrabold text-ink">Room PC</div>
+            <div class="text-[11px] text-dim mt-0.5">Windows · 4K</div>
           </div>
         </button>
 
@@ -91,11 +91,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.hdmi">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v7"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 2">IN 2</span>
+            <span class="font-mono text-[11px] text-faint">IN 2</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Laptop · HDMI">Laptop · HDMI</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Table Cubby">Table Cubby</div>
+            <div class="text-[15px] font-extrabold text-ink">Laptop · HDMI</div>
+            <div class="text-[11px] text-dim mt-0.5">Table Cubby</div>
           </div>
         </button>
 
@@ -103,11 +103,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.usbc">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M12 22V4"/><path d="M12 4l-2.4 3.4h4.8z" fill="currentColor"/><path d="M12 14l-5-3V9"/><circle cx="7" cy="7.6" r="1.4"/><path d="M12 17l5-3v-3"/><rect x="15.6" y="8.6" width="2.8" height="2.8"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 3">IN 3</span>
+            <span class="font-mono text-[11px] text-faint">IN 3</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Laptop · USB-C">Laptop · USB-C</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Video + PD Charging">Video + PD Charging</div>
+            <div class="text-[15px] font-extrabold text-ink">Laptop · USB-C</div>
+            <div class="text-[11px] text-dim mt-0.5">Video + PD Charging</div>
           </div>
         </button>
 
@@ -115,11 +115,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.wifi">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-magenta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-no-join><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 15.5a7 7 0 0 1 7 0"/><path d="M12 19h.01"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 4">IN 4</span>
+            <span class="font-mono text-[11px] text-faint">IN 4</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Wi-Fi · AirMedia">Wi-Fi · AirMedia</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Wireless Presentation">Wireless Presentation</div>
+            <div class="text-[15px] font-extrabold text-ink">Wi-Fi · AirMedia</div>
+            <div class="text-[11px] text-dim mt-0.5">Wireless Presentation</div>
           </div>
         </button>
 
@@ -127,11 +127,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.cam1">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-green"><use href="#i-video"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 5">IN 5</span>
+            <span class="font-mono text-[11px] text-faint">IN 5</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Camera 1">Camera 1</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Room Wide View">Room Wide View</div>
+            <div class="text-[15px] font-extrabold text-ink">Camera 1</div>
+            <div class="text-[11px] text-dim mt-0.5">Room Wide View</div>
           </div>
         </button>
 
@@ -139,11 +139,11 @@
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.cam2">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-orange"><use href="#i-video"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 6">IN 6</span>
+            <span class="font-mono text-[11px] text-faint">IN 6</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Camera 2">Camera 2</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Presenter Lectern">Presenter Lectern</div>
+            <div class="text-[15px] font-extrabold text-ink">Camera 2</div>
+            <div class="text-[11px] text-dim mt-0.5">Presenter Lectern</div>
           </div>
         </button>
       </div>
@@ -151,4 +151,3 @@
 
   </div>
 </section>
-

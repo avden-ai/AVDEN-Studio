@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.5
+   AVDEN-Studio · PANEL EDITOR · v4.4.6
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -9,7 +9,7 @@
    <script src="panel-editor.js" id="pe-script"></script>
 
    CORE CAPABILITIES:
-   • Visual Layout Editing: Smart Guides, Lasso multi-selection, group alignment & resizing
+   • Visual Layout Editing: Smart Guides, group alignment & resizing
    • Signal Management: Join registry, conflict diagnostics, auto-allocation, and
      one-click migration (numeric <-> named joins)
    • Live Label & Typography Inspector: Direct editing of label text, font size, weight,
@@ -159,9 +159,9 @@ var ROLES = [
   { key: 'vis',     label: 'Visibility (0/1)', canon: 'data-visibility-join', alias: [], letter: 'H' },
   { key: 'mute',    label: 'Mute ref', canon: 'data-mute-join', alias: [], letter: 'M' },
   { key: 'readout', label: 'Readout ref', canon: 'data-readout-for', alias: [], letter: 'R' },
-  { key: 'meter',   label: 'Meter ref', canon: 'data-meter-for', alias: [], letter: 'V' },
   { key: 'save',    label: 'Preset save', canon: 'data-preset-save', alias: [], letter: 'W' }
 ];
+
 
 
 var ROLE_BY_KEY = {}, JOIN_ATTRS = [], ATTR_ROLE = {};
@@ -901,7 +901,12 @@ input[type=range].pe-range::-moz-range-thumb{width:11px;height:11px;border-radiu
 
 .pe-badge.H{background:#94A3B8}
 
+
 body.pe-editing [data-join-string]:empty:not(.hidden):not([hidden]):not([data-vis-hidden]),body.pe-editing [data-text-join]:empty:not(.hidden):not([hidden]):not([data-vis-hidden]){display:inline-block;min-width:36px;min-height:1.2em;outline:1px dashed #E879F9;background:rgba(232,121,249,.1);border-radius:4px}
+
+body.pe-editing .av-meter{outline:1px dashed #38BDF8;min-height:8px}
+body.pe-editing .av-meter:not([data-meter-axis="y"]) .av-meter-fill{min-width:35%;opacity:.65}
+body.pe-editing .av-meter[data-meter-axis="y"] .av-meter-fill{min-height:35%;opacity:.65}
 
 #pe-ov .frame{position:absolute;inset:0;border:2px solid var(--pe-cyn);border-radius:3px;box-shadow:0 0 0 1px rgba(4,10,18,.6),0 0 18px -4px rgba(34,211,238,.8);pointer-events:auto;cursor:move}
 #pe-ov .tag{position:absolute;left:-2px;top:-22px;height:20px;padding:0 7px;border-radius:6px 6px 0 0;background:var(--pe-cyn);color:#04241A;font-size:10px;font-weight:800;display:flex;align-items:center;white-space:nowrap}
@@ -919,7 +924,7 @@ body.pe-editing [data-join-string]:empty:not(.hidden):not([hidden]):not([data-vi
 .pe-badge{position:absolute;pointer-events:auto;cursor:pointer;max-width:230px;padding:1px 6px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:800;color:#06121E;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 7px rgba(0,0,0,.55);border:1px solid rgba(6,18,30,.35)}
 .pe-badge.D{background:#34D399}.pe-badge.A{background:#38BDF8}.pe-badge.S{background:#E879F9}
 .pe-badge.P{background:#F0ABFC}.pe-badge.T{background:#A78BFA}.pe-badge.M{background:#FB7185}
-.pe-badge.R{background:#FBBF24}.pe-badge.V{background:#FB923C}.pe-badge.W{background:#FDE68A}
+.pe-badge.R{background:#FBBF24}.pe-badge.W{background:#FDE68A}
 .pe-badge.dup{outline:2px solid #F0455A;outline-offset:1px}
 #pe-toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483200;display:flex;flex-direction:column-reverse;gap:7px;align-items:center;pointer-events:none}
 .pe-toast{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;max-width:620px;background:rgba(10,20,32,.97);border:1px solid var(--pe-line2);color:#E9F1F8;font-size:12px;font-weight:700;box-shadow:0 16px 36px -14px #000;opacity:0;transform:translateY(8px) scale(.96);transition:.22s cubic-bezier(.3,1.3,.5,1)}
@@ -1856,7 +1861,7 @@ function diagGroup(compact) {
     if (d.invalid.length) body += '<div class="pe-stat err">✕ Недопустимых имён: ' + d.invalid.length + '</div>';
   }
   body += '<div class="pe-row"><button class="pe-btn amb" data-fix="canon" style="flex:1">Канонизировать атрибуты</button>' +
-    '<button class="pe-btn" data-fix="rebind">Перепривязать выделенное</button></div>';
+    '<button class="pe-btn" data-fix="rebind" title="Перепривязать выделенный элемент">Перепривязать</button></div>';
   return '<div class="pe-grp"><h4>Диагностика join’ов <em>' + (total ? '⚠ ' + total : 'чисто') + '</em></h4><div>' + body + '</div></div>';
 }
 
@@ -2164,16 +2169,21 @@ function ownerGroup(el) {
     '<p class="pe-note">Join экрана открывает его по контроллеру: <code>{"type":"digital","join":"' + esc(j || '…') + '","value":1}</code></p>' +
     '</div></div>';
 }
+
+
 function renderProps() {
 
   var box = $('pe-props'); if (!box) return;
-  var head = diagGroup(true) + bootGroup() + controllerGroup();
+  var sysGroups = diagGroup(true) + bootGroup() + controllerGroup();
   
-if (!PE.sel) { 
-  box.innerHTML = head + interfaceGroup() + '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup(); 
-  bindGroups(box); 
-  return; 
-}
+  if (!PE.sel) { 
+    box.innerHTML = interfaceGroup() + bootGroup() + controllerGroup() + diagGroup(true) +
+      '<div class="pe-empty">Кликните элемент · Alt+клик — экран · S — активный экран</div>' + screensGroup(); 
+    bindGroups(box); 
+    return; 
+  }
+
+
 
   var el = PE.sel, a = el.attributes, cs = getComputedStyle(el);
   PE.textNodes = textTargets(el);
@@ -2273,8 +2283,7 @@ if (!PE.sel) {
     : '';
 
 
-
-  box.innerHTML = head + alignGroup + interfaceGroup() + ownerGroup(el) +
+  box.innerHTML = alignGroup + ownerGroup(el) +
     '<datalist id="pe-jlist">' + opts + '</datalist>' +
     '<div class="pe-grp"><h4>Join’ы ' + (isScreenEl(el) ? kindLabel(kindOf(el)) : 'элемента') + ' <em>' + esc(noteOf(el)) + '</em></h4><div>' + joinBoxes +
     (isScreenEl(el) ? '<div class="pe-row"><button class="pe-btn sm amb" id="pe-scr-rx" style="flex:1">⎘ RX-команда открытия</button><button class="pe-btn sm" id="pe-scr-fromid">join из ID</button></div>' : '') +
@@ -2295,7 +2304,10 @@ if (!PE.sel) {
     '<div class="pe-row"><button class="pe-btn vio" id="pe-dup" style="flex:1">⧉ Дублировать</button><button class="pe-btn dgr" id="pe-del" style="flex:1">🗑 Удалить</button></div>' +
     '<div class="pe-row"><button class="pe-btn" id="pe-parent" style="flex:1">↑ Родитель</button></div>' +
     '</div></div>' +
+    sysGroups +
+    interfaceGroup() +
     screensGroup();
+
 
   bindGroups(box);
 
@@ -2740,7 +2752,7 @@ function buildMigration() {
   reg.forEach(function (r, v) {
     if (!isNum(v)) return;
     var el = r.els[0], role = Array.from(r.kinds)[0];
-    var base = suggestName(el, role).replace(/_(digital|analog|text|ph|state|mute|readout|meter|save)$/, '');
+    var base = suggestName(el, role).replace(/_(digital|analog|text|ph|state|mute|readout|save)$/, '');
     var name = ((PE.migPrefix ? PE.migPrefix + '_' : '') + base + '_' + v).replace(/_+/g, '_').toLowerCase();
     if (!NAME_RE.test(name)) name = 'j_' + name.replace(/[^a-z0-9_]/g, '');
     var cand = name, k = 2;
@@ -3404,7 +3416,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.5 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.6 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -3499,7 +3511,7 @@ setTimeout(function () {
     '↑ Родитель': '↑ Parent',
     '✓ Конфликтов нет: один join на роль, у всех экранов есть join, общих digital у нажимаемых нет.': '✓ No conflicts: one join per role, all screens have joins, no shared digital joins on buttons.',
     'Канонизировать атрибуты': 'Canonize Attributes',
-    'Перепривязать выделенное': 'Rebind Selected',
+    'Перепривязать': 'Rebind',
     'Выдать уникальные': 'Assign Unique',
     'открыт': 'open',
     'закрыт': 'closed',
@@ -3633,7 +3645,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.5 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.6 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
 
   ];
@@ -3676,6 +3688,7 @@ setTimeout(function () {
     'Сохранить рабочий файл с редактором и Tailwind (Ctrl+S)': 'Save working file with Editor and Tailwind (Ctrl+S)',
     'статичный (без join)': 'static (no join)',
     'токен Crestron': 'Crestron auth token',
+    'Перепривязать выделенный элемент': 'Rebind selected element',
 
 
   };

@@ -16,15 +16,15 @@
   <!-- Page Header -->
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
     <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
-      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Back</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="PTZ Camera Control">PTZ Camera Control</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">PTZ Camera Control</h1>
     <div class="av-seg" data-tabs>
       <button type="button" class="av-seg-btn is-current" data-join-digital="cam.tab.1" data-tab-target="cam1">
-        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span data-text-lock="Camera 1 · Room">Camera 1 · Room</span>
+        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Camera 1 · Room</span>
       </button>
       <button type="button" class="av-seg-btn" data-join-digital="cam.tab.2" data-tab-target="cam2">
-        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span data-text-lock="Camera 2 · Presenter">Camera 2 · Presenter</span>
+        <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Camera 2 · Presenter</span>
       </button>
     </div>
   </div>
@@ -33,7 +33,7 @@
   <div class="grid grid-cols-[440px_1fr] gap-4 flex-1 min-h-0" data-tab-panel="cam1">
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:1">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Pan, Tilt & Zoom">Pan, Tilt &amp; Zoom</span>
+        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Pan, Tilt &amp; Zoom</span>
         <span class="av-chip" style="--acc:var(--green)"><span class="av-dot"></span><span data-join-string="cam1.status">ON AIR · 1080p60</span></span>
       </div>
 
@@ -52,50 +52,51 @@
 
         <div class="flex flex-col items-center gap-2">
           <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.in" aria-label="Zoom In"><svg class="av-icon"><use href="#i-plus"/></svg></button>
-          <span class="text-[10px] uppercase tracking-widest text-faint font-bold" data-text-lock="ZOOM">ZOOM</span>
+          <span class="text-[10px] uppercase tracking-widest text-faint font-bold">ZOOM</span>
           <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.out" aria-label="Zoom Out"><svg class="av-icon"><use href="#i-minus"/></svg></button>
         </div>
       </div>
 
       <div class="flex items-center justify-between pt-3 border-t border-line/60">
-        <span class="text-[13px] font-bold text-ink" data-text-lock="Presenter Auto-Tracking">Presenter Auto-Tracking</span>
+        <span class="text-[13px] font-bold text-ink">Presenter Auto-Tracking</span>
         <button type="button" class="av-toggle" data-join-digital="cam1.tracking" data-label-on="On" data-label-off="Off" role="switch" aria-pressed="false">
           <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
           <span class="av-toggle-label">Off</span>
         </button>
       </div>
     </div>
+
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:2">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Saved Camera Presets (Camera 1)">Saved Camera Presets (Camera 1)</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Saved Camera Presets (Camera 1)</div>
 
       <div class="flex flex-wrap gap-3 my-auto">
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.1" data-preset-save="cam1.save.1">
-          <span class="av-preset-num" data-text-lock="01">01</span>
+          <span class="av-preset-num">01</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.1.name">Room Wide View</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.2" data-preset-save="cam1.save.2">
-          <span class="av-preset-num" data-text-lock="02">02</span>
+          <span class="av-preset-num">02</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.2.name">Presidium · Center</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.3" data-preset-save="cam1.save.3">
-          <span class="av-preset-num" data-text-lock="03">03</span>
+          <span class="av-preset-num">03</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.3.name">Presenter Lectern</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.4" data-preset-save="cam1.save.4">
-          <span class="av-preset-num" data-text-lock="04">04</span>
+          <span class="av-preset-num">04</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.4.name">Front Row</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.5" data-preset-save="cam1.save.5">
-          <span class="av-preset-num" data-text-lock="05">05</span>
+          <span class="av-preset-num">05</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.5.name">Left Wing</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.6" data-preset-save="cam1.save.6">
-          <span class="av-preset-num" data-text-lock="06">06</span>
+          <span class="av-preset-num">06</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.6.name">Right Wing</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
@@ -103,17 +104,16 @@
 
       <div class="flex items-center gap-2 text-[12px] text-dim pt-3 border-t border-line/60">
         <svg class="av-icon av-icon-sm text-amber"><use href="#i-info"/></svg>
-        <span data-text-lock="Press and hold any preset button for 3 seconds to overwrite">Press and hold any preset button for 3 seconds to overwrite</span>
+        <span>Press and hold any preset button for 3 seconds to overwrite</span>
       </div>
     </div>
   </div>
-
 
   <!-- TAB 2: CAMERA 2 -->
   <div class="grid grid-cols-[440px_1fr] gap-4 flex-1 min-h-0 hidden" data-tab-panel="cam2">
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:1">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Pan, Tilt & Zoom">Pan, Tilt &amp; Zoom</span>
+        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Pan, Tilt &amp; Zoom</span>
         <span class="av-chip" style="--acc:var(--blue)"><span class="av-dot"></span><span data-join-string="cam2.status">STANDBY · 1080p60</span></span>
       </div>
 
@@ -132,50 +132,51 @@
 
         <div class="flex flex-col items-center gap-2">
           <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.in" aria-label="Zoom In"><svg class="av-icon"><use href="#i-plus"/></svg></button>
-          <span class="text-[10px] uppercase tracking-widest text-faint font-bold" data-text-lock="ZOOM">ZOOM</span>
+          <span class="text-[10px] uppercase tracking-widest text-faint font-bold">ZOOM</span>
           <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.out" aria-label="Zoom Out"><svg class="av-icon"><use href="#i-minus"/></svg></button>
         </div>
       </div>
 
       <div class="flex items-center justify-between pt-3 border-t border-line/60">
-        <span class="text-[13px] font-bold text-ink" data-text-lock="Presenter Auto-Tracking">Presenter Auto-Tracking</span>
+        <span class="text-[13px] font-bold text-ink">Presenter Auto-Tracking</span>
         <button type="button" class="av-toggle" data-join-digital="cam2.tracking" data-label-on="On" data-label-off="Off" role="switch" aria-pressed="false">
           <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
           <span class="av-toggle-label">Off</span>
         </button>
       </div>
     </div>
+
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:2">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Saved Camera Presets (Camera 2)">Saved Camera Presets (Camera 2)</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Saved Camera Presets (Camera 2)</div>
 
       <div class="flex flex-wrap gap-3 my-auto">
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.1" data-preset-save="cam2.save.1">
-          <span class="av-preset-num" data-text-lock="01">01</span>
+          <span class="av-preset-num">01</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.1.name">Close-Up: Presenter</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.2" data-preset-save="cam2.save.2">
-          <span class="av-preset-num" data-text-lock="02">02</span>
+          <span class="av-preset-num">02</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.2.name">Whiteboard / Display</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.3" data-preset-save="cam2.save.3">
-          <span class="av-preset-num" data-text-lock="03">03</span>
+          <span class="av-preset-num">03</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.3.name">Stage Wide View</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.4" data-preset-save="cam2.save.4">
-          <span class="av-preset-num" data-text-lock="04">04</span>
+          <span class="av-preset-num">04</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.4.name">Preset 4</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.5" data-preset-save="cam2.save.5">
-          <span class="av-preset-num" data-text-lock="05">05</span>
+          <span class="av-preset-num">05</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.5.name">Preset 5</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
         <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.6" data-preset-save="cam2.save.6">
-          <span class="av-preset-num" data-text-lock="06">06</span>
+          <span class="av-preset-num">06</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.6.name">Preset 6</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
@@ -183,7 +184,7 @@
 
       <div class="flex items-center gap-2 text-[12px] text-dim pt-3 border-t border-line/60">
         <svg class="av-icon av-icon-sm text-amber"><use href="#i-info"/></svg>
-        <span data-text-lock="Press and hold any preset button for 3 seconds to overwrite">Press and hold any preset button for 3 seconds to overwrite</span>
+        <span>Press and hold any preset button for 3 seconds to overwrite</span>
       </div>
     </div>
   </div>

@@ -4,18 +4,18 @@
 
   <!-- Шапка страницы -->
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
-    <button class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
+    <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
       <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Назад</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Коммутация видеосигналов">Коммутация видеосигналов</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">Коммутация видеосигналов</h1>
     <div class="flex flex-wrap gap-2">
-      <button class="av-btn h-11 px-4" data-join-digital="video.preset.lecture">
+      <button type="button" class="av-btn h-11 px-4" data-join-digital="video.preset.lecture">
         <svg class="av-icon av-icon-sm text-teal"><use href="#i-monitor"/></svg><span>Пресет: Лекция</span>
       </button>
-      <button class="av-btn h-11 px-4" data-join-digital="video.preset.vks">
+      <button type="button" class="av-btn h-11 px-4" data-join-digital="video.preset.vks">
         <svg class="av-icon av-icon-sm text-blue"><use href="#i-video"/></svg><span>Пресет: ВКС</span>
       </button>
-      <button class="av-btn h-11 px-4" data-join-digital="video.mute.all" data-active-style="danger" data-icon-on="#i-video-off" data-icon-off="#i-video" aria-pressed="false">
+      <button type="button" class="av-btn h-11 px-4" data-join-digital="video.mute.all" data-active-style="danger" data-icon-on="#i-video-off" data-icon-off="#i-video" aria-pressed="false">
         <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Гашение экранов</span>
       </button>
     </div>
@@ -26,43 +26,43 @@
 
     <!-- Колонка 1: Выходы / Приёмники -->
     <div class="av-card av-anim p-5 flex flex-col gap-3 relative" style="--d:1">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="1. Выберите выход">1. Выберите выход</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">1. Выберите выход</div>
 
-      <button class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left is-active"
+      <button type="button" class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left is-active"
               data-radio-group="video-dest" data-radio-local data-join-digital="video.dest.display" data-route-dest="display">
         <div class="av-tile av-tile--sm" style="--acc:var(--teal);--g1:var(--teal);--g2:var(--green)">
           <svg class="av-icon"><use href="#i-monitor"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="Дисплей 86″">Дисплей 86″</div>
+          <div class="text-[15px] font-extrabold text-ink">Дисплей 86″</div>
           <div class="text-[12px] text-teal font-bold truncate mt-1" data-route-current>Компьютер класса</div>
         </div>
       </button>
 
-      <button class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left"
+      <button type="button" class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left"
               data-radio-group="video-dest" data-radio-local data-join-digital="video.dest.proj" data-route-dest="proj">
         <div class="av-tile av-tile--sm" style="--acc:var(--amber);--g1:var(--amber);--g2:var(--orange)">
           <svg class="av-icon"><use href="#i-grid"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="Дублирующий экран">Дублирующий экран</div>
+          <div class="text-[15px] font-extrabold text-ink">Дублирующий экран</div>
           <div class="text-[12px] text-amber font-bold truncate mt-1" data-route-current>Ноутбук · HDMI</div>
         </div>
       </button>
 
-      <button class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left"
+      <button type="button" class="av-btn h-[92px] p-4 flex items-center justify-start gap-4 text-left"
               data-radio-group="video-dest" data-radio-local data-join-digital="video.dest.codec" data-route-dest="codec">
         <div class="av-tile av-tile--sm" style="--acc:var(--blue);--g1:var(--blue);--g2:var(--blue2)">
           <svg class="av-icon"><use href="#i-video"/></svg>
         </div>
         <div class="flex-1 min-w-0 leading-tight">
-          <div class="text-[15px] font-extrabold text-ink" data-text-lock="Кодек ВКС">Кодек ВКС</div>
+          <div class="text-[15px] font-extrabold text-ink">Кодек ВКС</div>
           <div class="text-[12px] text-blue font-bold truncate mt-1" data-route-current>Видеокамера 1</div>
         </div>
       </button>
 
       <div class="mt-auto pt-3 border-t border-line/60 flex items-center justify-between">
-        <span class="text-[12px] font-bold text-dim" data-text-lock="Статус матрицы">Статус матрицы</span>
+        <span class="text-[12px] font-bold text-dim">Статус матрицы</span>
         <span class="av-chip" style="--acc:var(--green)"><span class="av-dot"></span><span data-join-string="video.matrix.status">4K60 · Активна</span></span>
       </div>
     </div>
@@ -70,80 +70,80 @@
     <!-- Колонка 2: Входы / Источники сигнала -->
     <div class="av-card av-anim p-5 flex flex-col gap-3 relative" style="--d:2">
       <div class="flex items-center justify-between">
-        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="2. Назначьте источник сигнала">2. Назначьте источник сигнала</div>
+        <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">2. Назначьте источник сигнала</div>
         <span class="text-[11.5px] font-bold text-dim" data-join-string="video.active.route">Выход: Дисплей 86″</span>
       </div>
 
       <div class="flex flex-wrap gap-3 flex-1 content-start">
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left is-active"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left is-active"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.pc">
           <div class="flex items-center justify-between w-full">
-            <svg class="av-icon text-teal"><use href="#i-pc"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 1">IN 1</span>
+            <svg class="av-icon text-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 10h6"/><circle cx="12" cy="17" r="1.6"/></svg>
+            <span class="font-mono text-[11px] text-faint">IN 1</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Компьютер класса">Компьютер класса</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Windows · 4K">Windows · 4K</div>
+            <div class="text-[15px] font-extrabold text-ink">Компьютер класса</div>
+            <div class="text-[11px] text-dim mt-0.5">Windows · 4K</div>
           </div>
         </button>
 
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.hdmi">
           <div class="flex items-center justify-between w-full">
-            <svg class="av-icon text-amber"><use href="#i-cable"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 2">IN 2</span>
+            <svg class="av-icon text-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v7"/></svg>
+            <span class="font-mono text-[11px] text-faint">IN 2</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Ноутбук · HDMI">Ноутбук · HDMI</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Лючок стола">Лючок стола</div>
+            <div class="text-[15px] font-extrabold text-ink">Ноутбук · HDMI</div>
+            <div class="text-[11px] text-dim mt-0.5">Лючок стола</div>
           </div>
         </button>
 
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.usbc">
           <div class="flex items-center justify-between w-full">
-            <svg class="av-icon text-blue"><use href="#i-usb"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 3">IN 3</span>
+            <svg class="av-icon text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M12 22V4"/><path d="M12 4l-2.4 3.4h4.8z" fill="currentColor"/><path d="M12 14l-5-3V9"/><circle cx="7" cy="7.6" r="1.4"/><path d="M12 17l5-3v-3"/><rect x="15.6" y="8.6" width="2.8" height="2.8"/></svg>
+            <span class="font-mono text-[11px] text-faint">IN 3</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Ноутбук · USB-C">Ноутбук · USB-C</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Видео + зарядка">Видео + зарядка</div>
+            <div class="text-[15px] font-extrabold text-ink">Ноутбук · USB-C</div>
+            <div class="text-[11px] text-dim mt-0.5">Видео + зарядка</div>
           </div>
         </button>
 
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.wifi">
           <div class="flex items-center justify-between w-full">
-            <svg class="av-icon text-magenta"><use href="#i-wifi"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 4">IN 4</span>
+            <svg class="av-icon text-magenta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-no-join><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 15.5a7 7 0 0 1 7 0"/><path d="M12 19h.01"/></svg>
+            <span class="font-mono text-[11px] text-faint">IN 4</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Wi-Fi · AirMedia">Wi-Fi · AirMedia</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Беспроводной экран">Беспроводной экран</div>
+            <div class="text-[15px] font-extrabold text-ink">Wi-Fi · AirMedia</div>
+            <div class="text-[11px] text-dim mt-0.5">Беспроводной экран</div>
           </div>
         </button>
 
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.cam1">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-green"><use href="#i-video"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 5">IN 5</span>
+            <span class="font-mono text-[11px] text-faint">IN 5</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Видеокамера 1">Видеокамера 1</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Общий план зала">Общий план зала</div>
+            <div class="text-[15px] font-extrabold text-ink">Видеокамера 1</div>
+            <div class="text-[11px] text-dim mt-0.5">Общий план зала</div>
           </div>
         </button>
 
-        <button class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
+        <button type="button" class="av-btn w-[250px] h-[116px] p-4 flex-col items-start justify-between text-left"
                 data-radio-group="video-src" data-radio-local data-join-digital="video.src.cam2">
           <div class="flex items-center justify-between w-full">
             <svg class="av-icon text-orange"><use href="#i-video"/></svg>
-            <span class="font-mono text-[11px] text-faint" data-text-lock="IN 6">IN 6</span>
+            <span class="font-mono text-[11px] text-faint">IN 6</span>
           </div>
           <div class="leading-tight">
-            <div class="text-[15px] font-extrabold text-ink" data-text-lock="Видеокамера 2">Видеокамера 2</div>
-            <div class="text-[11px] text-dim mt-0.5" data-text-lock="Кафедра спикера">Кафедра спикера</div>
+            <div class="text-[15px] font-extrabold text-ink">Видеокамера 2</div>
+            <div class="text-[11px] text-dim mt-0.5">Кафедра спикера</div>
           </div>
         </button>
       </div>

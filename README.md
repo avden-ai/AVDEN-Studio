@@ -23,15 +23,15 @@ This project is designed as a modern, open-source alternative to traditional AV 
    - **Crestron** (`CrComLib` / `WebXPanel`);
    - **Mock** (built-in local controller response simulator for offline debugging and demos).
 4. **In-Browser WYSIWYG IDE & Dual-Mode Export.**
-   The visual editor (`panel-editor.js`) attaches directly to a live panel in the browser. It supports live geometry editing (Smart Guides, group alignment), a join registry, a multi-state button manager, and dual export modes: saving a working project file with the editor attached, or exporting a standalone production build without Tailwind and the editor, complete with first-frame verification in an isolated `iframe`.
+   The visual editor (`panel-editor.js`) attaches directly to a live panel in the browser. It supports live geometry editing (Smart Guides, group alignment), a join registry, a multi-state button manager, and dual export modes: saving a working project file with the editor attached, or exporting a standalone production build without Tailwind and the editor with all used CSS baked in.
 5. **Field-Ready Commissioning (On-Site Engineering Diagnostics).**
    An autonomous commissioning terminal is built right into the interface: a live `TX/RX` signal log, visual join badges overlaid on elements, a test RX command generator, and safe-by-default static UI labels. Any label can be bound to a string join (`data-join-string`) directly in the visual editor when dynamic updates from the controller are needed.
 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.1.3 (transports, DOM bindings, dynamic lists, routing)
-├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.4 (live RU / EN switcher in toolbar)
+├── av-core.js                        # Core runtime v3.1.5 (transports, DOM bindings, dynamic lists, routing)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.6 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
 ├── index_1.html … index_17.html      # Ready-to-use UI themes & panel templates
@@ -168,6 +168,8 @@ Screens, dialogs, and UI controls update their states in response to simple JSON
    `{"type":"analog","join":"2","value":17}`
 4. **Visibility Control (`Visibility Join`):** when `data-visibility-join` is assigned to an element in the editor, it can be hidden or shown using `0` and `1` (`{"type":"digital","join":"...","value":0}`).
 5. **Multi-State Buttons (`AVStates`):** switch the active visual state via the button’s `Analog Join` (`{"type":"analog","join":"...","value":2}`).
+6. **VU Level Meters (`.av-meter`):** bind directly via `Analog Join` (`data-join-analog="..."`, e.g., `{"type":"analog","join":"mic.1.level","value":68}`); add `data-meter-axis="y"` on `.av-meter` for vertical bottom-to-top level bars.
+
 ## Managing Address Books & Lists via WebSocket
 
 Dynamic lists (such as a video conferencing directory with `data-list-join="phonebook"`) are controlled from a processor or Node-RED via `smart` JSON messages. Each row automatically receives string joins formatted as `book.<number>.name`, `book.<number>.desc`, `book.<number>.number`, along with the `book.count` readout.

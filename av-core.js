@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.4 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.5 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -45,7 +45,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.4';
+  var CORE_VERSION = '3.1.5';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -378,11 +378,12 @@ var OUTBOX_TTL_MS = 2000;
         push(el, el.getAttribute('data-preset-save'), 'digital');
         push(el, el.getAttribute('data-enter-join'), 'digital');
       });
-    document.querySelectorAll('[data-join-analog],[data-analog-join],[data-readout-for],[data-meter-for],[data-brightness-for],[data-state-join]')
+    document.querySelectorAll('[data-join-analog],[data-analog-join],[data-readout-for],[data-brightness-for],[data-state-join]')
       .forEach(function (el) {
         push(el, getAnalogJoin(el), 'analog');
-        push(el, getAttr(el, ['data-readout-for', 'data-meter-for', 'data-brightness-for', 'data-state-join']), 'analog');
+        push(el, getAttr(el, ['data-readout-for', 'data-brightness-for', 'data-state-join']), 'analog');
       });
+
     document.querySelectorAll('[data-join-string],[data-text-join],[data-join-placeholder],[data-char-join]')
       .forEach(function (el) {
         push(el, getStringJoin(el), 'string');
@@ -911,12 +912,17 @@ state: function () {
       if (isEditorNode(el) || isLockedText(el)) return;
       if (normJoin(el.getAttribute('data-readout-for')) === j) el.textContent = Math.round(num) + (el.getAttribute('data-suffix') || '');
     });
-    document.querySelectorAll('[data-meter-for]').forEach(function (el) {
-      if (isEditorNode(el) || normJoin(el.getAttribute('data-meter-for')) !== j) return;
-      el.style.setProperty('--meter', clamped + '%');
-      if (el.dataset.meterAxis === 'y') el.style.height = clamped + '%'; else el.style.width = clamped + '%';
-      el.classList.toggle('is-live', clamped > 0);
+
+    document.querySelectorAll('.av-meter,.av-meter-fill,[data-meter]').forEach(function (el) {
+      if (isEditorNode(el) || getAnalogJoin(el) !== j) return;
+      var fill = el.classList.contains('av-meter') ? (el.querySelector('.av-meter-fill') || el) : el;
+      var isVert = el.dataset.meterAxis === 'y' || fill.dataset.meterAxis === 'y' || el.classList.contains('av-meter--v');
+      fill.style.setProperty('--meter', clamped + '%');
+      if (isVert) fill.style.height = clamped + '%'; else fill.style.width = clamped + '%';
+      fill.classList.toggle('is-live', clamped > 0);
     });
+
+
     document.querySelectorAll('[data-brightness-for]').forEach(function (el) {
       if (isEditorNode(el) || normJoin(el.getAttribute('data-brightness-for')) !== j) return;
       el.style.filter = 'brightness(' + (0.45 + clamped / 100 * 0.75).toFixed(2) + ')';

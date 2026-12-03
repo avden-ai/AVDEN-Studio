@@ -2,14 +2,14 @@
   <!-- Page Header -->
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
     <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
-      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span data-text-lock="Back">Back</span>
+      <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Back</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="DSP Audio Mixer">DSP Audio Mixer</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">DSP Audio Mixer</h1>
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="av-btn h-11 px-4 is-active" data-radio-group="dsp-preset" data-radio-local data-join-digital="audio.preset.speech"><span data-text-lock="Speech / Lecture">Speech / Lecture</span></button>
-      <button type="button" class="av-btn h-11 px-4" data-radio-group="dsp-preset" data-radio-local data-join-digital="audio.preset.media"><span data-text-lock="Cinema / Music">Cinema / Music</span></button>
+      <button type="button" class="av-btn h-11 px-4 is-active" data-radio-group="dsp-preset" data-radio-local data-join-digital="audio.preset.speech"><span>Speech / Lecture</span></button>
+      <button type="button" class="av-btn h-11 px-4" data-radio-group="dsp-preset" data-radio-local data-join-digital="audio.preset.media"><span>Cinema / Music</span></button>
       <button type="button" class="av-btn h-11 px-4" data-join-digital="audio.mute.all" data-active-style="danger" data-icon-on="#i-speaker-x" data-icon-off="#i-speaker" aria-pressed="false">
-        <svg class="av-icon av-icon-sm"><use href="#i-speaker"/></svg><span data-text-lock="Mute All">Mute All</span>
+        <svg class="av-icon av-icon-sm"><use href="#i-speaker"/></svg><span>Mute All</span>
       </button>
     </div>
   </div>
@@ -19,14 +19,14 @@
 
     <!-- Input Channels -->
     <div class="av-card av-anim p-5 flex flex-col justify-between gap-3 relative" style="--d:1">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Input Channels">Input Channels</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Input Channels</div>
 
       <!-- Channel 1: Lectern Microphone -->
       <div class="bg-card2/50 border border-line rounded-2xl p-3.5 flex flex-col gap-1.5" data-channel data-mute-join="audio.mic1.mute">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-[14px] font-extrabold text-ink">
             <svg class="av-icon av-icon-sm text-teal"><use href="#i-mic"/></svg>
-            <span data-text-lock="CH 1 · Lectern Microphone">CH 1 · Lectern Microphone</span>
+            <span>CH 1 · Lectern Microphone</span>
           </div>
           <div class="flex items-center gap-3">
             <span class="av-readout font-mono text-[22px] font-bold leading-none text-teal" data-readout-for="audio.mic1.level" data-suffix="%">75%</span>
@@ -36,11 +36,11 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.mic1.down"><span data-text-lock="−5">−5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.mic1.down"><span>−5</span></button>
           <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="75" data-join-analog="audio.mic1.level" aria-label="CH 1 Level">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.mic1.up"><span data-text-lock="+5">+5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.mic1.up"><span>+5</span></button>
         </div>
-        <div class="av-meter"><div class="av-meter-fill" data-meter-for="audio.mic1.level"></div></div>
+        <div class="av-meter" data-join-analog="audio.mic1.meter"><div class="av-meter-fill"></div></div>
       </div>
 
       <!-- Channel 2: Wireless Microphone -->
@@ -48,7 +48,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-[14px] font-extrabold text-ink">
             <svg class="av-icon av-icon-sm text-green"><use href="#i-mic"/></svg>
-            <span data-text-lock="CH 2 · Wireless Mic (Handheld)">CH 2 · Wireless Mic (Handheld)</span>
+            <span>CH 2 · Wireless Mic (Handheld)</span>
           </div>
           <div class="flex items-center gap-3">
             <span class="av-readout font-mono text-[22px] font-bold leading-none text-green" data-readout-for="audio.mic2.level" data-suffix="%">65%</span>
@@ -58,11 +58,11 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.mic2.down"><span data-text-lock="−5">−5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.mic2.down"><span>−5</span></button>
           <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="65" data-join-analog="audio.mic2.level" aria-label="CH 2 Level">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.mic2.up"><span data-text-lock="+5">+5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.mic2.up"><span>+5</span></button>
         </div>
-        <div class="av-meter"><div class="av-meter-fill" data-meter-for="audio.mic2.level"></div></div>
+        <div class="av-meter" data-join-analog="audio.mic2.meter"><div class="av-meter-fill"></div></div>
       </div>
 
       <!-- Channel 3: PC & Media -->
@@ -70,7 +70,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-[14px] font-extrabold text-ink">
             <svg class="av-icon av-icon-sm text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-no-join><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>
-            <span data-text-lock="CH 3 · PC & Media">CH 3 · PC &amp; Media</span>
+            <span>CH 3 · PC &amp; Media</span>
           </div>
           <div class="flex items-center gap-3">
             <span class="av-readout font-mono text-[22px] font-bold leading-none text-blue" data-readout-for="audio.media.level" data-suffix="%">80%</span>
@@ -80,11 +80,11 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.media.down"><span data-text-lock="−5">−5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.media.down"><span>−5</span></button>
           <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="80" data-join-analog="audio.media.level" aria-label="CH 3 Level">
-          <button type="button" class="av-step av-btn" data-join-digital="audio.media.up"><span data-text-lock="+5">+5</span></button>
+          <button type="button" class="av-step av-btn" data-join-digital="audio.media.up"><span>+5</span></button>
         </div>
-        <div class="av-meter"><div class="av-meter-fill" data-meter-for="audio.media.level"></div></div>
+        <div class="av-meter" data-join-analog="audio.media.meter"><div class="av-meter-fill"></div></div>
       </div>
     </div>
 
@@ -96,8 +96,8 @@
             <svg class="av-icon"><use href="#i-speaker"/></svg>
           </div>
           <div class="leading-tight">
-            <div class="text-[16px] font-extrabold text-ink" data-text-lock="Master Output">Master Output</div>
-            <div class="text-[11.5px] text-dim" data-text-lock="Room Speakers · 4 Zones">Room Speakers · 4 Zones</div>
+            <div class="text-[16px] font-extrabold text-ink">Master Output</div>
+            <div class="text-[11.5px] text-dim">Room Speakers · 4 Zones</div>
           </div>
         </div>
         <button type="button" class="av-mute w-12 h-12" data-join-digital="audio.master.mute" data-active-style="danger" data-icon-on="#i-speaker-x" data-icon-off="#i-speaker" aria-pressed="false" aria-label="Mute Master">
@@ -106,17 +106,17 @@
       </div>
 
       <div class="text-center my-auto">
-        <div class="text-[11px] uppercase tracking-widest text-faint font-bold mb-1" data-text-lock="Master Volume">Master Volume</div>
+        <div class="text-[11px] uppercase tracking-widest text-faint font-bold mb-1">Master Volume</div>
         <span class="av-readout font-mono text-[60px] font-bold leading-none text-amber" data-readout-for="audio.master.level" data-suffix="%">70%</span>
       </div>
 
       <div class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
-          <button type="button" class="av-step av-btn w-12 h-12 text-[15px]" data-join-digital="audio.master.down"><span data-text-lock="−5">−5</span></button>
+          <button type="button" class="av-step av-btn w-12 h-12 text-[15px]" data-join-digital="audio.master.down"><span>−5</span></button>
           <input type="range" class="av-range flex-1" min="0" max="100" step="1" value="70" data-join-analog="audio.master.level" aria-label="Master Volume">
-          <button type="button" class="av-step av-btn w-12 h-12 text-[15px]" data-join-digital="audio.master.up"><span data-text-lock="+5">+5</span></button>
+          <button type="button" class="av-step av-btn w-12 h-12 text-[15px]" data-join-digital="audio.master.up"><span>+5</span></button>
         </div>
-        <div class="av-meter h-2"><div class="av-meter-fill" data-meter-for="audio.master.level"></div></div>
+        <div class="av-meter h-2" data-join-analog="audio.master.meter"><div class="av-meter-fill"></div></div>
       </div>
     </div>
 

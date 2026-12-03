@@ -15,15 +15,15 @@
 
   <!-- Шапка страницы -->
   <div class="av-anim flex items-center gap-4 mb-4" style="--d:0">
-    <button class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
+    <button type="button" class="av-btn h-11 px-4" data-join-digital="nav.back" data-nav-back>
       <svg class="av-icon av-icon-sm"><use href="#i-chev-l"/></svg><span>Назад</span>
     </button>
-    <h1 class="text-[22px] font-extrabold flex-1 text-ink" data-text-lock="Управление PTZ-камерами">Управление PTZ-камерами</h1>
+    <h1 class="text-[22px] font-extrabold flex-1 text-ink">Управление PTZ-камерами</h1>
     <div class="av-seg" data-tabs>
-      <button class="av-seg-btn is-current" data-join-digital="cam.tab.1" data-tab-target="cam1">
+      <button type="button" class="av-seg-btn is-current" data-join-digital="cam.tab.1" data-tab-target="cam1">
         <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Камера 1 · Зал</span>
       </button>
-      <button class="av-seg-btn" data-join-digital="cam.tab.2" data-tab-target="cam2">
+      <button type="button" class="av-seg-btn" data-join-digital="cam.tab.2" data-tab-target="cam2">
         <svg class="av-icon av-icon-sm"><use href="#i-video"/></svg><span>Камера 2 · Спикер</span>
       </button>
     </div>
@@ -33,70 +33,69 @@
   <div class="grid grid-cols-[440px_1fr] gap-4 flex-1 min-h-0" data-tab-panel="cam1">
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:1">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Наведение и зум">Наведение и зум</span>
+        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Наведение и зум</span>
         <span class="av-chip" style="--acc:var(--green)"><span class="av-dot"></span><span data-join-string="cam1.status">ON AIR · 1080p60</span></span>
       </div>
 
       <div class="flex items-center justify-around my-auto">
         <div class="grid grid-cols-3 gap-2 w-[208px]">
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam1.tilt.up" aria-label="Вверх"><svg class="av-icon"><use href="#i-chev-u"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam1.tilt.up" aria-label="Вверх"><svg class="av-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 15l6-6 6 6"/></svg></button>
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam1.pan.left" aria-label="Влево"><svg class="av-icon"><use href="#i-chev-l"/></svg></button>
-          <button class="av-dpad-btn" data-join-digital="cam1.home" aria-label="Домой"><svg class="av-icon av-icon-sm text-teal"><use href="#i-home"/></svg></button>
-          <button class="av-dpad-btn" data-join-digital="cam1.pan.right" aria-label="Вправо"><svg class="av-icon"><use href="#i-chev-r"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam1.pan.left" aria-label="Влево"><svg class="av-icon"><use href="#i-chev-l"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam1.home" aria-label="Домой"><svg class="av-icon av-icon-sm text-teal"><use href="#i-home"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam1.pan.right" aria-label="Вправо"><svg class="av-icon"><use href="#i-chev-r"/></svg></button>
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam1.tilt.down" aria-label="Вниз"><svg class="av-icon"><use href="#i-chev-d"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam1.tilt.down" aria-label="Вниз"><svg class="av-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 9l6 6 6-6"/></svg></button>
           <span></span>
         </div>
 
         <div class="flex flex-col items-center gap-2">
-          <button class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.in" aria-label="Zoom +"><svg class="av-icon"><use href="#i-plus"/></svg></button>
-          <span class="text-[10px] uppercase tracking-widest text-faint font-bold" data-text-lock="ZOOM">ZOOM</span>
-          <button class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.out" aria-label="Zoom −"><svg class="av-icon"><use href="#i-minus"/></svg></button>
+          <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.in" aria-label="Zoom +"><svg class="av-icon"><use href="#i-plus"/></svg></button>
+          <span class="text-[10px] uppercase tracking-widest text-faint font-bold">ZOOM</span>
+          <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam1.zoom.out" aria-label="Zoom −"><svg class="av-icon"><use href="#i-minus"/></svg></button>
         </div>
       </div>
 
       <div class="flex items-center justify-between pt-3 border-t border-line/60">
-        <span class="text-[13px] font-bold text-ink" data-text-lock="Автотрекинг спикера">Автотрекинг спикера</span>
-        <button class="av-toggle" data-join-digital="cam1.tracking" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="false">
+        <span class="text-[13px] font-bold text-ink">Автотрекинг спикера</span>
+        <button type="button" class="av-toggle" data-join-digital="cam1.tracking" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="false">
           <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
           <span class="av-toggle-label">Выкл</span>
         </button>
       </div>
     </div>
-
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:2">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Сохранённые ракурсы (Камера 1)">Сохранённые ракурсы (Камера 1)</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Сохранённые ракурсы (Камера 1)</div>
 
       <div class="flex flex-wrap gap-3 my-auto">
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.1" data-preset-save="cam1.save.1">
-          <span class="av-preset-num" data-text-lock="01">01</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.1" data-preset-save="cam1.save.1">
+          <span class="av-preset-num">01</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.1.name">Общий план зала</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.2" data-preset-save="cam1.save.2">
-          <span class="av-preset-num" data-text-lock="02">02</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.2" data-preset-save="cam1.save.2">
+          <span class="av-preset-num">02</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.2.name">Президиум · центр</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.3" data-preset-save="cam1.save.3">
-          <span class="av-preset-num" data-text-lock="03">03</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.3" data-preset-save="cam1.save.3">
+          <span class="av-preset-num">03</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.3.name">Трибуна лектора</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.4" data-preset-save="cam1.save.4">
-          <span class="av-preset-num" data-text-lock="04">04</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.4" data-preset-save="cam1.save.4">
+          <span class="av-preset-num">04</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.4.name">Первый ряд</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.5" data-preset-save="cam1.save.5">
-          <span class="av-preset-num" data-text-lock="05">05</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.5" data-preset-save="cam1.save.5">
+          <span class="av-preset-num">05</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.5.name">Левое крыло</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.6" data-preset-save="cam1.save.6">
-          <span class="av-preset-num" data-text-lock="06">06</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam1.preset.6" data-preset-save="cam1.save.6">
+          <span class="av-preset-num">06</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam1.preset.6.name">Правое крыло</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
@@ -104,43 +103,41 @@
 
       <div class="flex items-center gap-2 text-[12px] text-dim pt-3 border-t border-line/60">
         <svg class="av-icon av-icon-sm text-amber"><use href="#i-info"/></svg>
-        <span data-text-lock="Для перезаписи ракурса удерживайте нужную кнопку 3 секунды">Для перезаписи ракурса удерживайте нужную кнопку 3 секунды</span>
+        <span>Для перезаписи ракурса удерживайте нужную кнопку 3 секунды</span>
       </div>
     </div>
   </div>
-
 
   <!-- ВКЛАДКА 2: КАМЕРА 2 -->
   <div class="grid grid-cols-[440px_1fr] gap-4 flex-1 min-h-0 hidden" data-tab-panel="cam2">
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:1">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Наведение и зум">Наведение и зум</span>
+        <span class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Наведение и зум</span>
         <span class="av-chip" style="--acc:var(--blue)"><span class="av-dot"></span><span data-join-string="cam2.status">STANDBY · 1080p60</span></span>
       </div>
 
       <div class="flex items-center justify-around my-auto">
         <div class="grid grid-cols-3 gap-2 w-[208px]">
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam2.tilt.up" aria-label="Вверх"><svg class="av-icon"><use href="#i-chev-u"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam2.tilt.up" aria-label="Вверх"><svg class="av-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 15l6-6 6 6"/></svg></button>
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam2.pan.left" aria-label="Влево"><svg class="av-icon"><use href="#i-chev-l"/></svg></button>
-          <button class="av-dpad-btn" data-join-digital="cam2.home" aria-label="Домой"><svg class="av-icon av-icon-sm text-blue"><use href="#i-home"/></svg></button>
-          <button class="av-dpad-btn" data-join-digital="cam2.pan.right" aria-label="Вправо"><svg class="av-icon"><use href="#i-chev-r"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam2.pan.left" aria-label="Влево"><svg class="av-icon"><use href="#i-chev-l"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam2.home" aria-label="Домой"><svg class="av-icon av-icon-sm text-blue"><use href="#i-home"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam2.pan.right" aria-label="Вправо"><svg class="av-icon"><use href="#i-chev-r"/></svg></button>
           <span></span>
-          <button class="av-dpad-btn" data-join-digital="cam2.tilt.down" aria-label="Вниз"><svg class="av-icon"><use href="#i-chev-d"/></svg></button>
+          <button type="button" class="av-dpad-btn" data-join-digital="cam2.tilt.down" aria-label="Вниз"><svg class="av-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M6 9l6 6 6-6"/></svg></button>
           <span></span>
         </div>
-
         <div class="flex flex-col items-center gap-2">
-          <button class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.in" aria-label="Zoom +"><svg class="av-icon"><use href="#i-plus"/></svg></button>
-          <span class="text-[10px] uppercase tracking-widest text-faint font-bold" data-text-lock="ZOOM">ZOOM</span>
-          <button class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.out" aria-label="Zoom −"><svg class="av-icon"><use href="#i-minus"/></svg></button>
+          <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.in" aria-label="Zoom +"><svg class="av-icon"><use href="#i-plus"/></svg></button>
+          <span class="text-[10px] uppercase tracking-widest text-faint font-bold">ZOOM</span>
+          <button type="button" class="av-dpad-btn h-[78px]" data-join-digital="cam2.zoom.out" aria-label="Zoom −"><svg class="av-icon"><use href="#i-minus"/></svg></button>
         </div>
       </div>
 
       <div class="flex items-center justify-between pt-3 border-t border-line/60">
-        <span class="text-[13px] font-bold text-ink" data-text-lock="Автотрекинг спикера">Автотрекинг спикера</span>
-        <button class="av-toggle" data-join-digital="cam2.tracking" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="false">
+        <span class="text-[13px] font-bold text-ink">Автотрекинг спикера</span>
+        <button type="button" class="av-toggle" data-join-digital="cam2.tracking" data-label-on="Вкл" data-label-off="Выкл" role="switch" aria-pressed="false">
           <span class="av-toggle-track"><span class="av-toggle-thumb"></span></span>
           <span class="av-toggle-label">Выкл</span>
         </button>
@@ -148,36 +145,36 @@
     </div>
 
     <div class="av-card av-anim p-5 flex flex-col justify-between relative" style="--d:2">
-      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold" data-text-lock="Сохранённые ракурсы (Камера 2)">Сохранённые ракурсы (Камера 2)</div>
+      <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Сохранённые ракурсы (Камера 2)</div>
 
       <div class="flex flex-wrap gap-3 my-auto">
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.1" data-preset-save="cam2.save.1">
-          <span class="av-preset-num" data-text-lock="01">01</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.1" data-preset-save="cam2.save.1">
+          <span class="av-preset-num">01</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.1.name">Крупно: спикер</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.2" data-preset-save="cam2.save.2">
-          <span class="av-preset-num" data-text-lock="02">02</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.2" data-preset-save="cam2.save.2">
+          <span class="av-preset-num">02</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.2.name">Доска / Дисплей</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.3" data-preset-save="cam2.save.3">
-          <span class="av-preset-num" data-text-lock="03">03</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.3" data-preset-save="cam2.save.3">
+          <span class="av-preset-num">03</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.3.name">Общий план сцены</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.4" data-preset-save="cam2.save.4">
-          <span class="av-preset-num" data-text-lock="04">04</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.4" data-preset-save="cam2.save.4">
+          <span class="av-preset-num">04</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.4.name">Ракурс 4</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.5" data-preset-save="cam2.save.5">
-          <span class="av-preset-num" data-text-lock="05">05</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.5" data-preset-save="cam2.save.5">
+          <span class="av-preset-num">05</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.5.name">Ракурс 5</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
-        <button class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.6" data-preset-save="cam2.save.6">
-          <span class="av-preset-num" data-text-lock="06">06</span>
+        <button type="button" class="av-preset w-[236px] h-[94px]" data-join-digital="cam2.preset.6" data-preset-save="cam2.save.6">
+          <span class="av-preset-num">06</span>
           <span class="text-[14px] font-bold text-ink" data-join-string="cam2.preset.6.name">Ракурс 6</span>
           <span class="av-preset-hold"><i></i></span>
         </button>
@@ -185,7 +182,7 @@
 
       <div class="flex items-center gap-2 text-[12px] text-dim pt-3 border-t border-line/60">
         <svg class="av-icon av-icon-sm text-amber"><use href="#i-info"/></svg>
-        <span data-text-lock="Для перезаписи ракурса удерживайте нужную кнопку 3 секунды">Для перезаписи ракурса удерживайте нужную кнопку 3 секунды</span>
+        <span>Для перезаписи ракурса удерживайте нужную кнопку 3 секунды</span>
       </div>
     </div>
   </div>

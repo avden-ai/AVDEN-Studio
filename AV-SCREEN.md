@@ -14,12 +14,11 @@ Your task is to generate valid, self-contained HTML screens (`<section class="av
 3. **Zero Custom JavaScript:** All interaction logic (clicks, sliders, navigation, tabs, radio groups, step auto-repeat, hold-to-save presets, `0`/`1` visibility, controller feedback) runs declaratively via `data-*` attributes in `av-core.js v3.1.2+`. Do not write `<script>` tags or inline `onclick="..."` handlers.
 4. **One Join per Role:** Never duplicate synonymous attributes on the same node. Use only canonical attribute names:
    - Digital: `data-join-digital`
-   - Analog: `data-join-analog` (place **ONLY** on `<input type="range">`)
+   - Analog: `data-join-analog` (place on `<input type="range">` sliders and `.av-meter` / `.av-meter-fill` VU level meters)
    - String: `data-join-string`
    - Placeholder: `data-join-placeholder`
    - Multi-state: `data-state-join`
    - Visibility (`0`/`1`): `data-visibility-join`
-   - Level meters: `data-meter-for` (never put `data-join-analog` on a `<div>`!)
 5. **No Nested `id` Attributes:** NEVER add `id="..."` to nested child elements (buttons, sliders, lists, labels, cards). A unique `id` is permitted **ONLY** on the root `<section id="page-...">` or `<div id="modal-...">`. All nested `id` attributes are automatically stripped when duplicating or pasting in the editor.
 6. **Flexible Geometry for Visual Editing:**
    - Do not set `overflow: hidden` on cards or button containers (only on scrollable lists `overflow-y: auto`).
@@ -111,10 +110,10 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
   Use `data-visibility-join="alert.active"` + `hidden` class (if hidden by default). On `1`, the runtime reveals the element (including `flex`/`grid` buttons); on `0`, it hides it.
 
 ### D. Analog Sliders, Step Auto-Repeat & Indicators
-- **Slider:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (place **ONLY** on `<input>`).
+- **Slider:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (place on `<input>`, never on a wrapper).
 - **Step Buttons with Auto-Repeat:** give `−5` / `+5` buttons the **`av-step`** class (or `data-repeat` attribute)—the runtime automatically enables smooth press-and-hold repeat (`450ms` delay, `140ms` interval).
 - **Slider Numeric Readout:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="vol.main" data-suffix="%">50%</span>`
-- **Linear Level Meter:** `<div class="av-meter"><div class="av-meter-fill" data-meter-for="vol.main"></div></div>` (add `data-meter-axis="y"` for vertical meters).
+- **Linear Level Meter:** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. For vertical bottom-to-top meters, add `data-meter-axis="y"` and inline styles: `style="position:relative;width:14px;height:180px;overflow:hidden"` on `.av-meter` and `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` on `.av-meter-fill`.
 - **Status LED:** `<span class="av-led" data-join-digital="dev.status" data-initial="1"></span>`
 
 ### E. Text, Routing & Dynamic Lists
