@@ -75,7 +75,8 @@ tailwind.config={theme:{extend:{
 
 Определи в `<style>` стильную кастомную палитру под заказчика (RGB-триплеты `--c-bg0` … `--c-violet` для `:root` и `[data-theme="light"]`), а также **все** базовые классы, чтобы подключаемые позже экраны и виджеты выглядели целостно:
 - Сцена и слои: `#panel-stage` (`position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--stage-scale,1));transform-origin:center center;display:flex;flex-direction:column;overflow:hidden`), `#pages`, `.av-page`, `.av-page.is-active`, `.av-anim`.
-- Компоненты: `.av-icon`, `.av-icon-sm`, `.av-icon-lg`, `.av-icon-xl`, `.av-card`, `.av-chip`, `.av-dot`, `.av-btn` (`.is-pressed`, `.is-active`, `[data-active-style="danger"]`, `--primary`, `--blue`, `--success`, `--amber`, `--danger`, `--ghost`), `.av-icon-btn`, `.av-check-row`, `.av-checkbox`, `.av-textarea`, `.av-range`, `.vslider-wrap`, `.av-step`, `.av-mute`, `.av-meter`, `.av-meter-fill`, `.av-meter[data-meter-axis="y"]` (вместе с `.av-meter[data-meter-axis="y"] .av-meter-fill { position:absolute; left:0; right:0; bottom:0; width:100%; height:0; background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red)); transition:height .25s ease }`), `.av-toggle`, `.av-nav-item` (`.is-current`, `.is-active`), `.av-seg`, `.av-seg-btn` (`.is-current`, `.is-active`), `.av-scenario`, `.av-tile`, `.av-tile--sm`, `.av-active-badge`, `.av-go`, `.av-led` (`.is-active`).
+- Компоненты: `.av-icon`, `.av-icon-sm`, `.av-icon-lg`, `.av-icon-xl`, `.av-card`, `.av-chip`, `.av-dot`, `.av-btn` (`.is-pressed`, `.is-active`, `[data-active-style="danger"]`, `--primary`, `--blue`, `--success`, `--amber`, `--danger`, `--ghost`), `.av-icon-btn`, `.av-check-row`, `.av-checkbox`, `.av-textarea`, `.av-range`, `.vslider-wrap`, `.av-step`, `.av-mute`, `.av-meter`, `.av-meter-fill` (GPU-ускорение `transform-origin: left center; transform: scaleX(0); will-change: transform;` без `transition`), `.av-meter[data-meter-axis="y"]` (`transform-origin: bottom center; transform: scaleY(0); background: linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))`), `.av-toggle`, `.av-nav-item` (`.is-current`, `.is-active`), `.av-seg`, `.av-seg-btn` (`.is-current`, `.is-active`), `.av-scenario`, `.av-tile`, `.av-tile--sm`, `.av-active-badge`, `.av-go`, `.av-led` (`.is-active`).
+- Правило производительности GPU: Избегай тяжёлых `filter: blur(...)` или `backdrop-filter` на фоновых свечениях — используй чистые слои `radial-gradient(...)`.
 - Модалки, заставка и отладчик: `.av-modal`, `.av-modal.is-active`, `.av-modal-panel`, `#splash` (сплошной фон + `z-index:50`), `#splash.is-hidden`, `#toasts`, `.av-toast`, `#journal`, `#journal.is-open`, `.jb-input`, `.jb-lbl`, `.sig-row`, `#join-badges`, `#join-badges.is-on`, `.jb-badge`, `.jb-badge-D`, `.jb-badge-A`, `.jb-badge-S`, `.jb-badge-M`, `.jb-outline`.
 
 ## 4. ЭТАЛОННЫЙ СИСТЕМНЫЙ БЛОК ОТЛАДЧИКА И СКРИПТА (ВСТАВЛЯТЬ БЕЗ ИЗМЕНЕНИЙ)
@@ -207,8 +208,11 @@ tailwind.config={theme:{extend:{
     var w = Panel.wsState(); var b = $('#jb-ws'); if (b) b.textContent = w.open ? 'Откл.' : 'Подкл.';
     paintBadges();
   }
-  function logRow(rec) {
-    var box = $('#jb-log'); if (!box) return;
+
+
+
+  var logBuf = [], logRaf = 0;
+  function buildLogNode(rec) {
     var m = rec.msg;
     var L = m.type === 'digital' ? 'D' : m.type === 'analog' ? 'A' : m.type === 'string' ? 'S' : 'M';
     var val = typeof m.value === 'object' ? JSON.stringify(m.value) : String(m.value);
@@ -218,9 +222,24 @@ tailwind.config={theme:{extend:{
       '<span class="' + (rec.dir === 'TX' ? 'sig-tx' : 'sig-rx') + '">' + (rec.dir === 'TX' ? '↗' : '↘') + '</span>' +
       '<span class="sig-' + L.toLowerCase() + ' font-bold">' + L + '·' + esc(m.join) + '</span>' +
       '<span class="text-ink truncate">' + esc(val) + '</span>';
-    box.appendChild(row);
+    return row;
+  }
+  function flushLog() {
+    logRaf = 0;
+    var jr = $('#journal'), box = $('#jb-log');
+    if (!box || !jr || !jr.classList.contains('is-open') || !logBuf.length) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < logBuf.length; i++) frag.appendChild(buildLogNode(logBuf[i]));
+    logBuf.length = 0;
+    box.appendChild(frag);
     while (box.children.length > 80) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
+  }
+  function logRow(rec) {
+    logBuf.push(rec);
+    if (logBuf.length > 80) logBuf.shift();
+    var jr = $('#journal');
+    if (jr && jr.classList.contains('is-open') && !logRaf) logRaf = requestAnimationFrame(flushLog);
   }
 
   function initDebug() {
@@ -228,7 +247,8 @@ tailwind.config={theme:{extend:{
     if (!window.Panel) return;
     $('#jb-url').value = Panel.wsState().url;
     Panel.onLog(logRow);
-    $('#jb-clear').addEventListener('click', function () { $('#jb-log').innerHTML = ''; });
+    $('#jb-clear').addEventListener('click', function () { logBuf.length = 0; $('#jb-log').innerHTML = ''; });
+    document.addEventListener('av:dialog', function (e) { if (e.detail && e.detail.id === 'journal' && e.detail.open) flushLog(); });
     $('#jb-badges').addEventListener('click', function () { badgesOn = !badgesOn; this.classList.toggle('is-active', badgesOn); paintBadges(); });
     $('#jb-echo').addEventListener('click', function () {
       var on = !this.classList.contains('is-active');

@@ -113,7 +113,7 @@
 - **Слайдер:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (ставится на `<input>`, а не на обёртку).
 - **Кнопки пошагового изменения с автоповтором:** давай кнопкам `−5` / `+5` класс **`av-step`** (или атрибут `data-repeat`) — ядро автоматически включит плавный автоповтор при удержании пальца (450 мс задержка, 140 мс шаг).
 - **Текстовое значение слайдера:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="vol.main" data-suffix="%">50%</span>`
-- **Линейный индикатор уровня (Meter):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. Для вертикальной шкалы (рост снизу вверх) добавь `data-meter-axis="y"` и инлайн-стили: `style="position:relative;width:14px;height:180px;overflow:hidden"` на `.av-meter` и `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` на `.av-meter-fill`.
+- **Линейный индикатор уровня (Meter):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. Для вертикальной шкалы (рост снизу вверх) добавь `data-meter-axis="y"` и явные размеры на `.av-meter` (например, `style="width:14px;height:180px"`). Ядро автоматически отрисовывает шкалу на GPU через `scaleX`/`scaleY`.
 - **Светодиод статуса:** `<span class="av-led" data-join-digital="dev.status" data-initial="1"></span>`
 
 ### Д. Текст, маршруты и списки

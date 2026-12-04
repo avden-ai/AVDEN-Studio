@@ -140,7 +140,8 @@
 ```
 * **CSS трека:** заливку прогресса делай через `background: linear-gradient(90deg, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%))`.
 * **Вертикальный слайдер:** оберни `<input type="range">` в `<div class="vslider-wrap">`, поверни input на `transform: rotate(-90deg)` и задай ширину трека через `width: var(--vlen, 160px)`.
-* **VU-метр (если нужен индикатор уровня):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>` (для вертикального роста снизу вверх добавь `data-meter-axis="y"` на `.av-meter`).
+* **VU-метр (если нужен индикатор уровня):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>` (для вертикального роста снизу вверх добавь `data-meter-axis="y"` и явные размеры на `.av-meter`, например `style="width:12px;height:160px"`).
+* **Правило производительности GPU:** Не используй тяжёлые CSS-фильтры `filter: blur(...)` или `backdrop-filter` на больших фоновых слоях — заменяй их на мягкие `radial-gradient(...)`.
 
 4.8. **Чек-бокс и поля ввода:**
 * Чек-бокс (кнопка-строка): `<button type="button" class="av-check-row" data-join-digital="support.audio" role="checkbox"><span>Нет звука</span><span class="av-checkbox">✓</span></button>` — галочка видна в CSS только при `.is-active .av-checkbox`.

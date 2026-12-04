@@ -74,7 +74,10 @@ tailwind.config={theme:{extend:{
 
 Define a cohesive custom palette in `<style>` tailored to the client (RGB triplets `--c-bg0` … `--c-violet` for `:root` and `[data-theme="light"]`), along with **all** core classes so screens and widgets added later blend seamlessly:
 - Stage & layers: `#panel-stage` (`position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--stage-scale,1));transform-origin:center center;display:flex;flex-direction:column;overflow:hidden`), `#pages`, `.av-page`, `.av-page.is-active`, `.av-anim`.
-- UI components: `.av-icon`, `.av-icon-sm`, `.av-icon-lg`, `.av-icon-xl`, `.av-card`, `.av-chip`, `.av-dot`, `.av-btn` (`.is-pressed`, `.is-active`, `[data-active-style="danger"]`, `--primary`, `--blue`, `--success`, `--amber`, `--danger`, `--ghost`), `.av-icon-btn`, `.av-check-row`, `.av-checkbox`, `.av-textarea`, `.av-range`, `.vslider-wrap`, `.av-step`, `.av-mute`, `.av-meter`, `.av-meter-fill`, `.av-meter[data-meter-axis="y"]` (with `.av-meter[data-meter-axis="y"] .av-meter-fill { position:absolute; left:0; right:0; bottom:0; width:100%; height:0; background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red)); transition:height .25s ease }`), `.av-toggle`, `.av-nav-item` (`.is-current`, `.is-active`), `.av-seg`, `.av-seg-btn` (`.is-current`, `.is-active`), `.av-scenario`, `.av-tile`, `.av-tile--sm`, `.av-active-badge`, `.av-go`, `.av-led` (`.is-active`).
+
+- UI components: `.av-icon`, `.av-icon-sm`, `.av-icon-lg`, `.av-icon-xl`, `.av-card`, `.av-chip`, `.av-dot`, `.av-btn` (`.is-pressed`, `.is-active`, `[data-active-style="danger"]`, `--primary`, `--blue`, `--success`, `--amber`, `--danger`, `--ghost`), `.av-icon-btn`, `.av-check-row`, `.av-checkbox`, `.av-textarea`, `.av-range`, `.vslider-wrap`, `.av-step`, `.av-mute`, `.av-meter`, `.av-meter-fill` (GPU-accelerated `transform-origin: left center; transform: scaleX(0); will-change: transform;` without `transition`), `.av-meter[data-meter-axis="y"]` (`transform-origin: bottom center; transform: scaleY(0); background: linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))`), `.av-toggle`, `.av-nav-item` (`.is-current`, `.is-active`), `.av-seg`, `.av-seg-btn` (`.is-current`, `.is-active`), `.av-scenario`, `.av-tile`, `.av-tile--sm`, `.av-active-badge`, `.av-go`, `.av-led` (`.is-active`).
+- GPU Performance Rule: Avoid heavy `filter: blur(...)` or `backdrop-filter` on ambient background glows; use pure `radial-gradient(...)` layers instead.
+
 - Modals, screensaver & debugger: `.av-modal`, `.av-modal.is-active`, `.av-modal-panel`, `#splash` (solid opaque background + `z-index:50`), `#splash.is-hidden`, `#toasts`, `.av-toast`, `#journal`, `#journal.is-open`, `.jb-input`, `.jb-lbl`, `.sig-row`, `#join-badges`, `#join-badges.is-on`, `.jb-badge`, `.jb-badge-D`, `.jb-badge-A`, `.jb-badge-S`, `.jb-badge-M`, `.jb-outline`.
 
 
@@ -128,12 +131,12 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
 <script>
 (function () {
   'use strict';
-  var \$ = function (s) { return document.querySelector(s); };
+  var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   function applyTheme(light) {
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
-    var b = \$('#btn-theme');
+    var b = $('#btn-theme');
     if (b) {
       var u = b.querySelector('use');
       if (u) { u.setAttribute('href', light ? '#i-moon' : '#i-sun'); u.setAttribute('xlink:href', light ? '#i-moon' : '#i-sun'); }
@@ -149,7 +152,7 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
   function toast(kind, title, sub) {
     var colors = { success: 'var(--green)', info: 'var(--blue)', warn: 'var(--amber)', danger: 'var(--red)' };
     var icons = { success: '#i-check', info: '#i-info', warn: '#i-alert', danger: '#i-alert' };
-    var box = \$('#toasts'); if (!box) return;
+    var box = $('#toasts'); if (!box) return;
     while (box.children.length >= 3) box.removeChild(box.firstChild);
     var el = document.createElement('div');
     el.className = 'av-toast';
@@ -174,12 +177,12 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
     return el.getClientRects().length > 0;
   }
   function paintBadges() {
-    var layer = \$('#join-badges'); if (!layer || !window.Panel) return;
+    var layer = $('#join-badges'); if (!layer || !window.Panel) return;
     layer.classList.toggle('is-on', badgesOn);
     layer.innerHTML = '';
     Array.from(document.querySelectorAll('.jb-outline')).forEach(function (n) { n.classList.remove('jb-outline'); });
     if (!badgesOn) return;
-    var stage = \$('#panel-stage'), sr = stage.getBoundingClientRect(), sw = +stage.getAttribute('data-width') || 1280, scale = sr.width / sw || 1;
+    var stage = $('#panel-stage'), sr = stage.getBoundingClientRect(), sw = +stage.getAttribute('data-width') || 1280, scale = sr.width / sw || 1;
     var groups = new Map();
     Panel.bindings().forEach(function (b) {
       if (!b.el || !visible(b.el)) return;
@@ -202,13 +205,13 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
   function refreshDebug() {
     if (!window.Panel) return;
     var s = Panel.stats();
-    \$('#jb-stats').textContent = 'D ' + s.D + ' · A ' + s.A + ' · S ' + s.S + ' · M ' + s.M +
+    $('#jb-stats').textContent = 'D ' + s.D + ' · A ' + s.A + ' · S ' + s.S + ' · M ' + s.M +
       ' · buttons ' + s.buttons + (s.buttonsNoJoin ? ' · NO JOIN ' + s.buttonsNoJoin : ' ✓');
-    var w = Panel.wsState(); var b = \$('#jb-ws'); if (b) b.textContent = w.open ? 'Disconnect' : 'Connect';
+    var w = Panel.wsState(); var b = $('#jb-ws'); if (b) b.textContent = w.open ? 'Disconnect' : 'Connect';
     paintBadges();
   }
-  function logRow(rec) {
-    var box = \$('#jb-log'); if (!box) return;
+  var logBuf = [], logRaf = 0;
+  function buildLogNode(rec) {
     var m = rec.msg;
     var L = m.type === 'digital' ? 'D' : m.type === 'analog' ? 'A' : m.type === 'string' ? 'S' : 'M';
     var val = typeof m.value === 'object' ? JSON.stringify(m.value) : String(m.value);
@@ -218,30 +221,47 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
       '<span class="' + (rec.dir === 'TX' ? 'sig-tx' : 'sig-rx') + '">' + (rec.dir === 'TX' ? '↗' : '↘') + '</span>' +
       '<span class="sig-' + L.toLowerCase() + ' font-bold">' + L + '·' + esc(m.join) + '</span>' +
       '<span class="text-ink truncate">' + esc(val) + '</span>';
-    box.appendChild(row);
+    return row;
+  }
+  function flushLog() {
+    logRaf = 0;
+    var jr = $('#journal'), box = $('#jb-log');
+    if (!box || !jr || !jr.classList.contains('is-open') || !logBuf.length) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < logBuf.length; i++) frag.appendChild(buildLogNode(logBuf[i]));
+    logBuf.length = 0;
+    box.appendChild(frag);
     while (box.children.length > 80) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
+  }
+  function logRow(rec) {
+    logBuf.push(rec);
+    if (logBuf.length > 80) logBuf.shift();
+    var jr = $('#journal');
+    if (jr && jr.classList.contains('is-open') && !logRaf) logRaf = requestAnimationFrame(flushLog);
   }
 
   function initDebug() {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'light');
     if (!window.Panel) return;
-    \$('#jb-url').value = Panel.wsState().url;
+    $('#jb-url').value = Panel.wsState().url;
     Panel.onLog(logRow);
-    \(('#jb-clear').addEventListener('click', function () { \)('#jb-log').innerHTML = ''; });
-    \$('#jb-badges').addEventListener('click', function () { badgesOn = !badgesOn; this.classList.toggle('is-active', badgesOn); paintBadges(); });
-    \$('#jb-echo').addEventListener('click', function () {
+    $('#jb-clear').addEventListener('click', function () { logBuf.length = 0; $('#jb-log').innerHTML = ''; });
+    document.addEventListener('av:dialog', function (e) { if (e.detail && e.detail.id === 'journal' && e.detail.open) flushLog(); });
+
+    $('#jb-badges').addEventListener('click', function () { badgesOn = !badgesOn; this.classList.toggle('is-active', badgesOn); paintBadges(); });
+    $('#jb-echo').addEventListener('click', function () {
       var on = !this.classList.contains('is-active');
       this.classList.toggle('is-active', on); Panel.echo(on);
       toast(on ? 'warn' : 'info', on ? 'Demo Echo Enabled' : 'Demo Echo Disabled');
     });
-    \$('#jb-ws').addEventListener('click', function () {
-      if (Panel.wsState().open) Panel.disconnect(); else Panel.connect(\$('#jb-url').value.trim());
+    $('#jb-ws').addEventListener('click', function () {
+      if (Panel.wsState().open) Panel.disconnect(); else Panel.connect($('#jb-url').value.trim());
       setTimeout(refreshDebug, 400);
     });
-    \$('#jb-rx').addEventListener('click', function () {
-      var t = \(('#jb-type').value, j = \)('#jb-join').value.trim(); if (!j) return;
-      var v = \$('#jb-val').value;
+    $('#jb-rx').addEventListener('click', function () {
+      var t = $('#jb-type').value, j = $('#jb-join').value.trim(); if (!j) return;
+      var v = $('#jb-val').value;
       if (t === 'digital' || t === 'analog') v = +v || 0;
       if (t === 'smart') { try { v = JSON.parse(v); } catch (e) { toast('danger', 'JSON Error', e.message); return; } }
       Panel.receive({ type: t, join: j, value: v });
@@ -251,7 +271,7 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
     document.addEventListener('av:page', function () { setTimeout(refreshDebug, 340); });
     document.addEventListener('av:ws', function (e) { refreshDebug(); if (e.detail.online) toast('success', 'Controller Connected', e.detail.url); });
     document.addEventListener('av:stage', function (e) {
-      var c = \$('#scale-caption');
+      var c = $('#scale-caption');
       if (c) { c.textContent = 'AV PANEL · ' + (e.detail.width || 1280) + '×' + (e.detail.height || 720) + ' · ' + Math.round(e.detail.scale * 100) + '%'; c.style.opacity = e.detail.scale > .985 ? 0 : 1; }
       setTimeout(paintBadges, 60);
     });
@@ -263,4 +283,5 @@ At the very bottom of `<body>`, link `av-core.js`, this standard debugger/theme/
 })();
 </script>
 <script src="panel-editor.js" id="pe-script"></script>
+
 ```

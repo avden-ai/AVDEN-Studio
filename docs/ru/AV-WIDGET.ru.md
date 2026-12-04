@@ -24,7 +24,7 @@
    - Минимальная высота нажимаемых кнопок — `44px` (`h-11` или `h-12`).
 7. **Канонические join-атрибуты (один join на роль):**
    - Кнопки и индикаторы: `data-join-digital="зона.действие"` (для локальной защёлки добавь `data-latch data-local`, для радиогруппы — `data-radio-group="имя" data-radio-local`, для красной подсветки при активности — `data-active-style="danger"`, для подмены иконки — `data-icon-on="#i-..." data-icon-off="#i-..."`).
-   - Слайдеры и индикаторы уровня: `data-join-analog="зона.уровень"` (ставится на `<input type="range" class="av-range">` для слайдеров или непосредственно на `<div class="av-meter" data-join-analog="зона.уровень"><div class="av-meter-fill"></div></div>` для VU-метров). Для вертикальной шкалы (рост снизу вверх) добавь `data-meter-axis="y"` и инлайн-стили: `style="position:relative;width:14px;height:180px;overflow:hidden"` на `.av-meter` и `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` на `.av-meter-fill`.
+   - Слайдеры и индикаторы уровня: `data-join-analog="зона.уровень"` (ставится на `<input type="range" class="av-range">` для слайдеров или непосредственно на `<div class="av-meter" data-join-analog="зона.уровень"><div class="av-meter-fill"></div></div>` для VU-метров). Для вертикальной шкалы (рост снизу вверх) добавь `data-meter-axis="y"` и явные размеры на `.av-meter` (например, `style="width:14px;height:180px"`).
    - Значение слайдера: `data-readout-for="зона.уровень"` + `data-suffix="%"`.
    - Динамический текст: `data-join-string="зона.текст"`.
    - Условная видимость 0/1: `data-visibility-join="зона.видимость"` + класс `hidden` (если скрыто по умолчанию).

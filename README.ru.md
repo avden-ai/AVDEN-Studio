@@ -31,7 +31,7 @@
 ## Структура репозитория
 
 ```text
-├── av-core.js                        # Ядро рантайма v3.1.5 (транспорты, биндинги, списки, маршрутизация)
+├── av-core.js                        # Ядро рантайма v3.1.6 (транспорты, биндинги, списки, маршрутизация)
 ├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.4.6 (переключатель RU / EN в шапке)
 ├── tailwindcss.js                    # Локальный JIT-компилятор Tailwind CSS v3.4.17 (MIT)
 │
@@ -51,8 +51,8 @@
 └── docs/
     ├── starter_template.html         # Чистый базовый шаблон 1280×720 (EN)
     ├── starter_template.ru.html      # Чистый базовый шаблон 1280×720 (RU)
-    ├── AVDEN_QuickStart.docx         # Краткое руководство инженера (EN)
-    ├── AVDEN_QuickStart.ru.docx      # Краткое руководство инженера (RU)
+    ├── AVDEN_QuickStart.html         # Краткое руководство инженера (EN)
+    ├── AVDEN_QuickStart.ru.html      # Краткое руководство инженера (RU)
     │
     ├── addons/                       # Готовые модульные экраны и виджеты для вставки (EN)
     │   ├── starter_all_screens.html

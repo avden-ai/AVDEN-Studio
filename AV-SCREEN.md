@@ -113,7 +113,10 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
 - **Slider:** `<input type="range" class="av-range flex-1" min="0" max="100" step="1" value="50" data-join-analog="vol.main">` (place on `<input>`, never on a wrapper).
 - **Step Buttons with Auto-Repeat:** give `−5` / `+5` buttons the **`av-step`** class (or `data-repeat` attribute)—the runtime automatically enables smooth press-and-hold repeat (`450ms` delay, `140ms` interval).
 - **Slider Numeric Readout:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="vol.main" data-suffix="%">50%</span>`
-- **Linear Level Meter:** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. For vertical bottom-to-top meters, add `data-meter-axis="y"` and inline styles: `style="position:relative;width:14px;height:180px;overflow:hidden"` on `.av-meter` and `style="position:absolute;left:0;right:0;bottom:0;width:100%;height:0;background:linear-gradient(0deg,var(--green),var(--amber) 72%,var(--red))"` on `.av-meter-fill`.
+- **Linear Level Meter:** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>`. For vertical bottom-to-top meters, add `data-meter-axis="y"` and explicit dimensions on `.av-meter` (e.g., `style="width:14px;height:180px"`). The runtime handles GPU `scaleX`/`scaleY` rendering automatically.
+
+
+
 - **Status LED:** `<span class="av-led" data-join-digital="dev.status" data-initial="1"></span>`
 
 ### E. Text, Routing & Dynamic Lists

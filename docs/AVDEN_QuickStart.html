@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome file</title>
+  <link rel="stylesheet" href="https://stackedit.io/style.css" />
+</head>
+
+<body class="stackedit">
+  <div class="stackedit__html"><h1 id="building-av-control-panels-with-avden-studio">Building AV Control Panels with AVDEN-Studio</h1>
+<p><strong>Stack:</strong> AV-CORE v3.1.6 + Panel Editor v4.4.6 + Local Tailwind CSS + LLM<br>
+<strong>Repository:</strong> <a href="https://github.com/avden-ai/AVDEN-Studio">https://github.com/avden-ai/AVDEN-Studio</a></p>
+<hr>
+<h2 id="part-1.-core-concepts-and-the-five-stage-workflow">Part 1. Core Concepts and the Five-Stage Workflow</h2>
+<h3 id="why-the-modular-approach-works-best">Why the Modular Approach Works Best</h3>
+<p>Asking an LLM to generate a multi-page AV panel in a single request often leads to context loss, duplicated <code>id</code> attributes, mixed-up signals, and truncated responses. With <strong>AV-CORE + Panel Editor</strong>, the interface is assembled like a construction kit from independent declarative modules. At the same time, the editor opens complete, finished projects just as well — even 20-page projects generated in one pass with <code>AV-FULL-PANEL-SKILL.md</code>. Both workflows are fully supported.</p>
+<h3 id="stage-1.-prepare-the-base-skeleton-docsstarter_template.html">Stage 1. Prepare the Base Skeleton (<code>docs/starter_template.html</code>)</h3>
+<p>Start from the clean reference template. It already provides a persistent top header, a bottom dock bar, a splash screen, a dark/light theme switch, the built-in debugger, and local links to <code>av-core.js</code>, <code>tailwindcss.js</code>, and <code>panel-editor.js</code>. All base CSS and the SVG sprite are embedded in the file.</p>
+<h3 id="stage-2.-generate-screens-and-dialogs-step-by-step-llm--av-screen.md">Stage 2. Generate Screens and Dialogs Step by Step (<code>LLM + AV-SCREEN.md</code>)</h3>
+<p>Generate each screen (<code>&lt;section class="av-page"&gt;</code>) or modal dialog (<code>&lt;div class="av-modal"&gt;</code>) with a separate request based on your specification and the <code>AV-SCREEN.md</code> rules. Insert the result with the <strong>Paste from Clipboard</strong> button (<code>📋</code>) on the editor’s top toolbar.</p>
+<p>Ready-made modular screens are already available in <code>docs/addons/</code> — you can copy and paste them right away:</p>
+<ul>
+<li>Lighting and HVAC control page (<code>01_screen_climate.txt</code>)</li>
+<li>DSP audio mixer page (<code>02_screen_audio_mixer.txt</code>)</li>
+<li>Video signal routing page (<code>03_screen_video_matrix.txt</code>)</li>
+<li>PTZ camera control page with presets (<code>04_screen_ptz_cameras.txt</code>)</li>
+<li>Video conferencing (VTC) page (<code>05_screen_vks_call.txt</code>)</li>
+<li>Sample widget (<code>06_widgets.txt</code>)</li>
+</ul>
+<h3 id="stage-3.-add-widgets-where-needed-llm--av-widget.md">Stage 3. Add Widgets Where Needed (<code>LLM + AV-WIDGET.md</code>)</h3>
+<p>Individual cards and instruments — projector-screen control, thermostats, VU meters, button groups, toggles — are generated as standalone cards (<code>&lt;div class="av-card"&gt;</code>) following the <code>AV-WIDGET.md</code> rules, then inserted from the editor’s right-hand panel: <strong>Code → Insert Component → <code>⤢ Float</code> / <code>↳ Inside</code> / <code>→ After</code></strong>.</p>
+<h3 id="stage-4.-visual-refinement-duplication-and-binding-in-panel-editor">Stage 4. Visual Refinement, Duplication, and Binding in Panel Editor</h3>
+<ul>
+<li><strong>Fast replication:</strong> You do not need the LLM for repeating blocks (for example, 8 audio channels or 6 camera presets). Select one reference card and press <strong><code>⧉ Duplicate</code></strong> — the editor assigns unique joins automatically.</li>
+<li><strong>Group layout:</strong> Select several elements with <code>Shift+Click</code> or a marquee selection: align to edges or centers, distribute spacing, and match widths and heights.</li>
+<li><strong>Navigation and menus:</strong> Dock-bar buttons and home-page cards are linked to pages through the <code>data-nav</code> and <code>data-nav-key</code> attributes.</li>
+</ul>
+<h3 id="stage-5.-signal-audit-and-the-two-save-modes">Stage 5. Signal Audit and the Two Save Modes</h3>
+<p>Use the <strong>Joins</strong> tab to confirm that there are no conflicts and to export the signal map (<code>join-map.json</code>) for the Crestron / Node-RED programmer. Two save modes are available on the editor’s top toolbar:</p>
+<ul>
+<li><strong>Save (<code>💾 Ctrl+S</code>)</strong> — <em>Working file:</em> writes the HTML with <code>panel-editor.js</code> and <code>tailwindcss.js</code> still linked so you can continue development, removes duplicate Tailwind <code>&lt;style&gt;</code> tags, and resets the stage to its first frame.</li>
+<li><strong>Export Build (<code>📦</code>)</strong> — <em>Standalone production build (<code>*_standalone.html</code>):</em> strips the editor and the <code>tailwindcss.js</code> script, and bakes all used CSS into <code>&lt;head&gt;</code>. If you later re-add <code>&lt;script src="panel-editor.js" id="pe-script"&gt;&lt;/script&gt;</code> before <code>&lt;/body&gt;</code>, the editor will automatically re-activate the local <code>tailwindcss.js</code> so you can edit the file again.</li>
+</ul>
+<hr>
+<h2 id="part-2.-specifications-and-prompts-in-the-repository">Part 2. Specifications and Prompts in the Repository</h2>
+<p>The repository root contains four specialized prompt files for different levels of work. All of them target the local <code>tailwindcss.js</code> and never reach out to external CDNs.</p>
+
+<table>
+<thead>
+<tr>
+<th align="left">File</th>
+<th align="left">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code>AV-FULL-PANEL-SKILL.md</code></td>
+<td align="left">System prompt for generating an entire panel project from scratch, based on a written specification or a screenshot.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-TEMPLATE-SKILL.md</code></td>
+<td align="left">System prompt for creating a branded panel skeleton tailored to a specific facility and brand book.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-SCREEN.md</code></td>
+<td align="left">Specification for generating individual full-size pages (<code>&lt;section class="av-page"&gt;</code>) and dialogs (<code>&lt;div class="av-modal"&gt;</code>) for the <code>📋</code> paste button.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-WIDGET.md</code></td>
+<td align="left">Compact prompt for generating standalone control cards (<code>&lt;div class="av-card"&gt;</code>) for the <strong>Code → Insert Component</strong> tab.</td>
+</tr>
+</tbody>
+</table><hr>
+<h2 id="part-3.-ready-to-use-example-requests">Part 3. Ready-to-Use Example Requests</h2>
+<p>For predictable output, structure every request as: <strong>Object type + Purpose + List of controls + Join prefix</strong>.</p>
+<h3 id="example-1.-screen-generation-request-for-the-📋-paste-button-in-the-header">Example 1. Screen Generation Request (for the <code>📋</code> paste button in the header)</h3>
+<blockquote>
+<p>Using <code>AV-SCREEN.md</code>, generate the <code>page-vks</code> screen (video conferencing control) for a <code>1280×720</code> template. Signal prefix: <code>vks.*</code>.</p>
+<p><strong>Screen contents:</strong></p>
+<ul>
+<li>Header with a “Back” button, the title “Video Conferencing”, and a call-status indicator (<code>vks.call.status</code>).</li>
+<li>Left card: a numeric dial pad (<code>0–9</code>, <code>*</code>, <code>#</code>, <code>Backspace</code>), the number display field (<code>vks.dial.number</code>), and “Call” (<code>vks.call.start</code>) / “End Call” (<code>vks.call.end</code>) buttons.</li>
+<li>Right card: in-call controls — Mute Microphone (<code>vks.mic.mute</code>), Mute Camera (<code>vks.cam.mute</code>), Share Presentation (<code>vks.content.share</code>) — and a far-end volume control (<code>vks.rx.level</code>).</li>
+</ul>
+</blockquote>
+<h3 id="example-2.-widget-generation-request-for-the-code-tab">Example 2. Widget Generation Request (for the Code tab)</h3>
+<blockquote>
+<p>Using the <code>AV-WIDGET.md</code> rules, generate a control card for a motorized projector screen (<code>w-[360px]</code>). Signal prefix: <code>screen.*</code>.</p>
+<p><strong>Inside the card:</strong></p>
+<ul>
+<li>Title “Projector Screen” and a status LED (<code>screen.status</code>).</li>
+<li>Three buttons in a row: “Lower” (<code>screen.down</code>), “Stop” (<code>screen.stop</code>), “Raise” (<code>screen.up</code>).</li>
+<li>Projector power toggle (<code>proj.power</code>).</li>
+</ul>
+</blockquote>
+<h3 id="example-3.-template-generation-request">Example 3. Template Generation Request</h3>
+<blockquote>
+<p>Using the rules in <code>AV-TEMPLATE-SKILL.md</code>, generate a starter HTML panel template (<code>template.html</code>) for the Gorizont Situation Center.</p>
+<p><strong>Technical requirements:</strong></p>
+<ol>
+<li><strong>Stage resolution:</strong> <code>1280×800</code> (16:10). Set <code>data-width="1280"</code> and <code>data-height="800"</code> on <code>#panel-stage</code> and duplicate these values in CSS.</li>
+<li><strong>Color palette (both themes are mandatory):</strong>
+<ul>
+<li><em>Dark theme (<code>:root</code>):</em> deep graphite-blue background (dispatch-center look), dark-slate cards, primary accent (<code>--c-teal</code>) in bright blue / cyan, secondary accents in amber and emerald.</li>
+<li><em>Light theme (<code>[data-theme="light"]</code>):</em> cool light-gray / alabaster background, white cards with crisp borders and high-contrast dark text.</li>
+</ul>
+</li>
+<li><strong>Panel header:</strong>
+<ul>
+<li>Room name (<code>room.name</code>): “SC · Gorizont”</li>
+<li>Subtitle (<code>room.sub</code>): “Video Wall and VTC Dispatch Room”</li>
+<li>Mode chip (<code>mode.text</code>): “Mode: duty”</li>
+</ul>
+</li>
+<li><strong>Home page (<code>#page-home</code>):</strong>
+<ul>
+<li>Build <strong>ONLY</strong> the <code>#page-home</code> starter page — do not create any other pages inside <code>#pages</code>.</li>
+<li>Place three scenario cards (<code>.av-scenario</code>) on it:
+<ol>
+<li>“Monitoring” (<code>data-join-digital="scn.monitor"</code>, <code>data-nav="page-video"</code>, <code>data-nav-key="video"</code>) — “Display operational dashboards on the video wall”</li>
+<li>“VTC Meeting” (<code>data-join-digital="scn.vks"</code>, <code>data-nav="page-vks"</code>, <code>data-nav-key="vks"</code>) — “Video conference with remote command centers”</li>
+<li>“Briefing” (<code>data-join-digital="scn.briefing"</code>, <code>data-nav="page-audio"</code>, <code>data-nav-key="audio"</code>) — “Presentation mode from the lectern and the head table”</li>
+</ol>
+</li>
+</ul>
+</li>
+<li><strong>Bottom navigation bar:</strong>
+<ul>
+<li>“Home” button (<code>nav.home</code>, <code>data-nav="page-home"</code>, <code>data-nav-key="home"</code>, <code>data-nav-reset</code>)</li>
+<li>Four menu sections: “Video Wall” (<code>nav.video</code>, <code>data-nav="page-video"</code>, <code>data-nav-key="video"</code>), “Audio” (<code>nav.audio</code>, <code>data-nav="page-audio"</code>, <code>data-nav-key="audio"</code>), “Cameras” (<code>nav.cams</code>, <code>data-nav="page-cameras"</code>, <code>data-nav-key="cams"</code>), “VTC” (<code>nav.vks</code>, <code>data-nav="page-vks"</code>, <code>data-nav-key="vks"</code>)</li>
+<li>“Support” (<code>nav.support</code>, <code>data-nav-dialog="modal-support"</code>) and “Power Off” (<code>nav.power</code>, <code>data-nav-dialog="modal-shutdown"</code>) buttons.</li>
+</ul>
+</li>
+<li><strong>Mandatory system blocks:</strong> <code>#splash</code> screensaver, <code>#modal-shutdown</code> and <code>#modal-support</code> dialogs, <code>#journal</code> debugger, <code>#toasts</code> notifications, <code>#scale-caption</code> (<code>"AV PANEL · 1280×800 · 100%"</code>), and the local scripts <code>&lt;script src="tailwindcss.js"&gt;&lt;/script&gt;</code>, <code>&lt;script src="av-core.js"&gt;&lt;/script&gt;</code>, and <code>&lt;script src="panel-editor.js" id="pe-script"&gt;&lt;/script&gt;</code>.</li>
+</ol>
+</blockquote>
+<hr>
+<h2 id="final-checklist-before-exporting-the-project">Final Checklist Before Exporting the Project</h2>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Every screen (<code>&lt;section&gt;</code>) and dialog (<code>.av-modal</code>) has a unique <code>id</code> and a canonical <code>data-join-digital</code>.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> There are no nested <code>id</code> attributes anywhere inside pages, dialogs, or cards.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> All static labels are left without <code>data-join-string</code> (dynamic fields are bound via <code>data-join-string</code>); decorative blocks and SVGs carry <code>data-no-join</code>.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> The <strong>Joins</strong> tab in Panel Editor reports <strong>“clean”</strong> (0 conflicts).</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Use <strong><code>💾 Save</code></strong> to continue working; use <strong><code>📦 Export Build</code></strong> for the final upload to the touch panel (turn edit mode off before exporting).</li>
+</ul>
+<p><em>Note: VTC = video teleconferencing.</em></p>
+</div>
+</body>
+
+</html>

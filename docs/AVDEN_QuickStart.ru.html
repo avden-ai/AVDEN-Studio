@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome file</title>
+  <link rel="stylesheet" href="https://stackedit.io/style.css" />
+</head>
+
+<body class="stackedit">
+  <div class="stackedit__html"><h1 id="руководство-по-созданию-av-панелей-в-avden-studio">Руководство по созданию AV-панелей в AVDEN-Studio</h1>
+<p><strong>Стек:</strong> AV-CORE v3.1.6 + Panel Editor v4.4.6 + локальный Tailwind CSS + LLM<br>
+<strong>Репозиторий:</strong> <a href="https://github.com/avden-ai/AVDEN-Studio">https://github.com/avden-ai/AVDEN-Studio</a></p>
+<hr>
+<h2 id="часть-1.-общая-идеология-и-5-этапов-создания-проекта">Часть 1. Общая идеология и 5 этапов создания проекта</h2>
+<h3 id="почему-модульный-подход-работает-лучше-всего">Почему модульный подход работает лучше всего</h3>
+<p>Попытка сгенерировать многостраничную AV-панель одним запросом к нейросети часто приводит к потере контекста, дублированию <code>id</code>, путанице в сигналах и обрывам ответа. В связке <strong>AV-CORE + Panel Editor</strong> интерфейс собирается как конструктор из независимых декларативных модулей. При этом редактор без проблем открывает и готовые проекты целиком (хоть на 20 страниц сразу, сгенерированные по спецификации <code>AV-FULL-PANEL-SKILL.md</code>) — оба сценария полностью поддерживаются.</p>
+<h3 id="этап-1.-подготовка-базового-каркаса-docsstarter_template.html">Этап 1. Подготовка базового каркаса (<code>docs/starter_template.html</code>)</h3>
+<p>Берётся чистый эталонный каркас со сквозной верхней шапкой, нижним док-баром, сплэш-экраном, переключателем тёмной и светлой тем, встроенным отладчиком и подключёнными локальными файлами <code>av-core.js</code>, <code>tailwindcss.js</code> и <code>panel-editor.js</code>. Весь базовый CSS и SVG-спрайт уже находятся внутри.</p>
+<h3 id="этап-2.-пошаговая-генерация-экранов-и-диалогов-llm--av-screen.md">Этап 2. Пошаговая генерация экранов и диалогов (<code>LLM + AV-SCREEN.md</code>)</h3>
+<p>Каждый экран (<code>&lt;section class="av-page"&gt;</code>) или модальное окно (<code>&lt;div class="av-modal"&gt;</code>) генерируется отдельным запросом по ТЗ с опорой на спецификацию <code>AV-SCREEN.md</code>. Вставка выполняется через кнопку <strong>«Вставить из буфера»</strong> (<code>📋</code>) в верхней панели редактора.</p>
+<p>В папке <code>docs/addons/</code> уже лежат готовые модульные экраны — их можно сразу копировать и вставлять:</p>
+<ul>
+<li>Страница управления освещением и микроклиматом (<code>01_screen_climate.txt</code>)</li>
+<li>Страница аудиомикшера DSP (<code>02_screen_audio_mixer.txt</code>)</li>
+<li>Страница коммутации видеосигналов (<code>03_screen_video_matrix.txt</code>)</li>
+<li>Страница управления PTZ-камерами с пресетами (<code>04_screen_ptz_cameras.txt</code>)</li>
+<li>Страница видеоконференцсвязи ВКС (<code>05_screen_vks_call.txt</code>)</li>
+<li>Пример виджета (<code>06_widgets.txt</code>)</li>
+</ul>
+<h3 id="этап-3.-точечное-наполнение-виджетами-llm--av-widget.md">Этап 3. Точечное наполнение виджетами (<code>LLM + AV-WIDGET.md</code>)</h3>
+<p>Отдельные карточки и приборы (управление проекционным экраном, термостат, VU-метры, группы кнопок, тумблеры) генерируются как одиночные карточки (<code>&lt;div class="av-card"&gt;</code>) по правилам <code>AV-WIDGET.md</code> и вставляются через правую панель редактора: <strong>«Код → Вставить компонент → <code>⤢ Поверх</code> / <code>↳ Внутрь</code> / <code>→ После</code>»</strong>. Индикаторы уровня (VU-метры) настраиваются через стандартный <code>data-join-analog</code>, а для вертикальной шкалы снизу вверх используется <code>data-meter-axis="y"</code>.</p>
+<h3 id="этап-4.-визуальная-доводка-дублирование-и-связывание-в-panel-editor">Этап 4. Визуальная доводка, дублирование и связывание в Panel Editor</h3>
+<ul>
+<li><strong>Быстрое тиражирование:</strong> повторяющиеся блоки (например, 8 каналов звука или 6 пресетов камеры) не нужно просить у нейросети — достаточно выделить 1 эталонную карточку и нажать <strong><code>⧉ Копия</code></strong>, а редактор сам выдаст ей уникальные join-ы.</li>
+<li><strong>Групповая вёрстка:</strong> выделяйте несколько элементов рамкой или через <code>Shift+клик</code> — доступны выравнивание по краям и центрам, распределение отступов и выравнивание ширины/высоты.</li>
+<li><strong>Навигация и меню:</strong> кнопки нижнего док-бара и карточки на главном экране связываются со страницами через атрибуты <code>data-nav</code> и <code>data-nav-key</code>.</li>
+</ul>
+<h3 id="этап-5.-аудит-сигналов-и-два-режима-сохранения-проекта">Этап 5. Аудит сигналов и два режима сохранения проекта</h3>
+<p>Во вкладке <strong>«Join’ы»</strong> проверяется отсутствие конфликтов и экспортируется карта сигналов (<code>join-map.json</code>) для программиста Crestron / Node-RED. В верхней панели редактора доступны два режима сохранения:</p>
+<ul>
+<li><strong>«Сохранить» (<code>Ctrl+S</code>)</strong> — <em>рабочий файл:</em> сохраняет HTML с подключёнными <code>panel-editor.js</code> и <code>tailwindcss.js</code> для продолжения разработки, очищает дубли тегов <code>&lt;style&gt;</code> от Tailwind и сбрасывает сцену в первый кадр.</li>
+<li><strong>«Сохранить без» (<code>📦</code>)</strong> — <em>автономный продакшн-билд (<code>*_standalone.html</code>):</em> вырезает редактор и скрипт <code>tailwindcss.js</code> и «запекает» весь использованный CSS внутрь <code>&lt;head&gt;</code>. Если позже снова вписать <code>&lt;script src="panel-editor.js" id="pe-script"&gt;&lt;/script&gt;</code> перед <code>&lt;/body&gt;</code>, редактор сам активирует локальный <code>tailwindcss.js</code> для повторной правки.</li>
+</ul>
+<hr>
+<h2 id="часть-2.-спецификации-и-промпты-в-репозитории">Часть 2. Спецификации и промпты в репозитории</h2>
+<p>В корне репозитория находятся четыре специализированных промпт-файла под разные уровни задач (все они настроены на локальный <code>tailwindcss.js</code> без обращения к внешним CDN):</p>
+
+<table>
+<thead>
+<tr>
+<th align="left">Файл</th>
+<th align="left">Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code>AV-FULL-PANEL-SKILL.ru.md</code></td>
+<td align="left">Системный промпт для генерации целого проекта панели с нуля по ТЗ или скриншоту.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-TEMPLATE-SKILL.ru.md</code></td>
+<td align="left">Системный промпт для создания фирменного каркаса панели под конкретный объект заказчика / брендбук.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-SCREEN.ru.md</code></td>
+<td align="left">Спецификация для генерации отдельных полноразмерных страниц (<code>&lt;section class="av-page"&gt;</code>) и диалогов (<code>&lt;div class="av-modal"&gt;</code>) под кнопку <code>📋</code>.</td>
+</tr>
+<tr>
+<td align="left"><code>AV-WIDGET.ru.md</code></td>
+<td align="left">Компактный промпт для генерации одиночных карточек управления (<code>&lt;div class="av-card"&gt;</code>) под вкладку <strong>«Код → Вставить компонент»</strong>.</td>
+</tr>
+</tbody>
+</table><hr>
+<h2 id="часть-3.-примеры-готовых-запросов-тз-для-быстрого-старта">Часть 3. Примеры готовых запросов (ТЗ) для быстрого старта</h2>
+<p>Чтобы нейросеть выдавала предсказуемый результат, формулируйте запрос по схеме: <strong>«Тип объекта + Назначение + Список контролов + Префикс join-ов»</strong>.</p>
+<h3 id="пример-1.-запрос-на-генерацию-страницы-для-кнопки-«вставить-из-буфера»-в-шапке">Пример 1. Запрос на генерацию страницы (для кнопки «Вставить из буфера» в шапке)</h3>
+<blockquote>
+<p>Используя <code>AV-SCREEN.ru.md</code>, сгенерируй страницу <code>page-vks</code> (управление видеоконференцсвязью) для шаблона <code>1280×720</code>. Префикс сигналов: <code>vks.*</code>.</p>
+<p><strong>Состав экрана:</strong></p>
+<ul>
+<li>Шапка с кнопкой «Назад», заголовком «Видеоконференцсвязь» и индикатором статуса вызова (<code>vks.call.status</code>).</li>
+<li>Левая карточка: цифровая клавиатура набора номера (<code>0–9</code>, <code>*</code>, <code>#</code>, Стереть <code>backspace</code>), поле отображения номера (<code>vks.dial.number</code>) и кнопки «Позвонить» (<code>vks.call.start</code>) / «Завершить» (<code>vks.call.end</code>).</li>
+<li>Правая карточка: кнопки управления во время вызова (Отключить микрофон <code>vks.mic.mute</code>, Отключить камеру <code>vks.cam.mute</code>, Передача презентации <code>vks.content.share</code>) и регулятор громкости собеседника (<code>vks.rx.level</code>).</li>
+</ul>
+</blockquote>
+<h3 id="пример-2.-запрос-на-генерацию-виджета-для-вкладки-«код»">Пример 2. Запрос на генерацию виджета (для вкладки «Код»)</h3>
+<blockquote>
+<p>Используя правила <code>AV-WIDGET.ru.md</code>, сгенерируй карточку управления моторизованным экраном проектора (<code>w-[360px]</code>). Префикс сигналов: <code>screen.*</code>.</p>
+<p><strong>Внутри карточки:</strong></p>
+<ul>
+<li>Заголовок «Проекционный экран» и светодиод статуса (<code>screen.status</code>).</li>
+<li>3 кнопки в ряд: «Опустить» (<code>screen.down</code>), «Стоп» (<code>screen.stop</code>), «Поднять» (<code>screen.up</code>).</li>
+<li>Тумблер питания проектора (<code>proj.power</code>).</li>
+</ul>
+</blockquote>
+<h3 id="пример-3.-запрос-на-генерацию-шаблона">Пример 3. Запрос на генерацию шаблона</h3>
+<blockquote>
+<p>Используя правила <code>AV-TEMPLATE-SKILL.ru.md</code>, сгенерируй стартовый HTML-шаблон панели управления (<code>template.html</code>) для <strong>Ситуационного центра «Горизонт»</strong>.</p>
+<p><strong>Технические требования к шаблону:</strong></p>
+<ol>
+<li><strong>Разрешение сцены:</strong> <code>1280×800</code> (16:10). Укажи <code>data-width="1280"</code> и <code>data-height="800"</code> на <code>#panel-stage</code> и продублируй в CSS.</li>
+<li><strong>Цветовая палитра (обе темы обязательны):</strong>
+<ul>
+<li><em>Тёмная тема (<code>:root</code>):</em> глубокий графитово-синий фон (в духе диспетчерского центра), карточки из тёмного сланца, основной акцент (<code>--c-teal</code>) — ярко-синий / циан, дополнительные акценты — янтарный и изумрудный.</li>
+<li><em>Светлая тема (<code>[data-theme="light"]</code>):</em> холодный светло-серый / алебастровый фон, белые карточки с чёткими границами и контрастным тёмным текстом.</li>
+</ul>
+</li>
+<li><strong>Шапка панели:</strong>
+<ul>
+<li>Название помещения (<code>room.name</code>): «СЦ · Горизонт»</li>
+<li>Подзаголовок (<code>room.sub</code>): «Диспетчерская видеостены и ВКС»</li>
+<li>Чип режима (<code>mode.text</code>): «Режим: дежурный»</li>
+</ul>
+</li>
+<li><strong>Главная страница (<code>#page-home</code>):</strong>
+<ul>
+<li>Сверстай <strong>ТОЛЬКО</strong> стартовую страницу <code>#page-home</code> (никаких других страниц внутри <code>#pages</code> не создавай!).</li>
+<li>Размести на ней 3 карточки сценариев (<code>.av-scenario</code>):
+<ol>
+<li>«Мониторинг» (<code>data-join-digital="scn.monitor"</code>, <code>data-nav="page-video"</code>, <code>data-nav-key="video"</code>) — «Вывод оперативных дашбордов на видеостену»</li>
+<li>«Совещание ВКС» (<code>data-join-digital="scn.vks"</code>, <code>data-nav="page-vks"</code>, <code>data-nav-key="vks"</code>) — «Видеоконференция с удалёнными штабами»</li>
+<li>«Брифинг» (<code>data-join-digital="scn.briefing"</code>, <code>data-nav="page-audio"</code>, <code>data-nav-key="audio"</code>) — «Режим доклада с трибуны и президиума»</li>
+</ol>
+</li>
+</ul>
+</li>
+<li><strong>Нижняя панель навигации:</strong>
+<ul>
+<li>Кнопка «Главная» (<code>nav.home</code>, <code>data-nav="page-home"</code>, <code>data-nav-key="home"</code>, <code>data-nav-reset</code>)</li>
+<li>4 раздела меню: «Видеостена» (<code>nav.video</code>, <code>data-nav="page-video"</code>, <code>data-nav-key="video"</code>), «Звук» (<code>nav.audio</code>, <code>data-nav="page-audio"</code>, <code>data-nav-key="audio"</code>), «Камеры» (<code>nav.cams</code>, <code>data-nav="page-cameras"</code>, <code>data-nav-key="cams"</code>), «ВКС» (<code>nav.vks</code>, <code>data-nav="page-vks"</code>, <code>data-nav-key="vks"</code>)</li>
+<li>Кнопки «Техподдержка» (<code>nav.support</code>, <code>data-nav-dialog="modal-support"</code>) и «Выкл.» (<code>nav.power</code>, <code>data-nav-dialog="modal-shutdown"</code>).</li>
+</ul>
+</li>
+<li><strong>Обязательные системные блоки:</strong> заставка <code>#splash</code>, модальные окна <code>#modal-shutdown</code> и <code>#modal-support</code>, отладчик <code>#journal</code>, уведомления <code>#toasts</code>, подпись масштаба <code>#scale-caption</code> (<code>"AV PANEL · 1280×800 · 100%"</code>), локальные скрипты <code>&lt;script src="tailwindcss.js"&gt;&lt;/script&gt;</code>, <code>&lt;script src="av-core.js"&gt;&lt;/script&gt;</code> и <code>&lt;script src="panel-editor.js" id="pe-script"&gt;&lt;/script&gt;</code>.</li>
+</ol>
+</blockquote>
+<hr>
+<h2 id="итоговый-чек-лист-перед-финальным-экспортом-проекта">Итоговый чек-лист перед финальным экспортом проекта</h2>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> У каждого экрана (<code>&lt;section&gt;</code>) и диалога (<code>.av-modal</code>) есть уникальный <code>id</code> и канонический <code>data-join-digital</code>.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Внутри страниц, диалогов и карточек нет ни одного вложенного атрибута <code>id</code>.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Все статические надписи оставлены без <code>data-join-string</code> (динамические поля привязаны к <code>data-join-string</code>), а декоративные блоки и SVG помечены <code>data-no-join</code>.</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Вкладка <strong>«Join’ы»</strong> в Panel Editor показывает статус <strong>«чисто»</strong> (0 конфликтов).</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled=""> Для продолжения работы используйте <strong>«💾 Сохранить»</strong>, для финальной выгрузки на сенсорную панель — <strong>«📦 Сохранить без»</strong> (выключив режим правки перед экспортом).</li>
+</ul>
+</div>
+</body>
+
+</html>

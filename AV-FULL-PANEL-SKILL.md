@@ -139,7 +139,8 @@ Never use deprecated aliases (`data-digital-join`, `data-cmd-join`, `data-analog
 ```
 * **Track CSS:** render the progress fill using `background: linear-gradient(90deg, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%))`.
 * **Vertical slider:** wrap `<input type="range">` inside `<div class="vslider-wrap">`, rotate the input via `transform: rotate(-90deg)`, and set track length via `width: var(--vlen, 160px)`.
-* **VU Meter (if level feedback is required):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>` (add `data-meter-axis="y"` on `.av-meter` for vertical bottom-to-top meters).
+* **VU Meter (if level feedback is required):** `<div class="av-meter" data-join-analog="mic.1.level"><div class="av-meter-fill"></div></div>` (for vertical bottom-to-top meters, add `data-meter-axis="y"` and explicit dimensions on `.av-meter`, e.g., `style="width:12px;height:160px"`).
+* **GPU Performance Rule:** Do not use heavy CSS `filter: blur(...)` or `backdrop-filter` on large background layers—use soft `radial-gradient(...)` instead.
 
 4.8. **Checkbox & Text Inputs:**
 * Checkbox (row button): `<button type="button" class="av-check-row" data-join-digital="support.audio" role="checkbox"><span>No audio</span><span class="av-checkbox">✓</span></button>` — reveal the checkmark in CSS only when `.is-active .av-checkbox`.

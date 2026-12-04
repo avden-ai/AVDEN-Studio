@@ -30,7 +30,7 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.1.5 (transports, DOM bindings, dynamic lists, routing)
+├── av-core.js                        # Core runtime v3.1.6 (transports, DOM bindings, dynamic lists, routing)
 ├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.6 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
@@ -50,8 +50,8 @@ This project is designed as a modern, open-source alternative to traditional AV 
 └── docs/
     ├── starter_template.html         # Clean 1280×720 base panel template (EN)
     ├── starter_template.ru.html      # Clean 1280×720 base panel template (RU)
-    ├── AVDEN_QuickStart.docx         # Engineering quick-start guide (EN)
-    ├── AVDEN_QuickStart.ru.docx      # Engineering quick-start guide (RU)
+    ├── AVDEN_QuickStart.html         # Engineering quick-start guide (EN)
+    ├── AVDEN_QuickStart.ru.html      # Engineering quick-start guide (RU)
     │
     ├── addons/                       # Ready-to-paste modular screens & widgets (EN)
     │   ├── starter_all_screens.html
