@@ -34,7 +34,7 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.6 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
-├── index_1.html … index_17.html      # Ready-to-use UI themes & panel templates
+├── index_01.html … index_07.html     # Ready-to-use UI themes & panel templates
 ├── multi_state_button_demo.html      # Multi-state button (AVStates) showcase & sandbox
 │
 ├── AV-FULL-PANEL-SKILL.md            # Prompt for generating an entire index.html project from scratch (EN)

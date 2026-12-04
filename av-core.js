@@ -27,7 +27,7 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.1.3):
+   RELEASE NOTES (v3.1.6):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
@@ -76,7 +76,8 @@
     clockControlled: false,
     echo: false,
     analogScaleDefault: 1,
-    smartSerial: false
+    smartSerial: false,
+    autoJoin: false
   };
 
   var outbox = [];
@@ -229,13 +230,19 @@
     if (!silent) { resubscribe(); emit('joinmap', { count: count }); }
     return count;
   }
-  function loadConfigFromMarkup() {
+
+
+function loadConfigFromMarkup() {
     var root = stageRoot() || document.documentElement;
+    var p = urlParams();
     var m = parseJSONAttr(document.querySelector('[data-join-map]'), 'data-join-map');
     if (m) setJoinMap(m, true);
     var gs = Number(root.getAttribute('data-analog-scale'));
     state.analogScaleDefault = gs > 0 ? gs : 1;
     state.smartSerial = root.hasAttribute('data-smart-serial');
+    state.autoJoin = root.hasAttribute('data-auto-join') ||
+                     document.documentElement.hasAttribute('data-auto-join') ||
+                     p.get('autoJoin') === '1';
   }
 
   function crTypeOf(type) {
@@ -1173,14 +1180,23 @@ state: function () {
     document.querySelectorAll('input[type="range"]').forEach(function (el) { if (!isEditorNode(el)) pushIdx(domIndex.range, getAnalogJoin(el), el); });
     document.querySelectorAll('[data-readout-for]').forEach(function (el) { if (!isEditorNode(el)) pushIdx(domIndex.ro, normJoin(el.getAttribute('data-readout-for')), el); });
    
+
     document.querySelectorAll('.av-meter,.av-meter-fill,[data-meter],[data-meter-for]').forEach(function (el) {
       if (isEditorNode(el)) return;
+      if (el.classList.contains('av-meter-fill') && el.closest('.av-meter')) {
+        var parentJoin = getAnalogJoin(el.closest('.av-meter'));
+        if (parentJoin && el.hasAttribute('data-join-analog')) el.removeAttribute('data-join-analog');
+        return;
+      }
       var j = getAnalogJoin(el) || normJoin(el.getAttribute('data-meter-for'));
       if (!j) return;
       var fill = el.classList.contains('av-meter') ? (el.querySelector('.av-meter-fill') || el) : el;
       var isVert = el.dataset.meterAxis === 'y' || fill.dataset.meterAxis === 'y' || el.classList.contains('av-meter--v');
+      var arr = domIndex.meter.get(j);
+      if (arr && arr.some(function (item) { return item.fill === fill; })) return;
       pushIdx(domIndex.meter, j, { fill: fill, vert: isVert });
     });
+
 
 
     document.querySelectorAll('[data-brightness-for]').forEach(function (el) { if (!isEditorNode(el)) pushIdx(domIndex.bright, normJoin(el.getAttribute('data-brightness-for')), el); });
@@ -1656,19 +1672,69 @@ state: function () {
   /* ===================== АВТО-ЧАСЫ ===================== */
   function startLocalClock() {
     clearInterval(clockTimer);
-    var WS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-    var WL = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-    var ML = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+    function getLocale() {
+      var root = stageRoot();
+      var p = urlParams();
+      return p.get('lang') ||
+             (root && root.getAttribute('data-lang')) ||
+             document.documentElement.getAttribute('lang') ||
+             navigator.language ||
+             'ru-RU';
+    }
+
     function tick() {
       if (state.clockControlled) return;
-      var n = new Date(), pad = function (x) { return x < 10 ? '0' + x : String(x); };
+      var n = new Date();
+      var loc = getLocale();
+      var isRu = /^ru\b/i.test(loc);
+      var pad = function (x) { return x < 10 ? '0' + x : String(x); };
+
       var time = pad(n.getHours()) + ':' + pad(n.getMinutes());
       var date = pad(n.getDate()) + '.' + pad(n.getMonth() + 1) + '.' + n.getFullYear();
+      var weekdayShort = '';
+      var dateLong = '';
+
+      if (typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+        try {
+          weekdayShort = new Intl.DateTimeFormat(loc, { weekday: 'short' })
+            .format(n)
+            .replace(/\.$/, '');
+          if (isRu) weekdayShort = weekdayShort.toLowerCase();
+
+          dateLong = new Intl.DateTimeFormat(loc, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          }).format(n).replace(/\s*г\.?$/, '');
+        } catch (e) {}
+      }
+
+      // Безопасный фолбэк, если локаль не распознана или Intl недоступен
+      if (!weekdayShort || !dateLong) {
+        var WS = isRu ? ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var WL = isRu
+          ? ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота']
+          : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        var ML = isRu
+          ? ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+          : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        weekdayShort = WS[n.getDay()];
+        dateLong = isRu
+          ? (WL[n.getDay()] + ', ' + n.getDate() + ' ' + ML[n.getMonth()] + ' ' + n.getFullYear())
+          : (WL[n.getDay()] + ', ' + ML[n.getMonth()] + ' ' + n.getDate() + ', ' + n.getFullYear());
+      }
+
       var vals = {
-        'sys.time': time, 'sys.date': date, 'sys.datetime': date + ' ' + time,
-        'sys.weekday': WS[n.getDay()], 'sys.date.week': date + ' · ' + WS[n.getDay()],
-        'sys.date.long': WL[n.getDay()] + ', ' + n.getDate() + ' ' + ML[n.getMonth()] + ' ' + n.getFullYear()
+        'sys.time': time,
+        'sys.date': date,
+        'sys.datetime': date + ' ' + time,
+        'sys.weekday': weekdayShort,
+        'sys.date.week': date + ' · ' + weekdayShort,
+        'sys.date.long': dateLong
       };
+
       Object.keys(vals).forEach(function (j) {
         document.querySelectorAll('[data-join-string="' + j + '"],[data-text-join="' + j + '"]').forEach(function (el) {
           if (!isEditorNode(el) && !el.hasAttribute('data-text-lock')) el.textContent = vals[j];
@@ -1676,14 +1742,16 @@ state: function () {
         state.string[j] = vals[j];
       });
     }
+
     tick();
     clockTimer = setInterval(tick, 15000);
   }
 
-  /* ===================== АВТО-JOIN · REBUILD ===================== */
+
 
   /* ===================== АВТО-JOIN · REBUILD ===================== */
   function assignAutoJoins() {
+    if (!state.autoJoin) return;
     document.querySelectorAll('button,[role="button"]').forEach(function (btn) {
       if (isEditorNode(btn) || btn.closest('[data-no-join]') || btn.hasAttribute('data-no-join')) return;
       if (getDigitalJoin(btn) || btn.hasAttribute('data-states')) return;
@@ -1691,7 +1759,6 @@ state: function () {
       btn.setAttribute('data-join-digital', String(autoDigCounter++));
     });
   }
-
 
   function rebuild() {
     Object.keys(state.lists).forEach(function (j) { if (state.lists[j] && state.lists[j].length) renderList(j); });
@@ -1895,6 +1962,13 @@ state: function () {
     rebuild: rebuild, fit: fitStage,
     sound: setSoundEnabled,
     echo: function (bool) { state.echo = !!bool; },
+    autoJoin: function (bool) {
+      if (arguments.length) {
+        state.autoJoin = !!bool;
+        if (state.autoJoin) rebuild();
+      }
+      return state.autoJoin;
+    },
     onLog: function (fn) {
       logSubscribers.push(fn);
       return function () { var i = logSubscribers.indexOf(fn); if (i >= 0) logSubscribers.splice(i, 1); };

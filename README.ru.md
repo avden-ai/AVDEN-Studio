@@ -35,7 +35,7 @@
 ├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.4.6 (переключатель RU / EN в шапке)
 ├── tailwindcss.js                    # Локальный JIT-компилятор Tailwind CSS v3.4.17 (MIT)
 │
-├── index_1.html … index_17.html      # Готовые дизайн-темы и примеры панелей
+├── index_01.html … index_07.html     # Готовые дизайн-темы и примеры панелей
 ├── multi_state_button_demo.html      # Демо и песочница многосостоянийных кнопок (AVStates)
 │
 ├── AV-FULL-PANEL-SKILL.md            # Промпт генерации целого проекта с нуля (EN)
