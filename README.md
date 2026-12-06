@@ -36,6 +36,8 @@ This project is designed as a modern, open-source alternative to traditional AV 
 │
 ├── index_01.html … index_07.html     # Ready-to-use UI themes & panel templates
 ├── multi_state_button_demo.html      # Multi-state button (AVStates) showcase & sandbox
+├── nodered_demo.html                 # Interactive touch panel demo for Node-RED integration
+├── nodered_demo_flow.json            # Ready-to-import Node-RED flow (WebSocket router & full room logic)
 │
 ├── AV-FULL-PANEL-SKILL.md            # Prompt for generating an entire index.html project from scratch (EN)
 ├── AV-TEMPLATE-SKILL.md              # Prompt for generating a branded template.html shell (EN)

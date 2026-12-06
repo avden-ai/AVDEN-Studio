@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.6 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.7 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -46,7 +46,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.6';
+  var CORE_VERSION = '3.1.7';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -368,7 +368,7 @@ var OUTBOX_TTL_MS = 2000;
     logSubscribers.forEach(function (fn) { try { fn({ dir: 'RX', msg: msg }); } catch (e) {} });
     var t = String(msg.type).toLowerCase(), j = normJoin(msg.join);
     var v = msg.value !== undefined ? msg.value : (msg.val !== undefined ? msg.val : msg.text);
-    if (t === 'digital' || t === 'd' || t === 'b') setDigital(j, v);
+    if (t === 'digital' || t === 'd' || t === 'b') setDigital(j, v, msg);
     else if (t === 'analog' || t === 'a' || t === 'n') setAnalog(j, v);
     else if (t === 'string' || t === 's' || t === 'text') setString(j, v);
     else if (t === 'smart' || t === 'm') setSmart(j, v, msg);
@@ -429,6 +429,52 @@ var OUTBOX_TTL_MS = 2000;
     });
   }
 
+
+
+  function resetOnReconnect() {
+    // 1. Digital: сбрасываем в 0 всё, кроме системных, экранов/диалогов и элементов с data-local
+    Object.keys(state.digital).forEach(function (j) {
+      if (j === 'ctrl.online' || j === 'panel.sound') return;
+      if (pageMap.has(j) || dialogMap.has(j)) return;
+      if (domIndex.splash && getDigitalJoin(domIndex.splash) === j) return;
+      var els = domIndex.dig.get(j) || [];
+      var hasLocal = els.some(function (el) { return el && el.hasAttribute('data-local'); });
+      if (!hasLocal) setDigital(j, 0);
+    });
+
+    // 2. Analog: возвращаем слайдеры к исходному value из разметки (или в 0), остальные аналоговые — в 0
+    Object.keys(state.analog).forEach(function (j) {
+      var ranges = domIndex.range.get(j) || [];
+      var defVal = 0;
+      if (ranges.length && ranges[0].hasAttribute('value')) {
+        defVal = Number(ranges[0].getAttribute('value')) || 0;
+      }
+      setAnalog(j, defVal);
+    });
+
+    // 3. String: возвращаем исходный текст из data-pe-init-text (или ""), не трогая часы и статус
+    Object.keys(state.string).forEach(function (j) {
+      if (j === 'ctrl.status' || /^sys\./.test(j)) return;
+      var els = domIndex.str.get(j) || [];
+      var orig = '';
+      if (els.length && els[0].hasAttribute('data-pe-init-text')) {
+        orig = els[0].getAttribute('data-pe-init-text') || '';
+      }
+      setString(j, orig);
+    });
+
+    // В самом конце resetOnReconnect():
+    document.querySelectorAll('[data-initial="1"]').forEach(function (el) {
+      if (isEditorNode(el)) return;
+      var j = getDigitalJoin(el);
+      if (j && !pageMap.has(j) && !dialogMap.has(j)) setDigital(j, 1);
+    });
+
+  }
+
+
+
+
   /* ---------- ДРАЙВЕР: универсальный JSON WebSocket (Resilient v2) ---------- */
   function driverWS() {
     var ws = null;
@@ -445,6 +491,20 @@ var OUTBOX_TTL_MS = 2000;
     var CONNECT_TIMEOUT_MS = 8000;
     var PING_INTERVAL_MS = 10000;
     var RX_TIMEOUT_MS = 26000;
+
+
+    function toWireJoin(j) {
+      var s = normJoin(j);
+      if (!s || s === 'panel.hello' || s.indexOf('user.') === 0) return s;
+      return 'user.' + s;
+    }
+
+    function fromWireJoin(j) {
+      var s = normJoin(j);
+      return s.indexOf('user.') === 0 ? s.slice(5) : s;
+    }
+
+
 
     function clearTimers() {
       clearTimeout(retryTimer); retryTimer = null;
@@ -524,6 +584,7 @@ function connect(cfg) {
         lastRxAt = Date.now();
         status(true, 'Controller · online');
         startHeartbeat();
+        if (isReconnect) resetOnReconnect();
         sendControlSignal('smart', 'panel.hello', {
           panel: document.title || 'AV-Panel',
           version: CORE_VERSION,
@@ -545,7 +606,11 @@ function connect(cfg) {
             var t = String(item.type || '').toLowerCase();
             if (t === 'pong') continue;
             if (t === 'ping') { sendRaw({ type: 'pong', ts: item.ts || Date.now() }); continue; }
+            if (typeof item.join === 'string' && item.join.indexOf('user.') === 0) {
+              item = Object.assign({}, item, { join: fromWireJoin(item.join), _isUser: true });
+            }
             receiveControlSignal(item);
+
           }
         } catch (e) {
           console.warn('[AV] non-JSON message from controller', ev.data);
@@ -610,7 +675,7 @@ function connect(cfg) {
       },
       publish: function (msg) {
         if (!ws || ws.readyState !== 1) throw new Error('ws closed');
-        ws.send(JSON.stringify({ type: msg.type, join: msg.join, value: msg.value }));
+        ws.send(JSON.stringify({ type: msg.type, join: toWireJoin(msg.join), value: msg.value }));
       },
       subscribe: function () {},
       state: function () {
@@ -843,12 +908,12 @@ state: function () {
   /* ===================== СЕТТЕРЫ (БЕЗ TX) ===================== */
 
 
-  function setDigital(join, val) {
+  function setDigital(join, val, rawMsg) {
     var j = normJoin(join);
     if (!j) return;
     var on = toBool(val);
     state.digital[j] = on ? 1 : 0;
-    if (j === 'panel.sound') setSoundEnabled(on);
+    if (j === 'panel.sound' && !(rawMsg && rawMsg._isUser)) setSoundEnabled(on);
 
 
     var splash = domIndex.splash;
@@ -961,7 +1026,10 @@ state: function () {
     if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) {} }
     state.smart[j] = data;
 
-    if (j === 'panel.beep') { playFeedbackSound(typeof data === 'string' ? data : (data && data.kind)); return; }
+    if (j === 'panel.beep' && !(rawMsg && rawMsg._isUser)) {
+      playFeedbackSound(typeof data === 'string' ? data : (data && data.kind));
+      return;
+    }
 
     if (/^cam\.pose\.(\d+)$/i.test(j) && data && typeof data === 'object') {
       state.camPoses[j] = data;

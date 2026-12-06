@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.6
+   AVDEN-Studio · PANEL EDITOR · v4.4.7
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -895,8 +895,6 @@ input[type=range].pe-range::-moz-range-thumb{width:11px;height:11px;border-radiu
 .pe-guide-v{position:fixed;top:0;bottom:0;width:1px;background:#F0455A;box-shadow:0 0 4px rgba(240,69,90,.8)}
 .pe-guide-h{position:fixed;left:0;right:0;height:1px;background:#F0455A;box-shadow:0 0 4px rgba(240,69,90,.8)}
 .pe-sub-ov{position:fixed;z-index:2147483088;pointer-events:none;border:1.5px dashed #34D399;border-radius:3px;background:rgba(52,211,153,.06)}
-#pe-lasso{position:fixed;z-index:2147483095;pointer-events:none;border:1.5px solid var(--pe-cyn);background:rgba(34,211,238,.12);display:none}
-#pe-lasso.on{display:block}
 .pe-align-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 
 .pe-badge.H{background:#94A3B8}
@@ -1173,8 +1171,6 @@ ov.innerHTML = '<div class="frame"></div><div class="tag"></div>' +
 document.body.appendChild(ov);
 var ovFrame = ov.querySelector('.frame'), ovTag = ov.querySelector('.tag');
 var subOvLayer = ui(h('div')); document.body.appendChild(subOvLayer);
-var lassoBox = ui(h('div')); lassoBox.id = 'pe-lasso'; document.body.appendChild(lassoBox);
-var lassoState = null;
 
 function hideOv() { ov.classList.remove('on'); subOvLayer.innerHTML = ''; }
 function placeOv() {
@@ -1475,14 +1471,6 @@ function startDrag(e, dir) {
 
 
 function onMove(e) {
-  if (lassoState) {
-    var x1 = Math.min(lassoState.x, e.clientX), y1 = Math.min(lassoState.y, e.clientY);
-    var w = Math.abs(e.clientX - lassoState.x), hgt = Math.abs(e.clientY - lassoState.y);
-    lassoBox.style.left = x1 + 'px'; lassoBox.style.top = y1 + 'px';
-    lassoBox.style.width = w + 'px'; lassoBox.style.height = hgt + 'px';
-    if (w > 4 || hgt > 4) lassoBox.classList.add('on');
-    return;
-  }
   var d = PE.drag; if (!d || !d.items.length) return;
   if (d.dir === 'move') {
     var snapped = calcSnap(e.clientX - d.x, e.clientY - d.y, e.altKey);
@@ -1526,40 +1514,7 @@ function onMove(e) {
   placeOv();
 }
 
-
-
 function endDrag(e) {
-  if (lassoState) {
-    var ls = lassoState; lassoState = null;
-    lassoBox.classList.remove('on');
-    var lr = {
-      left: Math.min(ls.x, e.clientX), top: Math.min(ls.y, e.clientY),
-      right: Math.max(ls.x, e.clientX), bottom: Math.max(ls.y, e.clientY)
-    };
-    if (lr.right - lr.left > 6 && lr.bottom - lr.top > 6) {
-      var host = activeScreen() || PE.root || document.body;
-      var hits = [];
-      Array.from(host.querySelectorAll('*')).forEach(function (n) {
-        if (n === host || isScreenEl(n) || n.closest('[data-pe-ui]') || !visibleEl(n)) return;
-        var isTarget = pressable(n) || n.hasAttribute('data-states') ||
-          n.hasAttribute('data-join-digital') || n.hasAttribute('data-join-analog') ||
-          n.hasAttribute('data-join-string') || /\b(av-|card|box|panel|group|block|item|btn)\b/.test(n.className || '');
-        if (!isTarget) return;
-        var r = n.getBoundingClientRect();
-        if (r.width < 4 || r.height < 4) return;
-        // Проверяем пересечение рамки лассо с элементом
-        if (r.left < lr.right && r.right > lr.left && r.top < lr.bottom && r.bottom > lr.top) hits.push(n);
-      });
-      // Убираем дочерние элементы, если их родитель тоже попал в рамку
-      hits = hits.filter(function (n) { return !hits.some(function (p) { return p !== n && p.contains(n); }); });
-      if (hits.length) {
-        PE.sels = ls.shift ? Array.from(new Set(PE.sels.concat(hits))) : hits;
-        placeOv(); renderAll();
-        toast('ok', 'Выделено элементов: ' + PE.sels.length);
-      }
-    }
-    return;
-  }
   if (!PE.drag) return;
   PE.drag = null;
   snapCache = null;
@@ -1570,14 +1525,15 @@ function endDrag(e) {
 
 ovFrame.addEventListener('pointerdown', function (e) {
   if (e.shiftKey) {
-    // Позволяем Shift+кликом снять выделение с элемента под курсором
+    e.preventDefault(); e.stopPropagation();
     ov.style.pointerEvents = 'none';
     var under = document.elementFromPoint(e.clientX, e.clientY);
     ov.style.pointerEvents = '';
-    if (under && !under.closest('[data-pe-ui]')) {
+    if (under && !under.closest('[data-pe-ui]') && !isScreenEl(under) && under !== PE.root) {
       var hit = PE.sels.find(function (s) { return s === under || s.contains(under); });
-      if (hit) { toggleSelect(hit); return; }
+      toggleSelect(hit || under);
     }
+    return;
   }
   startDrag(e, 'move');
 });
@@ -1590,7 +1546,6 @@ document.addEventListener('click', function (e) {
   if (!PE.on || e.target.closest('[data-pe-ui]')) return;
   e.preventDefault(); e.stopPropagation();
   if (e.target === document.body || e.target === document.documentElement) return;
-  if (PE.justLassoed) { PE.justLassoed = false; return; }
   var target = e.altKey ? (e.target.closest(SCREEN_SEL) || e.target) : e.target;
   if (e.shiftKey) toggleSelect(target);
   else select(target);
@@ -1599,11 +1554,8 @@ document.addEventListener('click', function (e) {
 document.addEventListener('pointerdown', function (e) {
   if (!PE.on || e.target.closest('[data-pe-ui]') || e.target.closest('#pe-ov')) return;
   e.preventDefault(); e.stopPropagation();
-  // Если нажали на пустую область экрана или зажали Shift — начинаем выделение рамкой (Lasso)
-  if (isScreenEl(e.target) || e.target === PE.root || e.shiftKey) {
-    lassoState = { x: e.clientX, y: e.clientY, shift: e.shiftKey };
-  }
 }, true);
+
 
 /* ===================== БЕЙДЖИ ===================== */
 var badgeLayer = ui(h('div')); badgeLayer.id = 'pe-badges'; document.body.appendChild(badgeLayer);
@@ -1865,6 +1817,76 @@ function diagGroup(compact) {
   return '<div class="pe-grp"><h4>Диагностика join’ов <em>' + (total ? '⚠ ' + total : 'чисто') + '</em></h4><div>' + body + '</div></div>';
 }
 
+function createSkeleton(type) {
+  snapshot();
+  if (type === 'page' || type === 'tabs-page') {
+    var newId = nextScreenId('page');
+    var page = document.createElement('section');
+    page.className = 'av-page';
+    page.id = newId;
+    page.setAttribute('data-screen', newId);
+    writeRole(page, 'digital', joinFromId(page));
+
+    if (type === 'tabs-page') {
+      var slug = newId.replace(/^page-/, '');
+      var j1 = nextFree(slug + '.tab.1', usedSet(), new Set());
+      var j2 = nextFree(slug + '.tab.2', usedSet(), new Set([j1]));
+      page.style.cssText = 'display:flex;flex-direction:row;';
+      page.innerHTML = '<style>[data-tabs] button.is-current{background:var(--accent,#0088CC)!important;color:#fff!important;border-color:#fff!important;}</style>' +
+        '<aside style="width:260px;flex:none;background:var(--panel,#1E293B);border-right:1px solid var(--divider,#334155);display:flex;flex-direction:column;padding:16px;gap:10px" data-tabs>' +
+          '<button type="button" class="is-current" data-tab-target="tab-1" data-join-digital="' + j1 + '" style="width:100%;min-height:52px;padding:10px 14px;border-radius:8px;border:2px solid var(--accent,#0088CC);color:var(--heading,#38BDF8);font-size:15px;text-align:left;cursor:pointer"><span>Вкладка 1</span></button>' +
+          '<button type="button" data-tab-target="tab-2" data-join-digital="' + j2 + '" style="width:100%;min-height:52px;padding:10px 14px;border-radius:8px;border:2px solid var(--accent,#0088CC);color:var(--heading,#38BDF8);font-size:15px;text-align:left;cursor:pointer"><span>Вкладка 2</span></button>' +
+        '</aside>' +
+        '<main style="flex:1;min-width:0;position:relative">' +
+          '<div data-tab-panel="tab-1" style="position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;gap:16px">' +
+            '<h2 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500">Заголовок вкладки 1</h2>' +
+          '</div>' +
+          '<div class="hidden" data-tab-panel="tab-2" style="position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;gap:16px">' +
+            '<h2 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500">Заголовок вкладки 2</h2>' +
+          '</div>' +
+        '</main>';
+    } else {
+      page.style.cssText = 'position:relative;padding:24px;';
+    }
+
+    var pages = screensOfKind('page');
+    if (pages.length) pages[pages.length - 1].after(page);
+    else layerContainer('page').appendChild(page);
+
+    captureBoot(); softRebind(); showScreen(page, true);
+    toast('ok', (type === 'tabs-page' ? 'Страница с вкладками' : 'Пустая страница') + ' «' + newId + '» создана');
+    return;
+  }
+
+  if (type === 'dialog') {
+    var dlgId = nextScreenId('modal');
+    var jClose = nextFree(dlgId.replace(/^modal-/, 'btn.close.'), usedSet(), new Set());
+    var dlg = document.createElement('div');
+    dlg.className = 'av-modal';
+    dlg.id = dlgId;
+    dlg.setAttribute('data-dialog', dlgId);
+    dlg.setAttribute('role', 'dialog');
+    writeRole(dlg, 'digital', joinFromId(dlg));
+    dlg.innerHTML =
+      '<div style="width:520px;max-width:92%;min-height:240px;background:var(--surface,#1E293B);border:1px solid #475569;border-radius:14px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:16px;position:relative">' +
+        '<h3 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500;text-align:center">Заголовок диалога</h3>' +
+        '<div style="flex:1;position:relative;min-height:80px"></div>' +
+        '<div style="display:flex;justify-content:center;gap:12px">' +
+          '<button type="button" data-dialog-close data-join-digital="' + jClose + '" style="min-width:150px;height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--accent,#0088CC);background:var(--raise,#162032);color:var(--heading,#38BDF8);font-size:15px;cursor:pointer"><span>Закрыть</span></button>' +
+        '</div>' +
+      '</div>';
+
+    var dlgs = screensOfKind('dialog');
+    if (dlgs.length) dlgs[dlgs.length - 1].after(dlg);
+    else layerContainer('dialog').appendChild(dlg);
+
+    captureBoot(); softRebind(); showScreen(dlg, true);
+    toast('ok', 'Диалог «' + dlgId + '» создан');
+  }
+}
+
+
+
 /* Компактный список экранов для вкладки «Свойства»: id + join + быстрый переход */
 function screensGroup() {
   var list = screens();
@@ -1885,11 +1907,18 @@ function screensGroup() {
           '</div>';
       }).join('');
   };
-  return '<div class="pe-grp"><h4>Экраны и диалоги <em>' + list.length + '</em></h4><div><div class="pe-scrlist">' +
+  return '<div class="pe-grp"><h4>Экраны и диалоги <em>' + list.length + '</em></h4><div>' +
+    '<div class="pe-row">' +
+      '<button class="pe-btn sm pri" data-new-skel="page" style="flex:1" title="Создать пустую страницу">＋ Страница</button>' +
+      '<button class="pe-btn sm vio" data-new-skel="tabs-page" style="flex:1" title="Создать страницу с боковым меню вкладок">＋ С табами</button>' +
+      '<button class="pe-btn sm amb" data-new-skel="dialog" style="flex:1" title="Создать модальное окно">＋ Диалог</button>' +
+    '</div>' +
+    '<div class="pe-scrlist">' +
     rows('page', 'Страницы') + rows('dialog', 'Диалоги') + rows('saver', 'Заставка') + '</div>' +
     '<p class="pe-note">◎ показать и выделить · ⧉ копия · ⎘ join · RX готовая команда. Полное редактирование join экранов — вкладка <b>Join’ы</b>.</p>' +
     '</div></div>';
 }
+
 
 /* Полный редактор join экранов для вкладки «Join’ы» */
 function screensJoinGroup() {
@@ -2044,6 +2073,11 @@ function bindScreenRows(box) {
       if (e.key === 'Enter') { e.preventDefault(); var b = row.querySelector('[data-a="setjoin"]'); if (b) b.click(); }
     };
   });
+
+  box.querySelectorAll('[data-new-skel]').forEach(function (btn) {
+    btn.onclick = function () { createSkeleton(btn.dataset.newSkel); };
+  });
+
 }
 function bindGroups(box) {
   box.querySelectorAll('[data-ui]').forEach(function (n) {
@@ -2633,10 +2667,71 @@ function alignSelected(mode) {
   toast('ok', 'Выравнивание применено (' + items.length + ' эл.)');
 }
 
+function duplicateTabPair(tabBtn) {
+  var oldTarget = tabBtn.getAttribute('data-tab-target');
+  var scopeSel = tabBtn.getAttribute('data-tab-scope');
+  var scope = scopeSel ? document.querySelector(scopeSel) : (tabBtn.closest(SCREEN_SEL) || PE.root || document);
+  var srcPanel = scope ? scope.querySelector('[data-tab-panel="' + oldTarget + '"]') : null;
+  if (!srcPanel) return null;
+
+  var base = String(oldTarget || 'tab').replace(/[-_]\d+$/, '');
+  var sep = String(oldTarget).indexOf('_') >= 0 ? '_' : '-';
+  var k = 2;
+  while (scope.querySelector('[data-tab-target="' + base + sep + k + '"],[data-tab-panel="' + base + sep + k + '"]')) k++;
+  var newTarget = base + sep + k;
+
+  // 1. Клонируем кнопку вкладки
+  var btnClone = tabBtn.cloneNode(true);
+  try { delete btnClone._bound; } catch (e) {}
+  btnClone.removeAttribute('id');
+  btnClone.classList.remove('is-current', 'is-active', 'active');
+  btnClone.setAttribute('data-tab-target', newTarget);
+  if (PE.newJoinsOnCopy) applyMap(btnClone, allocMap(valuesIn(btnClone)));
+  canonizeEl(btnClone);
+
+  // 2. Клонируем связанную панель вкладки со всеми контролами
+  syncLiveFields(srcPanel);
+  var panelClone = srcPanel.cloneNode(true);
+  try { delete panelClone._bound; } catch (e) {}
+  panelClone.querySelectorAll('*').forEach(function (n) { try { delete n._bound; } catch (e) {} });
+  panelClone.removeAttribute('id');
+  panelClone.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+  panelClone.setAttribute('data-tab-panel', newTarget);
+  panelClone.classList.add('hidden');
+  var moved = PE.newJoinsOnCopy ? applyMap(panelClone, allocMap(valuesIn(panelClone))) : 0;
+  canonizeEl(panelClone);
+  panelClone.querySelectorAll('*').forEach(canonizeEl);
+
+  tabBtn.after(btnClone);
+  srcPanel.after(panelClone);
+  return { btn: btnClone, panel: panelClone, target: newTarget, moved: moved };
+}
+
+
 
 function duplicateSel() {
   if (!PE.sels.length) { toast('warn', 'Ничего не выделено'); return; }
   if (PE.sels.length === 1 && isScreenEl(PE.sels[0])) { duplicateScreen(); return; }
+
+
+  if (PE.sels.length === 1 && PE.sels[0].hasAttribute('data-tab-target')) {
+    snapshot();
+    var res = duplicateTabPair(PE.sels[0]);
+    if (res) {
+      PE.sels = [res.btn];
+      softRebind();
+      // Сразу переключаем вид на новую вкладку, чтобы инженер мог её редактировать
+      var prevEdit = PE.on;
+      PE.on = false;
+      try { res.btn.click(); } catch (e) {}
+      PE.on = prevEdit;
+      placeOv(); renderAll();
+      toast('ok', 'Вкладка «' + res.target + '» скопирована с панелью' + (PE.newJoinsOnCopy ? ' · новых join: ' + res.moved : ''));
+      return;
+    }
+  }
+
+
 
   // Фильтруем вложенных потомков, если выделен их родитель
   var targets = PE.sels.filter(function (el) {
@@ -2722,11 +2817,45 @@ function deleteSel() {
   snapshot();
   var count = PE.sels.length;
   var p = PE.sels[0].parentElement;
-  PE.sels.forEach(function (el) { if (el && el.isConnected) el.remove(); });
-  PE.sels = (count === 1 && p && p !== document.body) ? [p] : [];
+  var removedPanels = 0;
+
+  PE.sels.forEach(function (el) {
+    if (!el || !el.isConnected) return;
+    // Если удаляем кнопку вкладки — удаляем и связанную с ней панель [data-tab-panel]
+    if (el.hasAttribute('data-tab-target')) {
+      var target = el.getAttribute('data-tab-target');
+      var scopeSel = el.getAttribute('data-tab-scope');
+      var scope = scopeSel ? document.querySelector(scopeSel) : (el.closest(SCREEN_SEL) || PE.root || document);
+      var panel = scope ? scope.querySelector('[data-tab-panel="' + target + '"]') : null;
+      var wasCurrent = el.classList.contains('is-current');
+      el.remove();
+      if (panel) { panel.remove(); removedPanels++; }
+      // Если удалили активную вкладку — активируем первую оставшуюся
+      if (wasCurrent && scope) {
+        var firstBtn = scope.querySelector('[data-tab-target]');
+        if (firstBtn) {
+          var prevEdit = PE.on;
+          PE.on = false;
+          try { firstBtn.click(); } catch (e) {}
+          PE.on = prevEdit;
+        }
+      }
+      return;
+    }
+    el.remove();
+  });
+
+
+  if (!activeScreen() && screensOfKind('page').length) {
+    showScreen(screensOfKind('page')[0], false);
+  }
+
+  PE.sels = (count === 1 && p && p !== document.body && document.contains(p)) ? [p] : [];
+
   PE.textNodes = []; hideOv(); captureBoot(); softRebind(); renderAll();
-  toast('info', 'Удалено элементов: ' + count + ' · Ctrl+Z вернёт');
+  toast('info', 'Удалено элементов: ' + count + (removedPanels ? ' (и панелей вкладок: ' + removedPanels + ')' : '') + ' · Ctrl+Z вернёт');
 }
+
 
 
 
@@ -3416,7 +3545,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.6 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.7 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -3573,6 +3702,9 @@ setTimeout(function () {
     'каждой страницы, диалога и заставки — включая закрытые.': 'of every page, dialog and screensaver — including closed ones.',
     'копирует готовую команду для Node-RED.': 'copies a ready-to-use command for Node-RED.',
     'по умолч.': 'default',
+    '＋ Страница': '＋ Page',
+    '＋ С табами': '＋ Tabs Page',
+    '＋ Диалог': '＋ Dialog',
 
 
   };
@@ -3645,9 +3777,12 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.6 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.7 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
-
+    [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
+    [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],
+    [/^Диалог «(.+)» создан$/, 'Dialog "$1" created'],
+    [/^Удалено элементов: (\d+) \(и панелей вкладок: (\d+)\) · Ctrl\+Z вернёт$/, 'Deleted items: $1 (and tab panels: $2) · Ctrl+Z to undo'],
   ];
 
   var ATTRS_MAP = {
@@ -3689,7 +3824,9 @@ setTimeout(function () {
     'статичный (без join)': 'static (no join)',
     'токен Crestron': 'Crestron auth token',
     'Перепривязать выделенный элемент': 'Rebind selected element',
-
+    'Создать пустую страницу': 'Create an empty page',
+    'Создать страницу с боковым меню вкладок': 'Create a page with sidebar tabs',
+    'Создать модальное окно': 'Create a modal dialog',
 
   };
 

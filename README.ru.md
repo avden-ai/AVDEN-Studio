@@ -37,6 +37,8 @@
 │
 ├── index_01.html … index_07.html     # Готовые дизайн-темы и примеры панелей
 ├── multi_state_button_demo.html      # Демо и песочница многосостоянийных кнопок (AVStates)
+├── nodered_demo.html                 # Интерактивная демо-панель для работы с Node-RED
+├── nodered_demo_flow.json            # Готовый флоу для импорта в Node-RED (роутер и логика всех подсистем)
 │
 ├── AV-FULL-PANEL-SKILL.md            # Промпт генерации целого проекта с нуля (EN)
 ├── AV-TEMPLATE-SKILL.md              # Промпт генерации фирменного каркаса template.html (EN)
