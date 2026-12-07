@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.7
+   AVDEN-Studio · PANEL EDITOR · v4.4.8
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -1831,18 +1831,46 @@ function createSkeleton(type) {
       var slug = newId.replace(/^page-/, '');
       var j1 = nextFree(slug + '.tab.1', usedSet(), new Set());
       var j2 = nextFree(slug + '.tab.2', usedSet(), new Set([j1]));
-      page.style.cssText = 'display:flex;flex-direction:row;';
-      page.innerHTML = '<style>[data-tabs] button.is-current{background:var(--accent,#0088CC)!important;color:#fff!important;border-color:#fff!important;}</style>' +
-        '<aside style="width:260px;flex:none;background:var(--panel,#1E293B);border-right:1px solid var(--divider,#334155);display:flex;flex-direction:column;padding:16px;gap:10px" data-tabs>' +
-          '<button type="button" class="is-current" data-tab-target="tab-1" data-join-digital="' + j1 + '" style="width:100%;min-height:52px;padding:10px 14px;border-radius:8px;border:2px solid var(--accent,#0088CC);color:var(--heading,#38BDF8);font-size:15px;text-align:left;cursor:pointer"><span>Вкладка 1</span></button>' +
-          '<button type="button" data-tab-target="tab-2" data-join-digital="' + j2 + '" style="width:100%;min-height:52px;padding:10px 14px;border-radius:8px;border:2px solid var(--accent,#0088CC);color:var(--heading,#38BDF8);font-size:15px;text-align:left;cursor:pointer"><span>Вкладка 2</span></button>' +
+
+      // Проверяем, какие базовые классы уже используются в проекте
+      var hasCard = !!document.querySelector('.av-card');
+      var hasBtn = !!document.querySelector('.av-btn');
+      var existingTab = document.querySelector('[data-tab-target]');
+      var existingTitle = document.querySelector('.ws-title, .av-page h1, .av-page h2');
+
+      var asideCls = hasCard ? 'av-card' : '';
+      var tabCls = existingTab
+        ? existingTab.className.replace(/\b(is-current|is-active|active)\b/g, '').trim()
+        : (hasBtn ? 'av-btn' : '');
+      var titleCls = existingTitle ? existingTitle.className : '';
+
+      page.style.cssText = 'display:flex;flex-direction:row;gap:14px;padding:14px;';
+
+      page.innerHTML =
+        '<style>' +
+          '[data-tab-panel].hidden{display:none!important;}' +
+          '[data-tabs] [data-tab-target].is-current,' +
+          '[data-tabs] [data-tab-target].is-active{' +
+            'border-color:var(--acc,var(--teal,var(--accent,#22D3EE)))!important;' +
+            'background:var(--acc-soft,color-mix(in srgb,var(--acc,var(--teal,#22D3EE)) 18%,transparent))!important;' +
+            'color:var(--text,var(--ink,inherit))!important;' +
+          '}' +
+        '</style>' +
+        '<aside class="' + asideCls + '" style="width:250px;flex:none;display:flex;flex-direction:column;padding:12px;gap:8px;' +
+          (hasCard ? '' : 'background:var(--card0,var(--bg1,#1E293B));border:1px solid var(--line,var(--line-soft,#334155));border-radius:18px;') + '" data-tabs>' +
+          '<button type="button" class="' + tabCls + ' is-current" data-tab-target="tab-1" data-join-digital="' + j1 + '" data-initial="1" ' +
+            'style="width:100%;min-height:52px;padding:10px 14px;justify-content:flex-start;text-align:left;cursor:pointer' +
+            (tabCls ? '' : ';border-radius:14px;border:1px solid var(--line,#334155);background:transparent;color:inherit;font-size:13px;font-weight:600') + '"><span>Вкладка 1</span></button>' +
+          '<button type="button" class="' + tabCls + '" data-tab-target="tab-2" data-join-digital="' + j2 + '" ' +
+            'style="width:100%;min-height:52px;padding:10px 14px;justify-content:flex-start;text-align:left;cursor:pointer' +
+            (tabCls ? '' : ';border-radius:14px;border:1px solid var(--line,#334155);background:transparent;color:inherit;font-size:13px;font-weight:600') + '"><span>Вкладка 2</span></button>' +
         '</aside>' +
         '<main style="flex:1;min-width:0;position:relative">' +
-          '<div data-tab-panel="tab-1" style="position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;gap:16px">' +
-            '<h2 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500">Заголовок вкладки 1</h2>' +
+          '<div data-tab-panel="tab-1" style="position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:14px">' +
+            '<h2 class="' + titleCls + '" style="' + (titleCls ? '' : 'margin:0;font-size:18px;font-weight:700;color:var(--sky-text,var(--teal,inherit))') + '">Заголовок вкладки 1</h2>' +
           '</div>' +
-          '<div class="hidden" data-tab-panel="tab-2" style="position:absolute;inset:0;padding:24px;display:flex;flex-direction:column;gap:16px">' +
-            '<h2 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500">Заголовок вкладки 2</h2>' +
+          '<div class="hidden" data-tab-panel="tab-2" style="position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:14px">' +
+            '<h2 class="' + titleCls + '" style="' + (titleCls ? '' : 'margin:0;font-size:18px;font-weight:700;color:var(--sky-text,var(--teal,inherit))') + '">Заголовок вкладки 2</h2>' +
           '</div>' +
         '</main>';
     } else {
@@ -1872,7 +1900,7 @@ function createSkeleton(type) {
         '<h3 style="margin:0;color:var(--heading,#38BDF8);font-size:20px;font-weight:500;text-align:center">Заголовок диалога</h3>' +
         '<div style="flex:1;position:relative;min-height:80px"></div>' +
         '<div style="display:flex;justify-content:center;gap:12px">' +
-          '<button type="button" data-dialog-close data-join-digital="' + jClose + '" style="min-width:150px;height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--accent,#0088CC);background:var(--raise,#162032);color:var(--heading,#38BDF8);font-size:15px;cursor:pointer"><span>Закрыть</span></button>' +
+         '<button type="button" data-dialog-close data-join-digital="' + jClose + '" style="min-width:150px;height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--accent,#0088CC);background:var(--raise,#162032);color:var(--heading,#38BDF8);font-size:15px;cursor:pointer"><span>Закрыть</span></button>' +
         '</div>' +
       '</div>';
 
@@ -1883,6 +1911,73 @@ function createSkeleton(type) {
     captureBoot(); softRebind(); showScreen(dlg, true);
     toast('ok', 'Диалог «' + dlgId + '» создан');
   }
+
+
+  if (type === 'tabs-widget') {
+    var hostScreen = activeScreen() || PE.root;
+    if (!hostScreen) { toast('warn', 'Не найден активный экран'); return; }
+
+    var slug = (screenId(hostScreen) || 'panel').replace(/^page-/, '');
+    var boxKey = 'tb-' + Date.now().toString(36).slice(-4);
+    var scopeSel = "[data-tab-box='" + boxKey + "']";
+
+    var j1 = nextFree(slug + '.subtab.1', usedSet(), new Set());
+    var j2 = nextFree(slug + '.subtab.2', usedSet(), new Set([j1]));
+
+    var hasCard = !!document.querySelector('.av-card');
+    var hasSeg = !!document.querySelector('.av-seg');
+    var hasSegBtn = !!document.querySelector('.av-seg-btn');
+    var hasBtn = !!document.querySelector('.av-btn');
+
+    var boxCls = hasCard ? 'av-card' : '';
+    var barCls = hasSeg ? 'av-seg' : '';
+    var btnCls = hasSegBtn ? 'av-seg-btn' : (hasBtn ? 'av-btn' : '');
+
+    var box = document.createElement('div');
+    if (boxCls) box.className = boxCls;
+    box.setAttribute('data-tab-box', boxKey);
+    box.style.cssText = (hasCard ? 'padding:14px;' : 'padding:14px;background:var(--card0,var(--bg1,#1E293B));border:1px solid var(--line,var(--line-soft,#334155));border-radius:16px;') +
+      'display:flex;flex-direction:column;gap:12px;min-width:360px;min-height:180px;';
+
+    box.innerHTML =
+      '<style>' +
+        scopeSel + ' [data-tab-panel].hidden{display:none!important;}' +
+        scopeSel + ' [data-tabs] [data-tab-target].is-current,' +
+        scopeSel + ' [data-tabs] [data-tab-target].is-active{' +
+          'border-color:var(--acc,var(--teal,var(--accent,#22D3EE)))!important;' +
+          'background:var(--acc-soft,color-mix(in srgb,var(--acc,var(--teal,#22D3EE)) 22%,transparent))!important;' +
+          'color:var(--text,var(--ink,inherit))!important;' +
+        '}' +
+      '</style>' +
+      '<div class="' + barCls + '" data-tabs style="display:flex;flex-wrap:wrap;gap:6px;' + (barCls ? '' : 'padding:4px;border-radius:12px;background:var(--track,rgba(0,0,0,.25));border:1px solid var(--line-soft,#334155);') + '">' +
+        '<button type="button" class="' + btnCls + ' is-current" data-tab-target="sub-1" data-tab-scope="' + scopeSel + '" data-join-digital="' + j1 + '" data-initial="1" ' +
+          'style="min-height:38px;padding:0 16px;cursor:pointer' + (btnCls ? '' : ';border-radius:9px;border:1px solid transparent;background:transparent;color:inherit;font-size:13px;font-weight:700') + '"><span>Подвкладка 1</span></button>' +
+        '<button type="button" class="' + btnCls + '" data-tab-target="sub-2" data-tab-scope="' + scopeSel + '" data-join-digital="' + j2 + '" ' +
+          'style="min-height:38px;padding:0 16px;cursor:pointer' + (btnCls ? '' : ';border-radius:9px;border:1px solid transparent;background:transparent;color:inherit;font-size:13px;font-weight:700') + '"><span>Подвкладка 2</span></button>' +
+      '</div>' +
+      '<div style="flex:1;position:relative;min-height:100px">' +
+        '<div data-tab-panel="sub-1" style="display:flex;flex-direction:column;gap:10px">' +
+          '<div style="font-size:13px;opacity:.75">Содержимое подвкладки 1</div>' +
+        '</div>' +
+        '<div class="hidden" data-tab-panel="sub-2" style="display:flex;flex-direction:column;gap:10px">' +
+          '<div style="font-size:13px;opacity:.75">Содержимое подвкладки 2</div>' +
+        '</div>' +
+      '</div>';
+
+    // Если выделен контейнер внутри текущего экрана — вставляем внутрь него, иначе — в корень активного экрана
+    var targetContainer = (PE.sel && !isScreenEl(PE.sel) && hostScreen.contains(PE.sel) && !/^(BUTTON|INPUT|IMG|SVG|HR|BR)$/.test(PE.sel.tagName))
+      ? PE.sel
+      : hostScreen;
+
+    targetContainer.appendChild(box);
+    select(box);
+    softRebind();
+    renderAll();
+    toast('ok', 'Блок табов добавлен (поддерживает дублирование вкладок)');
+    return;
+  }
+
+
 }
 
 
@@ -1908,10 +2003,13 @@ function screensGroup() {
       }).join('');
   };
   return '<div class="pe-grp"><h4>Экраны и диалоги <em>' + list.length + '</em></h4><div>' +
-    '<div class="pe-row">' +
+'<div class="pe-row">' +
       '<button class="pe-btn sm pri" data-new-skel="page" style="flex:1" title="Создать пустую страницу">＋ Страница</button>' +
       '<button class="pe-btn sm vio" data-new-skel="tabs-page" style="flex:1" title="Создать страницу с боковым меню вкладок">＋ С табами</button>' +
       '<button class="pe-btn sm amb" data-new-skel="dialog" style="flex:1" title="Создать модальное окно">＋ Диалог</button>' +
+    '</div>' +
+    '<div class="pe-row">' +
+      '<button class="pe-btn sm" data-new-skel="tabs-widget" style="flex:1" title="Вставить блок вкладок на текущую страницу (или внутрь выделенного контейнера)">＋ Блок табов на экран</button>' +
     '</div>' +
     '<div class="pe-scrlist">' +
     rows('page', 'Страницы') + rows('dialog', 'Диалоги') + rows('saver', 'Заставка') + '</div>' +
@@ -2773,6 +2871,21 @@ function duplicateSel() {
     c.removeAttribute('id');
     c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
 
+
+    // Если копируем целый блок табов [data-tab-box] — выдаём ему уникальный ключ scope и обновляем внутренние стили/кнопки
+    var tabBoxes = (c.hasAttribute('data-tab-box') ? [c] : []).concat(Array.from(c.querySelectorAll('[data-tab-box]')));
+    tabBoxes.forEach(function (tb) {
+      var oldKey = tb.getAttribute('data-tab-box');
+      var newKey = 'tb-' + Math.random().toString(36).slice(2, 6);
+      tb.setAttribute('data-tab-box', newKey);
+      tb.querySelectorAll('[data-tab-scope]').forEach(function (btn) {
+        btn.setAttribute('data-tab-scope', "[data-tab-box='" + newKey + "']");
+      });
+      var st = tb.querySelector('style');
+      if (st && oldKey) st.textContent = st.textContent.split(oldKey).join(newKey);
+    });
+
+
     if (PE.newJoinsOnCopy) {
       var map = allocMap(valuesIn(c));
       totalMoved += applyMap(c, map);
@@ -3162,8 +3275,6 @@ function renderCode() {
 
 
 
-
-
 /* ===================== БИБЛИОТЕКА ===================== */
 function loadLib() { try { PE.lib = JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch (e) { PE.lib = []; } }
 function saveLib() { try { localStorage.setItem(LIB_KEY, JSON.stringify(PE.lib)); } catch (e) { toast('err', 'Библиотека не сохранена'); } }
@@ -3191,6 +3302,23 @@ function pickFile(accept, cb, asDataUrl) {
 
 
 
+function rekeyTabBoxes(root) {
+  if (!root || root.nodeType !== 1) return;
+  var boxes = (root.hasAttribute('data-tab-box') ? [root] : []).concat(Array.from(root.querySelectorAll('[data-tab-box]')));
+  boxes.forEach(function (tb) {
+    var oldKey = tb.getAttribute('data-tab-box');
+    var newKey = 'tb-' + Math.random().toString(36).slice(2, 6);
+    tb.setAttribute('data-tab-box', newKey);
+    tb.querySelectorAll('[data-tab-scope]').forEach(function (btn) {
+      btn.setAttribute('data-tab-scope', "[data-tab-box='" + newKey + "']");
+    });
+    var st = tb.querySelector('style');
+    if (st && oldKey) st.textContent = st.textContent.split(oldKey).join(newKey);
+  });
+}
+
+
+
 function insertFromLib(html, mode) {
   var w = document.createElement('div');
   w.innerHTML = html;
@@ -3210,6 +3338,7 @@ function insertFromLib(html, mode) {
 
   n.removeAttribute('id');
   n.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+  rekeyTabBoxes(n);
   
   if (PE.newJoinsOnCopy) applyMap(n, allocMap(valuesIn(n)));
 
@@ -3545,7 +3674,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.7 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.8 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -3705,6 +3834,7 @@ setTimeout(function () {
     '＋ Страница': '＋ Page',
     '＋ С табами': '＋ Tabs Page',
     '＋ Диалог': '＋ Dialog',
+    '＋ Блок табов на экран': '＋ Tabs Widget',
 
 
   };
@@ -3777,7 +3907,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.7 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.8 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
     [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
     [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],

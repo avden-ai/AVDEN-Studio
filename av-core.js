@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.7 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.8 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -36,6 +36,7 @@
    4. Hybrid digital pulse + analog state join support on multi-state buttons.
    5. Guaranteed element hiding with data-visibility-join over flex/grid layouts.
    6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels.
+   7. Per-Instance Session Tracking: Each active runtime instance generates an in-memory clientId (instanceId) and sends it during the panel.hello
    ===================================================================================== */
 
 
@@ -46,7 +47,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.7';
+  var CORE_VERSION = '3.1.8';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -487,6 +488,7 @@ var OUTBOX_TTL_MS = 2000;
     var url = DEFAULT_WS;
     var lastRxAt = 0;
     var lastPingAt = 0;
+    var instanceId = 'inst_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
 
     var CONNECT_TIMEOUT_MS = 8000;
     var PING_INTERVAL_MS = 10000;
@@ -585,12 +587,16 @@ function connect(cfg) {
         status(true, 'Controller · online');
         startHeartbeat();
         if (isReconnect) resetOnReconnect();
-        sendControlSignal('smart', 'panel.hello', {
+
+
+       sendControlSignal('smart', 'panel.hello', {
           panel: document.title || 'AV-Panel',
+          clientId: instanceId,
           version: CORE_VERSION,
           page: state.activePage || '',
           reconnected: isReconnect
         });
+
         flushOutbox(); 
       };
 
@@ -1321,12 +1327,18 @@ state: function () {
     var scope = scopeSel ? document.querySelector(scopeSel) : el.closest('[data-screen],.av-page,[data-dialog],.av-modal');
     if (!scope) scope = document;
     var group = scopeSel ? scope.querySelector('[data-tabs]') : (el.closest('[data-tabs]') || el.parentElement);
+
     if (group) group.querySelectorAll('[data-tab-target]').forEach(function (t) {
+      var owner = t.closest('[data-tab-box]') || t.closest('[data-screen],.av-page,[data-dialog],.av-modal') || document;
+      if (owner !== scope) return;
       t.classList.toggle('is-current', t.getAttribute('data-tab-target') === target);
     });
     scope.querySelectorAll('[data-tab-panel]').forEach(function (p) {
+      var owner = p.closest('[data-tab-box],[data-tab-scope]') || p.closest('[data-screen],.av-page,[data-dialog],.av-modal') || document;
+      if (owner !== scope) return;
       p.classList.toggle('hidden', p.getAttribute('data-tab-panel') !== target);
     });
+
     updateVerticalSliders(scope);
     emit('tab', { target: target });
   }
