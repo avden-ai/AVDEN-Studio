@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.8 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.1.9 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -36,7 +36,7 @@
    4. Hybrid digital pulse + analog state join support on multi-state buttons.
    5. Guaranteed element hiding with data-visibility-join over flex/grid layouts.
    6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels.
-   7. Per-Instance Session Tracking: Each active runtime instance generates an in-memory clientId (instanceId) and sends it during the panel.hello
+   7. SessionStorage-backed clientId & explicit panelKey support
    ===================================================================================== */
 
 
@@ -47,7 +47,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.8';
+  var CORE_VERSION = '3.1.9';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -488,7 +488,40 @@ var OUTBOX_TTL_MS = 2000;
     var url = DEFAULT_WS;
     var lastRxAt = 0;
     var lastPingAt = 0;
-    var instanceId = 'inst_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    var instanceId = '';
+    try {
+      instanceId = sessionStorage.getItem('av_client_id');
+      if (!instanceId) {
+        instanceId = 'inst_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+        sessionStorage.setItem('av_client_id', instanceId);
+      }
+    } catch (e) {
+      instanceId = 'inst_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+    }
+
+    var lastHelloAt = 0;
+    function sendHello(isReconnect, force) {
+      var now = Date.now();
+      if (!force && now - lastHelloAt < 2000) return;
+      lastHelloAt = now;
+
+      var root = stageRoot() || document.documentElement;
+      var explicitKey = urlParams().get('panel') ||
+                        (root && root.getAttribute('data-panel-key')) ||
+                        document.documentElement.getAttribute('data-panel-key') || '';
+
+      sendControlSignal('smart', 'panel.hello', {
+        panel: document.title || 'AV-Panel',
+        panelKey: explicitKey.trim(),
+        clientId: instanceId,
+        version: CORE_VERSION,
+        page: state.activePage || '',
+        reconnected: !!isReconnect
+      });
+    }
+
+
 
     var CONNECT_TIMEOUT_MS = 8000;
     var PING_INTERVAL_MS = 10000;
@@ -589,13 +622,8 @@ function connect(cfg) {
         if (isReconnect) resetOnReconnect();
 
 
-       sendControlSignal('smart', 'panel.hello', {
-          panel: document.title || 'AV-Panel',
-          clientId: instanceId,
-          version: CORE_VERSION,
-          page: state.activePage || '',
-          reconnected: isReconnect
-        });
+        sendHello(isReconnect, true);
+
 
         flushOutbox(); 
       };
@@ -660,9 +688,19 @@ function connect(cfg) {
       window.addEventListener('online', function () {
         if (driverApi && typeof driverApi.nudge === 'function') driverApi.nudge();
       });
-      document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && driverApi && typeof driverApi.nudge === 'function') driverApi.nudge();
-      });
+
+
+   document.addEventListener('visibilitychange', function () {
+     if (!document.hidden && driverApi) {
+       var st = driverApi.state ? driverApi.state() : null;
+       var stale = !st || !st.open || (st.lastRxAgeMs != null && st.lastRxAgeMs > 20000);
+       if (typeof driverApi.nudge === 'function') driverApi.nudge();
+       if (stale && typeof driverApi.rehello === 'function') driverApi.rehello();
+     }
+   });
+
+
+
     }
 
     return {
@@ -670,6 +708,7 @@ function connect(cfg) {
       caps: { named: true, smart: true, analogMax: 100, serialMax: 0, subscription: false },
       connect: connect,
       nudge: nudge,
+      rehello: function () { sendHello(true, false); },
       disconnect: function () {
         manual = true;
         clearTimers();
@@ -1036,6 +1075,13 @@ state: function () {
       playFeedbackSound(typeof data === 'string' ? data : (data && data.kind));
       return;
     }
+
+
+    if (j === 'panel.rehello') {
+      if (driverApi && typeof driverApi.rehello === 'function') driverApi.rehello();
+      return;
+    }
+
 
     if (/^cam\.pose\.(\d+)$/i.test(j) && data && typeof data === 'object') {
       state.camPoses[j] = data;

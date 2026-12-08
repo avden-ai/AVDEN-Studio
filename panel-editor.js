@@ -183,7 +183,7 @@ var SHOWN_ATTRS = JOIN_ATTRS.concat([
   'data-list-empty', 'data-list-seed', 'data-list-colors', 'data-list-template', 'data-field',
   'data-route-dest', 'data-route-src', 'data-route-current', 'data-route-default', 'data-route-labels',
   'data-cam-pose', 'data-pose-scene', 'data-power-for', 'data-brightness-for', 'data-theme-toggle',
-  'data-sound-toggle', 'data-width', 'data-height', 'data-panel-root', 'data-suffix', 'data-drawer',
+  'data-sound-toggle', 'data-width', 'data-height', 'data-panel-root', 'data-panel-key', 'data-suffix', 'data-drawer',
   'data-radio-group', 'data-radio-local', 'data-radio-scope', 'data-repeat', 'data-repeat-delay', 'data-repeat-rate'
 ]);
 
@@ -2081,13 +2081,16 @@ function bootGroup() {
 function controllerGroup() {
   var root = PE.root || findRoot();
   var wsUrl = (root.getAttribute('data-ws-url') || '').trim();
+  var panelKey = (root.getAttribute('data-panel-key') || '').trim();
   var ipId = (root.getAttribute('data-ipid') || root.getAttribute('data-ip-id') || '').trim();
   var token = (root.getAttribute('data-auth-token') || root.getAttribute('data-authtoken') || '').trim();
-  var badge = ipId || (wsUrl ? 'ws' : (token ? 'token' : 'по умолч.'));
+  var badge = panelKey || ipId || (wsUrl ? 'ws' : (token ? 'token' : 'по умолч.'));
 
   return '<div class="pe-grp"><h4>Контроллер / Crestron <em>' + esc(badge) + '</em></h4><div>' +
     '<div class="pe-row"><label>WS URL</label>' +
     '<input class="pe-inp mono" data-ctrl-attr="data-ws-url" value="' + esc(wsUrl) + '" placeholder="ws://192.168.1.49:1880/socket"></div>' +
+    '<div class="pe-row"><label>Panel Key</label>' +
+    '<input class="pe-inp mono" data-ctrl-attr="data-panel-key" value="' + esc(panelKey) + '" placeholder="demo_panel"></div>' +
     '<div class="pe-row"><label>IP-ID</label>' +
     '<input class="pe-inp mono" data-ctrl-attr="data-ipid" value="' + esc(ipId) + '" placeholder="0x03"></div>' +
     '<div class="pe-row"><label>Auth Token</label>' +
@@ -2263,14 +2266,15 @@ function bindGroups(box) {
 
       if (window.Panel) {
         var mode = Panel.transport().mode;
-        if (attr === 'data-ws-url' && mode === 'ws') {
+        if ((attr === 'data-ws-url' || attr === 'data-panel-key') && mode === 'ws') {
           Panel.connect();
           var jbInp = document.getElementById('jb-url');
           if (jbInp) jbInp.value = Panel.wsState().url;
-        } else if (attr !== 'data-ws-url' && mode === 'crestron') {
+        } else if (attr !== 'data-ws-url' && attr !== 'data-panel-key' && mode === 'crestron') {
           Panel.connect();
         }
       }
+
       toast('ok', val ? (attr + ' = ' + val) : (attr + ' удалён'));
     };
     inp.onchange = commit;
@@ -3835,6 +3839,7 @@ setTimeout(function () {
     '＋ С табами': '＋ Tabs Page',
     '＋ Диалог': '＋ Dialog',
     '＋ Блок табов на экран': '＋ Tabs Widget',
+    'Panel Key': 'Panel Key',
 
 
   };

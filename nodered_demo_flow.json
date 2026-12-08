@@ -14,10 +14,11 @@
         "server": "06dc0490acae9025",
         "client": "",
         "x": 190,
-        "y": 240,
+        "y": 220,
         "wires": [
             [
-                "avden_ingress_router"
+                "avden_ingress_router",
+                "fca6bfe0d1e948f8"
             ]
         ]
     },
@@ -30,11 +31,12 @@
             "e7437b941329c765",
             "8ead11e1abf54fd4"
         ],
-        "x": 145,
-        "y": 420,
+        "x": 135,
+        "y": 360,
         "wires": [
             [
-                "139094429347510f"
+                "139094429347510f",
+                "4f13104830d9d9dc"
             ]
         ]
     },
@@ -45,8 +47,8 @@
         "name": "WebSocket Out",
         "server": "06dc0490acae9025",
         "client": "",
-        "x": 320,
-        "y": 420,
+        "x": 300,
+        "y": 360,
         "wires": []
     },
     {
@@ -58,7 +60,7 @@
             "f0a48778398634d4"
         ],
         "x": 180,
-        "y": 180,
+        "y": 120,
         "wires": [
             [
                 "bf704319614db00e"
@@ -78,33 +80,8 @@
         "finalize": "",
         "libs": [],
         "x": 530,
-        "y": 180,
-        "wires": []
-    },
-    {
-        "id": "c0c441cedf3ff008",
-        "type": "inject",
-        "z": "c3a72e036615031d",
-        "name": "Boot Init",
-        "props": [
-            {
-                "p": "payload"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "0.05",
-        "topic": "",
-        "payload": "boot",
-        "payloadType": "str",
-        "x": 220,
         "y": 120,
-        "wires": [
-            [
-                "avden_init_fn"
-            ]
-        ]
+        "wires": []
     },
     {
         "id": "e7437b941329c765",
@@ -115,8 +92,8 @@
         "links": [
             "b57c952320e7a4c4"
         ],
-        "x": 385,
-        "y": 280,
+        "x": 455,
+        "y": 260,
         "wires": []
     },
     {
@@ -144,8 +121,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 3,
-        "x": 490,
-        "y": 360,
+        "x": 550,
+        "y": 340,
         "wires": [
             [
                 "avden_router_subsys_c1"
@@ -207,7 +184,7 @@
         "repair": false,
         "outputs": 6,
         "x": 780,
-        "y": 260,
+        "y": 200,
         "wires": [
             [
                 "8e0ac0f516d8c298"
@@ -238,28 +215,28 @@
         "tosidebar": true,
         "console": false,
         "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
+        "complete": "payload",
+        "targetType": "msg",
         "statusVal": "",
         "statusType": "auto",
-        "x": 790,
-        "y": 400,
+        "x": 550,
+        "y": 420,
         "wires": []
     },
     {
         "id": "avden_init_fn",
         "type": "function",
         "z": "c3a72e036615031d",
-        "name": "AV Init & Registry",
-        "func": "// ╔══════════════════════════════════════════════════════════════════════════╗\n// ║  AVDEN-STUDIO · NODE-RED BACKEND REFERENCE / СПРАВОЧНИК ПО НАСТРОЙКЕ     ║\n// ║  [RU] Русская документация: ниже (строки 7–85)                           ║\n// ║  [EN] English documentation: scroll down below RU section (lines 89–167) ║\n// ╚══════════════════════════════════════════════════════════════════════════╝\n// ============================================================================\n// НАСТРОЙКА ПАНЕЛЕЙ И СПРАВОЧНИК ПО JOIN В AVDEN-STUDIO\n// ============================================================================\n// 1. ПРИВЯЗКА ПАНЕЛЕЙ (const PANELS ниже):\n// Внутри HTML-файла каждой панели, если они должны работать независимо,\n// в теге заголовка <title> должно быть прописано её уникальное имя, например:\n//   <title>AVDEN · Учебный класс · Панель управления AV</title>\n//   <title>Панель управления AV</title>\n//\n// Заполните объект const PANELS ниже своими парами \"Заголовок в <title>\": \"ключ\".\n// Короткие технические ключи (\"classroom_1\", \"meeting_2\") используются в коде\n// Node-RED для адресной отправки команд конкретной панели или чтения её состояния.\n// Если вместо ключа указать \"*\", команду получат ВСЕ подключённые панели.\n//\n// 2. ЧТО ТАКОЕ JOIN И ГДЕ ОН НАСТРАИВАЕТСЯ В РЕДАКТОРЕ:\n// Join — это адрес (имя или номер) сигнала, связывающий элемент интерфейса\n// с логикой в Node-RED. В визуальном редакторе (Panel Editor) выделите любой\n// элемент — в правой панели инспектора в блоке «JOIN'Ы ЭЛЕМЕНТА» задаются его роли:\n//   • [D] Digital      (data-join-digital)    — нажатия кнопок, экраны, диалоги\n//   • [A] Analog       (data-join-analog)     — слайдеры (громкость, яркость)\n//   • [S] String       (data-join-string)     — динамический текст (подписи, часы)\n//   • [P] Placeholder  (data-join-placeholder)— текст-подсказка в полях ввода\n//   • [T] State        (data-state-join)      — номер состояния мультистейт-кнопки\n//   • [H] Visibility   (data-visibility-join) — показ (1) или скрытие (0) блока\n//   • [M] Mute ref     (data-mute-join)       — подсветка канала при Mute (1/0)\n//   • [R] Readout ref  (data-readout-for)     — текстовое табло для Analog join\n//   • [W] Preset save  (data-preset-save)     — импульс при удержании 3 сек\n//\n// 3. КАКИЕ ТИПЫ JOIN МОЖНО УСТАНАВЛИВАТЬ И ЧИТАТЬ В NODE-RED:\n// В узлах Function доступно глобальное API: const av = global.get(\"av\");\n//\n// • УСТАНОВКА ЗНАЧЕНИЙ (av.set -> подаётся на выход узла в Link Out -> WS Out):\n//   Поддерживаются 4 типа: 'digital' (0 или 1), 'analog' (число, обычно 0..100),\n//   'string' (строка текста; синоним 'serial') и 'smart' (объект/JSON для списков,\n//   маршрутов видеокоммутации 'routes' и поз камер 'cam.pose.1').\n//   Примеры:\n//     return [av.set(\"classroom_1\", \"digital\", \"222\", 1)];\n//     return [av.set([\"classroom_1\", \"meeting_2\"], \"analog\", \"4\", 75)];\n//     return [av.set(\"*\", \"string\", \"room.temp\", \"23.5 °C\")];\n//     return [av.set(\"classroom_1\", \"smart\", \"route.display\", \"hdmi\")];\n//\n// • ЗАРЕЗЕРВИРОВАННЫЕ СИСТЕМНЫЕ JOIN ЯДРА (5-й параметр isSystem = true):\n//   По умолчанию av.set() добавляет к имени сигнала префикс 'user.' и кеширует\n//   значение в av.state. Чтобы обратиться к зарезервированным системным функциям\n//   ядра av-core.js, передайте 5-м аргументом true — тогда пакет уйдёт без\n//   префикса 'user.' и не будет кешироваться:\n//     av.set(target, type, join, value, true)\n//   Основные системные join'ы ядра:\n//     - panel.beep  ('smart' | 'string') — системный звук ('tick', 'success', 'error')\n//     - panel.sound ('digital', 1 | 0)   — включить/выключить звук нажатий на панели\n//     - sys.time, sys.date, sys.datetime, sys.weekday ('string') — время/дата от\n//       контроллера (при отправке локальные часы панели переходят на время сервера)\n//   Пример звукового отклика при сохранении пресета:\n//     return [av.set(msg.panel, \"smart\", \"panel.beep\", \"success\", true)];\n//\n// • ЧТЕНИЕ РАНЕЕ УСТАНОВЛЕННЫХ ЗНАЧЕНИЙ (av.get):\n//   Читать из кеша можно типы 'digital', 'analog' и 'string' ('serial').\n//   Для типа 'smart' чтение через av.get не используется.\n//   Синтаксис: av.get(panelKey, type, join, defaultValue)\n//   Примеры:\n//     const isMuted = av.get(\"classroom_1\", \"digital\", \"222\", 0);\n//     const vol     = av.get(\"classroom_1\", \"analog\", \"4\", 50);\n//     const label   = av.get(\"classroom_1\", \"string\", \"status.text\", \"\");\n// ============================================================================\n// 4. КАК ЧИТАТЬ ВХОДЯЩИЕ СООБЩЕНИЯ ОТ ПАНЕЛИ (после WS Ingress Router):\n// Любое событие, пришедшее от интерфейса (нажатие кнопки, движение слайдера,\n// ввод текста или подключение панели), поступает в логику в едином формате:\n//   • msg.panel         — короткий ключ панели-источника (например, \"classroom_1\")\n//   • msg.payload.type  — тип сигнала: 'digital' | 'analog' | 'string' | 'smart'\n//   • msg.payload.join  — имя или номер join (уже очищенный от префикса 'user.')\n//   • msg.payload.value — значение (1/0 для digital, число для analog, текст/объект)\n//\n// Пример обработки входящего нажатия в узле Function:\n//   const av = global.get(\"av\");\n//   const { type, join, value } = msg.payload;\n//   if (type === \"digital\" && join === \"222\" && value === 1) {\n//       const next = av.get(msg.panel, \"digital\", \"222\", 0) ? 0 : 1;\n//       return [av.set(msg.panel, \"digital\", \"222\", next)];\n//   }\n//   return null;\n// ============================================================================\n\n// ============================================================================\n// PANEL CONFIGURATION & JOIN REFERENCE FOR AVDEN-STUDIO\n// ============================================================================\n// 1. PANEL MAPPING (const PANELS below):\n// Inside the HTML file of each touch panel (if they must operate independently),\n// the document <title> tag must contain its own unique name, for example:\n//   <title>AVDEN · Classroom · AV Control Panel</title>\n//   <title>AV Control Panel</title>\n//\n// Fill in const PANELS below with your \"HTML <title>\": \"panelKey\" pairs.\n// Short technical keys (\"classroom_1\", \"meeting_2\") are used in Node-RED\n// commands to address a specific panel or read its cached state.\n// Use \"*\" instead of a panel key to broadcast a message to ALL connected panels.\n//\n// 2. WHAT IS A JOIN AND WHERE TO CONFIGURE IT IN PANEL EDITOR:\n// A Join is a signal address (name or number) linking a UI element to Node-RED\n// logic. In the visual Panel Editor, select any element — its roles are set in\n// the right-hand inspector panel under the \"ELEMENT JOINS\" (\"JOIN'Ы ЭЛЕМЕНТА\") section:\n//   • [D] Digital      (data-join-digital)    — button presses, pages, dialogs\n//   • [A] Analog       (data-join-analog)     — sliders (volume, brightness)\n//   • [S] String       (data-join-string)     — dynamic text (labels, clocks)\n//   • [P] Placeholder  (data-join-placeholder)— placeholder hint inside text inputs\n//   • [T] State        (data-state-join)      — active state index of a multi-state button\n//   • [H] Visibility   (data-visibility-join) — show (1) or hide (0) a container/block\n//   • [M] Mute ref     (data-mute-join)       — visual mute highlight on a channel (1/0)\n//   • [R] Readout ref  (data-readout-for)     — numeric text readout linked to an Analog join\n//   • [W] Preset save  (data-preset-save)     — pulse emitted after a 3-second hold\n//\n// 3. SETTING AND READING JOIN VALUES IN NODE-RED:\n// Every Function node has access to the global API: const av = global.get(\"av\");\n//\n// • SETTING VALUES (av.set -> wire node output to Link Out -> WS Out):\n//   Supports 4 types: 'digital' (0 or 1), 'analog' (number, typically 0..100),\n//   'string' (text string; alias 'serial'), and 'smart' (JSON object for dynamic\n//   lists, video routing 'routes', and camera poses 'cam.pose.1').\n//   Examples:\n//     return [av.set(\"classroom_1\", \"digital\", \"222\", 1)];\n//     return [av.set([\"classroom_1\", \"meeting_2\"], \"analog\", \"4\", 75)];\n//     return [av.set(\"*\", \"string\", \"room.temp\", \"23.5 °C\")];\n//     return [av.set(\"classroom_1\", \"smart\", \"route.display\", \"hdmi\")];\n//\n// • RESERVED SYSTEM CORE JOINS (5th argument isSystem = true):\n//   By default, av.set() prepends the 'user.' prefix to the join name and\n//   caches the value in av.state. To invoke reserved system functions inside\n//   av-core.js, pass true as the 5th argument—this sends the packet without\n//   the 'user.' prefix and skips state caching:\n//     av.set(target, type, join, value, true)\n//   Built-in system joins:\n//     - panel.beep  ('smart' | 'string') — system sound ('tick', 'success', 'error')\n//     - panel.sound ('digital', 1 | 0)   — enable/disable panel touch click sounds\n//     - sys.time, sys.date, sys.datetime, sys.weekday ('string') — server-driven\n//       clock/date (once sent, the panel's local clock switches to controller time)\n//   Example of audio feedback when saving a preset:\n//     return [av.set(msg.panel, \"smart\", \"panel.beep\", \"success\", true)];\n//\n// • READING PREVIOUSLY SET VALUES (av.get):\n//   Supported for 'digital', 'analog', and 'string' ('serial') types.\n//   Reading 'smart' values via av.get is not supported.\n//   Syntax: av.get(panelKey, type, join, defaultValue)\n//   Examples:\n//     const isMuted = av.get(\"classroom_1\", \"digital\", \"222\", 0);\n//     const vol     = av.get(\"classroom_1\", \"analog\", \"4\", 50);\n//     const label   = av.get(\"classroom_1\", \"string\", \"status.text\", \"\");\n//\n// 4. READING INCOMING MESSAGES FROM PANELS (after WS Ingress Router):\n// Any UI event arriving from a panel (button press, slider drag, text input,\n// or panel connection handshake) enters your logic in a unified format:\n//   • msg.panel         — short technical key of the source panel (e.g. \"classroom_1\")\n//   • msg.payload.type  — signal type: 'digital' | 'analog' | 'string' | 'smart'\n//   • msg.payload.join  — join name or number (already stripped of the 'user.' prefix)\n//   • msg.payload.value — payload value (1/0 for digital, number for analog, text/object)\n//\n// Example of handling an incoming button press in a Function node:\n//   const av = global.get(\"av\");\n//   const { type, join, value } = msg.payload;\n//   if (type === \"digital\" && join === \"222\" && value === 1) {\n//       const next = av.get(msg.panel, \"digital\", \"222\", 0) ? 0 : 1;\n//       return [av.set(msg.panel, \"digital\", \"222\", next)];\n//   }\n//   return null;\n// ============================================================================\n\n\nconst PANELS = {\n    \"AVDEN-Studio · Node-RED Demo\": \"demo_panel\",\n    \"AVDEN · Учебный класс · Панель управления AV\": \"classroom_1\",\n    \"Панель управления AV\": \"meeting_2\"\n};\n\nconst TITLES = Object.fromEntries(Object.entries(PANELS).map(([t, k]) => [k, t]));\nconst prev = global.get(\"av\") || {};\n\nconst av = {\n    panels: PANELS,\n    titles: TITLES,\n    sessionsById: new Map(),\n    sessionsByKey: new Map(),\n    state: prev.state || { \"*\": { digital: {}, analog: {}, string: {}, smart: {} } }\n};\n\nfunction normType(t) {\n    t = String(t || \"\").toLowerCase();\n    return (t === \"serial\" || t === \"text\" || t === \"s\") ? \"string\"\n        : (t === \"d\" || t === \"b\") ? \"digital\"\n            : (t === \"a\" || t === \"n\") ? \"analog\" : t;\n}\n\nav.updateStatus = function () {\n    node.status({\n        fill: \"green\",\n        shape: \"dot\",\n        text: `Panels: ${Object.keys(TITLES).length} | Sessions: ${av.sessionsById.size}`\n    });\n};\n\nav.get = function (panelKey, type, join, defVal = null) {\n    const t = normType(type), j = String(join).replace(/^user\\./, \"\");\n    if (av.state[panelKey]?.[t] && j in av.state[panelKey][t]) return av.state[panelKey][t][j];\n    if (av.state[\"*\"]?.[t] && j in av.state[\"*\"][t]) return av.state[\"*\"][t][j];\n    return defVal;\n};\n\nav.set = function (target, type, join, value, isSystem = false) {\n    const t = normType(type);\n    const cleanJoin = String(join).replace(/^user\\./, \"\");\n    const wireJoin = (isSystem || cleanJoin === \"panel.hello\") ? cleanJoin : `user.${cleanJoin}`;\n    const payload = { type: t, join: wireJoin, value };\n    const targets = new Set(Array.isArray(target) ? target : [target]);\n    const out = [];\n\n    for (const key of targets) {\n        if (!isSystem && (t !== \"smart\" || cleanJoin.startsWith(\"route.\"))) {\n            av.state[key] ??= { digital: {}, analog: {}, string: {}, smart: {} };\n            av.state[key][t][cleanJoin] = value;\n        }\n        if (key === \"*\") {\n            for (const [k, st] of Object.entries(av.state)) {\n                if (k !== \"*\" && st[t]) delete st[t][cleanJoin];\n            }\n            out.push({ payload });\n            continue;\n        }\n        const sids = av.sessionsByKey.get(key);\n        if (sids) {\n            const now = Date.now();\n            let changed = false;\n            for (const id of sids) {\n                const s = av.sessionsById.get(id);\n                if (!s || now - s.lastSeen > 900000) {\n                    sids.delete(id);\n                    av.sessionsById.delete(id);\n                    changed = true;\n                    continue;\n                }\n                out.push({ payload, _session: s.session });\n            }\n            if (changed) av.updateStatus();\n        }\n    }\n    return out;\n};\n\nif (prev.gcTimer) clearInterval(prev.gcTimer);\nav.gcTimer = setInterval(() => {\n    const now = Date.now();\n    for (const [id, sess] of av.sessionsById.entries()) {\n        if (now - sess.lastSeen > 900000) {\n            av.sessionsByKey.get(sess.key)?.delete(id);\n            av.sessionsById.delete(id);\n        }\n    }\n    av.updateStatus();\n}, 60000);\n\nglobal.set(\"av\", av);\nav.updateStatus();\nreturn null;",
+        "name": "AV Init",
+        "func": "\nreturn null;",
         "outputs": 0,
         "timeout": "",
         "noerr": 0,
-        "initialize": "",
+        "initialize": "const prev = global.get(\"av\") || {};\n\nconst av = {\n    knownPanels: new Set(),\n    sessionsById: new Map(),\n    sessionsByKey: new Map(),\n    state: { \"*\": { digital: {}, analog: {}, string: {}, smart: {} } }\n};\n\nfunction normType(t) {\n    t = String(t || \"\").toLowerCase();\n    return (t === \"serial\" || t === \"text\" || t === \"s\") ? \"string\"\n        : (t === \"d\" || t === \"b\") ? \"digital\"\n            : (t === \"a\" || t === \"n\") ? \"analog\" : t;\n}\n\nav.updateStatus = function () {\n    node.status({\n        fill: \"green\",\n        shape: \"dot\",\n        text: `Known panels: ${av.knownPanels.size} | Active sessions: ${av.sessionsById.size}`\n    });\n};\n\n\nav.get = function (panelKey, type, join, defVal = null) {\n    const t = normType(type), j = String(join).replace(/^user\\./, \"\");\n    if (av.state[panelKey]?.[t] && j in av.state[panelKey][t]) return av.state[panelKey][t][j];\n    if (av.state[\"*\"]?.[t] && j in av.state[\"*\"][t]) return av.state[\"*\"][t][j];\n    return defVal;\n};\n\nav.set = function (target, type, join, value, isSystem = false) {\n    const t = normType(type);\n    const cleanJoin = String(join).replace(/^user\\./, \"\");\n    const wireJoin = (isSystem || cleanJoin === \"panel.hello\") ? cleanJoin : `user.${cleanJoin}`;\n    const payload = { type: t, join: wireJoin, value };\n    const targets = new Set(Array.isArray(target) ? target : [target]);\n    const out = [];\n\n    for (const key of targets) {\n        if (!isSystem && (t !== \"smart\" || cleanJoin.startsWith(\"route.\"))) {\n            av.state[key] ??= { digital: {}, analog: {}, string: {}, smart: {} };\n            av.state[key][t][cleanJoin] = value;\n        }\n        if (key === \"*\") {\n            for (const [k, st] of Object.entries(av.state)) {\n                if (k !== \"*\" && st[t]) delete st[t][cleanJoin];\n            }\n            out.push({ payload });\n            continue;\n        }\n        const sids = av.sessionsByKey.get(key);\n        if (sids) {\n            const now = Date.now();\n            let changed = false;\n            for (const id of sids) {\n                const s = av.sessionsById.get(id);\n                if (!s || now - s.lastSeen > 900000) {\n                    sids.delete(id);\n                    av.sessionsById.delete(id);\n                    changed = true;\n                    continue;\n                }\n                out.push({ payload, _session: s.session });\n            }\n            if (changed) av.updateStatus();\n        }\n    }\n    return out;\n};\n\n\n\nav.send = function (target, type, join, value, isSystem = false) {\n    const t = normType(type);\n    const cleanJoin = String(join).replace(/^user\\./, \"\");\n    const wireJoin = (isSystem || cleanJoin === \"panel.hello\") ? cleanJoin : `user.${cleanJoin}`;\n    const payload = { type: t, join: wireJoin, value };\n    const targets = new Set(Array.isArray(target) ? target : [target]);\n    const out = [];\n\n    for (const key of targets) {\n        if (key === \"*\") {\n            out.push({ payload });\n            continue;\n        }\n        const sids = av.sessionsByKey.get(key);\n        if (sids) {\n            for (const id of sids) {\n                const s = av.sessionsById.get(id);\n                if (s) out.push({ payload, _session: s.session });\n            }\n        }\n    }\n    return out;\n};\n\n\n\n\n\nif (prev.gcTimer) clearInterval(prev.gcTimer);\nav.gcTimer = setInterval(() => {\n    const now = Date.now();\n    for (const [id, sess] of av.sessionsById.entries()) {\n        if (now - sess.lastSeen > 900000) {\n            av.sessionsByKey.get(sess.key)?.delete(id);\n            av.sessionsById.delete(id);\n        }\n    }\n    av.updateStatus();\n}, 60000);\n\nglobal.set(\"av\", av);\nav.updateStatus();\nreturn null;",
         "finalize": "const av = global.get('av');\nif (av?.gcTimer) clearInterval(av.gcTimer);",
         "libs": [],
-        "x": 510,
-        "y": 120,
+        "x": 170,
+        "y": 160,
         "wires": []
     },
     {
@@ -267,15 +244,15 @@
         "type": "function",
         "z": "c3a72e036615031d",
         "name": "WS Ingress Router",
-        "func": "const av = global.get('av');\nconst sid = msg._session?.id;\nif (!av || !av.panels || !sid || !msg.payload) return null;\n\nlet data = msg.payload;\nif (typeof data === 'string') {\n    try { data = JSON.parse(data); } catch (e) { return null; }\n}\nif (!data || typeof data !== 'object') return null;\nmsg.payload = data;\n\nconst { type, join, value } = data;\n\nif (type === 'ping') {\n    const sess = av.sessionsById.get(sid);\n    if (sess) sess.lastSeen = Date.now();\n    return [{ payload: { type: 'pong', ts: value || Date.now() }, _session: msg._session }, null];\n}\n\nif (type === 'smart' && join === 'panel.hello') {\n    const title = String(value?.panel || '');\n    const rawCid = value?.clientId ? String(value.clientId) : '';\n    const clientId = rawCid || sid;\n    const key = av.panels[title] || title || 'unknown';\n\n\n    for (const [oldSid, oldSess] of av.sessionsById.entries()) {\n        if (oldSid !== sid && rawCid && oldSess.clientId === rawCid) {\n            av.sessionsByKey.get(oldSess.key)?.delete(oldSid);\n            av.sessionsById.delete(oldSid);\n        }\n    }\n\n\n    av.sessionsById.set(sid, {\n        key,\n        title,\n        clientId,\n        hasClientId: !!rawCid,\n        session: msg._session,\n        lastSeen: Date.now()\n    });\n    if (!av.sessionsByKey.has(key)) av.sessionsByKey.set(key, new Set());\n    av.sessionsByKey.get(key).add(sid);\n    if (typeof av.updateStatus === 'function') av.updateStatus();\n\n    const snap = [];\n    for (const scope of ['*', key]) {\n        const st = av.state[scope];\n        if (!st) continue;\n        for (const t of ['digital', 'analog', 'string', 'smart']) {\n            if (!st[t]) continue;\n            for (const [j, v] of Object.entries(st[t])) {\n                snap.push({ type: t, join: j.startsWith('user.') ? j : `user.${j}`, value: v });\n            }\n        }\n    }\n    msg.panel = key;\n    return [snap.length ? { payload: snap, _session: msg._session } : null, msg];\n}\n\nif (typeof join === 'string' && join.startsWith('user.')) {\n    msg.payload.join = join.slice(5);\n}\n\nconst sess = av.sessionsById.get(sid);\nmsg.panel = sess ? (sess.lastSeen = Date.now(), sess.key) : 'unregistered';\nreturn [null, msg];",
+        "func": "const av = global.get('av');\nconst sid = msg._session?.id;\nif (!av || !sid || !msg.payload) return null;\n\nlet data = msg.payload;\nif (typeof data === 'string') {\n    try { data = JSON.parse(data); } catch (e) { return null; }\n}\nif (!data || typeof data !== 'object') return null;\nmsg.payload = data;\n\nconst { type, join, value } = data;\n\nif (type === 'ping') {\n    const sess = av.sessionsById.get(sid);\n    if (sess) sess.lastSeen = Date.now();\n    return [{ payload: { type: 'pong', ts: value || Date.now() }, _session: msg._session }, null];\n}\n\nif (type === 'smart' && join === 'panel.hello') {\n    const key = value?.panelKey ? String(value.panelKey).trim() : 'unregistered';\n    const title = String(value?.panel || '');\n    const rawCid = value?.clientId ? String(value.clientId) : '';\n    const clientId = rawCid || sid;\n\n    if (key !== 'unregistered' && av.knownPanels) {\n        av.knownPanels.add(key);\n    }\n\n\n\n\n    for (const [oldSid, oldSess] of av.sessionsById.entries()) {\n        if (oldSid !== sid && rawCid && oldSess.clientId === rawCid) {\n            av.sessionsByKey.get(oldSess.key)?.delete(oldSid);\n            av.sessionsById.delete(oldSid);\n        }\n    }\n\n\n    av.sessionsById.set(sid, {\n        key,\n        title,\n        clientId,\n        hasClientId: !!rawCid,\n        session: msg._session,\n        lastSeen: Date.now()\n    });\n    if (!av.sessionsByKey.has(key)) av.sessionsByKey.set(key, new Set());\n    av.sessionsByKey.get(key).add(sid);\n    if (typeof av.updateStatus === 'function') av.updateStatus();\n\n    const snap = [];\n    for (const scope of ['*', key]) {\n        const st = av.state[scope];\n        if (!st) continue;\n        for (const t of ['digital', 'analog', 'string', 'smart']) {\n            if (!st[t]) continue;\n            for (const [j, v] of Object.entries(st[t])) {\n                snap.push({ type: t, join: j.startsWith('user.') ? j : `user.${j}`, value: v });\n            }\n        }\n    }\n    msg.panel = key;\n    return [snap.length ? { payload: snap, _session: msg._session } : null, msg];\n}\n\nif (typeof join === 'string' && join.startsWith('user.')) {\n    msg.payload.join = join.slice(5);\n}\n\n\nconst sess = av.sessionsById.get(sid);\nif (sess) {\n    sess.lastSeen = Date.now();\n    msg.panel = sess.key;\n    return [null, msg];\n}\n\nmsg.panel = 'unregistered';\nreturn [\n    { payload: { type: 'smart', join: 'panel.rehello', value: 1 }, _session: msg._session },\n    msg\n];\n",
         "outputs": 2,
         "timeout": "",
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 250,
-        "y": 320,
+        "x": 310,
+        "y": 300,
         "wires": [
             [
                 "e7437b941329c765"
@@ -298,18 +275,18 @@
         "targetType": "msg",
         "statusVal": "",
         "statusType": "auto",
-        "x": 780,
-        "y": 360,
+        "x": 800,
+        "y": 340,
         "wires": []
     },
     {
         "id": "59f07224f8d5d7ee",
         "type": "comment",
         "z": "c3a72e036615031d",
-        "name": "★ START HERE · Открой «AV Init & Registry» (настройка и справка)",
-        "info": "### [RU] С чего начать настройку проекта\n1. **Откройте узел `AV Init & Registry`** (двойной клик по нему на схеме).\n2. В самом начале кода размещена **подробная справка (RU / EN)** по работе с панелями, типами `join` и методами `av.set` / `av.get`.\n3. В словаре `const PANELS` пропишите соответствие заголовков `<title>` ваших HTML-панелей коротким техническим ключам (например, `\"classroom_1\"`).\n\n---\n\n### [EN] Where to start project configuration\n1. **Open the `AV Init & Registry` node** (double-click it on the canvas).\n2. The top of the function contains the **full reference guide (RU / EN)** covering panel mapping, `join` types, and `av.set` / `av.get` methods.\n3. Update `const PANELS` with your HTML `<title>` strings mapped to short technical keys (e.g. `\"classroom_1\"`).\n",
-        "x": 390,
-        "y": 80,
+        "name": "★ START HERE",
+        "info": "## AVDEN-Studio · Node-RED Backend Reference\n\n### 1. Panel Identification & Routing (`Panel Key`)\nTo ensure panels operate independently without relying on the HTML `<title>` or browser auto-translation, assign each panel a unique technical key (e.g., `demo_panel`, `classroom_1`, `meeting_2`):\n\n* **In AVDEN-Studio Panel Editor:** **Properties** tab → **Controller / Crestron** section → **Panel Key** field (saved into HTML as `data-panel-key=\"classroom_1\"` on the root `#panel-stage` container).\n* **Via URL query parameter (overrides the HTML attribute):**\n  `http://192.168.1`\n\nIn Node-RED, this key is automatically assigned to `msg.panel` (after **WS Ingress Router**) and used by **Panel Router (`msg.panel`)**, `av.set()`, `av.send()`, and `av.get()`.\n* If a panel connects without a key, it receives `msg.panel = \"unregistered\"`.\n* Use `\"*\"` instead of a panel key in `av.set()` or `av.send()` to broadcast to **all** connected panels.\n\n---\n\n### 2. What is a Join and Where to Configure It in Panel Editor\nA **Join** is a signal address (name or number) linking a UI element to Node-RED logic. In the visual **Panel Editor**, select any element — its roles are set in the right-hand inspector panel under **ELEMENT JOINS**:\n\n* `[D]` **Digital** (`data-join-digital`) — button presses, pages, dialogs\n* `[A]` **Analog** (`data-join-analog`) — sliders (volume, brightness)\n* `[S]` **String** (`data-join-string`) — dynamic text (labels, clocks)\n* `[P]` **Placeholder** (`data-join-placeholder`) — placeholder hint inside text inputs\n* `[T]` **State** (`data-state-join`) — active state index of a multi-state button\n* `[H]` **Visibility** (`data-visibility-join`) — show (`1`) or hide (`0`) a container/block\n* `[M]` **Mute ref** (`data-mute-join`) — visual mute highlight on a channel (`1`/`0`)\n* `[R]` **Readout ref** (`data-readout-for`) — numeric text readout linked to an Analog join\n* `[W]` **Preset save** (`data-preset-save`) — pulse emitted after a 3-second hold\n\n---\n\n### 3. Setting, Sending, and Reading Join Values in Node-RED\nEvery `Function` node has access to the global API: `const av = global.get(\"av\");`\nSupports 4 types: `'digital'` (`0` or `1`), `'analog'` (number, typically `0..100`), `'string'` (text string; alias `'serial'`), and `'smart'` (JSON object for dynamic lists, video routing `'routes'`, and camera poses `'cam.pose.1'`).\n\nTwo methods are available to transmit signals to panels (wire output → `Link Out` → `WS Out`):\n\n#### • `av.set(target, type, join, value, isSystem = false)` — Stateful Update (Cached)\nSends the signal to the panel **and** caches it in `av.state`. Whenever a panel reconnects, wakes from sleep, or reloads (`F5`), the server automatically replays all cached values from `av.state` to synchronize the UI.\nUse for: volume levels, lighting dimmers, temperature setpoints, power states, mute indicators, video matrix routes, and status text labels.\n\n```javascript\nreturn [av.set(\"classroom_1\", \"digital\", \"222\", 1)];\nreturn [av.set([\"classroom_1\", \"meeting_2\"], \"analog\", \"4\", 75)];\nreturn [av.set(\"*\", \"string\", \"room.temp\", \"23.5 °C\")];\nreturn [av.set(\"classroom_1\", \"smart\", \"route.display\", \"hdmi\")];\n```\n\n#### • `av.send(target, type, join, value, isSystem = false)` — Ephemeral Command (Uncached)\nSends a real-time signal to the panel **without** storing it in `av.state`. It will **not** be replayed on page reload or reconnect.\nUse for: programmatic screen navigation (`page.*`), opening/closing modal dialogs (`dialog.*`), momentary pulses, and UI transitions managed locally by the panel (`data-nav`).\n\n```javascript\nreturn [av.send(msg.panel, \"digital\", \"page.climate\", 1)];\nreturn [av.send(msg.panel, \"digital\", \"dialog.support\", 1)];\n```\n\n#### • Reserved System Core Joins (`isSystem = true`)\nBy default, `av.set()` and `av.send()` prepend the `'user.'` prefix to the join name. To invoke reserved system functions inside `av-core.js`, pass `true` as the 5th argument (sends without `'user.'` prefix and skips caching):\n* `panel.beep` (`'smart'` | `'string'`) — system sound (`'tick'`, `'success'`, `'error'`)\n* `panel.sound` (`'digital'`, `1` | `0`) — enable/disable panel touch click sounds\n* `sys.time`, `sys.date`, `sys.datetime`, `sys.weekday` (`'string'`) — server-driven clock/date\n\n```javascript\nreturn [av.set(msg.panel, \"smart\", \"panel.beep\", \"success\", true)];\n```\n\n#### • Reading Previously Set Values (`av.get`)\nReads cached values from `av.state` (stored via `av.set`) for `'digital'`, `'analog'`, and `'string'` (`'serial'`) types.\n\n```javascript\nconst isMuted = av.get(\"classroom_1\", \"digital\", \"222\", 0);\nconst vol     = av.get(\"classroom_1\", \"analog\", \"4\", 50);\nconst label   = av.get(\"classroom_1\", \"string\", \"status.text\", \"\");\n```\n\n---\n\n### 4. Reading Incoming Messages from Panels (after WS Ingress Router)\nAny UI event arriving from a panel enters your logic in a unified format:\n* `msg.panel` — short technical key of the source panel (e.g., `\"classroom_1\"`)\n* `msg.payload.type` — signal type: `'digital'` | `'analog'` | `'string'` | `'smart'`\n* `msg.payload.join` — join name or number (already stripped of the `'user.'` prefix)\n* `msg.payload.value` — payload value (`1`/`0` for digital, number for analog, text/object)\n\n```javascript\nconst av = global.get(\"av\");\nconst { type, join, value } = msg.payload;\nif (type === \"digital\" && join === \"222\" && value === 1) {\n    const next = av.get(msg.panel, \"digital\", \"222\", 0) ? 0 : 1;\n    return [av.set(msg.panel, \"digital\", \"222\", next)];\n}\nreturn null;\n```\n",
+        "x": 200,
+        "y": 60,
         "wires": []
     },
     {
@@ -317,15 +294,15 @@
         "type": "function",
         "z": "c3a72e036615031d",
         "name": "GUI & Navigation Logic",
-        "func": "// ============================================================================\n// [RU] ЛОГИКА НАВИГАЦИИ И СОСТОЯНИЯ ИНТЕРФЕЙСА (GUI & NAVIGATION)\n//      Обрабатывает события с префиксами 'gui.' и 'nav.' (правило ^(gui|nav)\\.)\n// [EN] GUI & NAVIGATION LOGIC\n//      Handles incoming panel events matching ^(gui|nav)\\.\n// ============================================================================\n\nconst av = global.get('av');\nif (!av) return null;\n\nconst { type, join, value } = msg.payload;\n\n// [RU] Реагируем только на момент нажатия кнопки (digital, value === 1).\n//      Событие отпускания кнопки (value === 0) игнорируем.\n// [EN] React only to button press events (digital, value === 1).\n//      Ignore button release events (value === 0).\nif (type !== 'digital' || value !== 1) return null;\n\n// ============================================================================\n// 1. [RU] КАРТОЧКИ СЦЕНАРИЕВ НА ГЛАВНОМ ЭКРАНЕ (gui.scn.*)\n//         У этих кнопок в HTML нет атрибута data-nav: они не переключают экран\n//         локально, а запрашивают переход у Node-RED. Контроллер сам отправляет\n//         команду открытия нужной страницы (digital join = 1) и обновляет чип\n//         статуса в верхней шапке панели (string join 'mode.text').\n//    [EN] HOME SCREEN SCENARIO CARDS (gui.scn.*)\n//         These buttons omit the data-nav attribute in HTML: they do not switch\n//         pages locally, requesting navigation from Node-RED instead. The\n//         controller programmatically opens the target page (digital join = 1)\n//         and updates the status chip in the top header (string join 'mode.text').\n// ============================================================================\nconst SCENARIOS = {\n    'gui.scn.1': ['page.climate', 'Mode: Climate'],\n    'gui.scn.2': ['page.mixer',   'Mode: Audio'],\n    'gui.scn.3': ['page.video',   'Mode: Video'],\n    'gui.scn.4': ['page.cameras', 'Mode: Cameras'],\n    'gui.scn.5': ['page.vks',     'Mode: VKS']\n};\n\nif (SCENARIOS[join]) {\n    const [pageJoin, modeLabel] = SCENARIOS[join];\n\n    // [RU] Важно: av.set() возвращает массив сообщений, поэтому объединяем их\n    //      через оператор расширения (...) внутри [[ ... ]], чтобы оба пакета\n    //      ушли в первый выход узла Function по очереди.\n    // [EN] Note: av.set() returns an array of messages, so we spread (...) them\n    //      inside [[ ... ]] to send both packets sequentially via output 1.\n    return [[\n        ...av.set(msg.panel, 'digital', pageJoin, 1),\n        ...av.set(msg.panel, 'string', 'mode.text', modeLabel)\n    ]];\n}\n\n// ============================================================================\n// 2. [RU] НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ И КНОПКА «НАЗАД» (nav.*)\n//         Эти кнопки имеют атрибуты data-nav / data-nav-back и переключают\n//         экраны на стороне панели мгновенно. Здесь мы лишь синхронизируем\n//         текстовый индикатор активного режима в шапке ('mode.text').\n//    [EN] BOTTOM NAVIGATION BAR & BACK BUTTON (nav.*)\n//         These buttons use data-nav / data-nav-back to switch screens locally\n//         on the panel. Here we only synchronize the active mode label in the\n//         top header ('mode.text').\n// ============================================================================\nconst NAV_MODES = {\n    'nav.home':   'Mode: standby',\n    'nav.sec1':   'Mode: Climate',\n    'nav.sec1_2': 'Mode: Audio',\n    'nav.sec1_3': 'Mode: Video',\n    'nav.sec1_4': 'Mode: Cameras',\n    'nav.sec1_5': 'Mode: VKS'\n};\n\nif (NAV_MODES[join]) {\n    return [av.set(msg.panel, 'string', 'mode.text', NAV_MODES[join])];\n}\n\n// [RU] Любая кнопка возврата (nav.back, nav.back_2 и т.д.) возвращает режим в standby\n// [EN] Any back button (nav.back, nav.back_2, etc.) resets the header mode to standby\nif (join.startsWith('nav.back')) {\n    return [av.set(msg.panel, 'string', 'mode.text', 'Mode: standby')];\n}\n\nreturn null;\n",
+        "func": "// ============================================================================\n// [RU] ЛОГИКА НАВИГАЦИИ И СОСТОЯНИЯ ИНТЕРФЕЙСА (GUI & NAVIGATION)\n//      Обрабатывает события с префиксами 'gui.' и 'nav.' (правило ^(gui|nav)\\.)\n//\n//      МЕТОДОЛОГИЯ ОТПРАВКИ СИГНАЛОВ (av.send vs av.set):\n//      • av.send() — эфемерная (разовая) команда: отправляется на живую панель,\n//        но НЕ сохраняется в кеше av.state и не повторяется при реконнекте.\n//        Применяется для переключения страниц (page.*), диалогов (dialog.*)\n//        и импульсов, чтобы при переподключении панель не уходила на старый\n//        экран из истории навигации.\n//      • av.set() — установка состояния: отправляется на панель И сохраняется\n//        в av.state для автоматического восстановления при реконнекте или F5.\n//        Применяется для актуальных индикаторов и данных (например, 'mode.text').\n//\n// [EN] GUI & NAVIGATION LOGIC\n//      Handles incoming panel events matching ^(gui|nav)\\.\n//\n//      SIGNAL TRANSMISSION METHODOLOGY (av.send vs av.set):\n//      • av.send() — ephemeral command: transmitted to the live panel in real\n//        time, NOT cached in av.state, and NOT replayed on reconnect. Used for\n//        page navigation (page.*), modal dialogs (dialog.*), and pulses so\n//        reconnecting panels do not jump to stale pages from navigation history.\n//      • av.set() — stateful update: transmitted to the panel AND cached in\n//        av.state for automatic state restoration on reconnect or page reload.\n//        Used for persistent indicators and data (such as 'mode.text').\n// ============================================================================\n\nconst av = global.get('av');\nif (!av) return null;\n\nconst { type, join, value } = msg.payload;\n\n// [RU] Реагируем только на момент нажатия кнопки (digital, value === 1).\n//      Событие отпускания кнопки (value === 0) игнорируем.\n// [EN] React only to button press events (digital, value === 1).\n//      Ignore button release events (value === 0).\nif (type !== 'digital' || value !== 1) return null;\n\n// ============================================================================\n// 1. [RU] КАРТОЧКИ СЦЕНАРИЕВ НА ГЛАВНОМ ЭКРАНЕ (gui.scn.*)\n//         У этих кнопок в HTML нет атрибута data-nav: они не переключают экран\n//         локально, а запрашивают переход у Node-RED.\n//         • Переход на страницу (pageJoin) отправляем через av.send() (без кеша),\n//           чтобы команда открытия экрана не оседала в снимке состояния.\n//         • Текст активного режима ('mode.text') записываем через av.set()\n//           (с кешем), чтобы статус в шапке сохранялся при переподключении.\n//    [EN] HOME SCREEN SCENARIO CARDS (gui.scn.*)\n//         These buttons omit the data-nav attribute in HTML: they do not switch\n//         pages locally, requesting navigation from Node-RED instead.\n//         • Page navigation (pageJoin) is sent via av.send() (uncached) so the\n//           screen-switch command is never stored in the state snapshot.\n//         • The active mode label ('mode.text') is written via av.set()\n//           (cached) so the header status persists across reconnects.\n// ============================================================================\nconst SCENARIOS = {\n    'gui.scn.1': ['page.climate', 'Mode: Climate'],\n    'gui.scn.2': ['page.mixer',   'Mode: Audio'],\n    'gui.scn.3': ['page.video',   'Mode: Video'],\n    'gui.scn.4': ['page.cameras', 'Mode: Cameras'],\n    'gui.scn.5': ['page.vks',     'Mode: VKS']\n};\n\nif (SCENARIOS[join]) {\n    const [pageJoin, modeLabel] = SCENARIOS[join];\n\n    // [RU] Оба метода (av.send и av.set) возвращают массив сообщений, поэтому\n    //      объединяем их через оператор расширения (...) внутри [[ ... ]],\n    //      чтобы оба пакета ушли в первый выход узла Function по очереди.\n    // [EN] Both av.send() and av.set() return an array of messages, so we\n    //      spread (...) them inside [[ ... ]] to send both packets sequentially\n    //      via output 1.\n    return [[\n        ...av.send(msg.panel, 'digital', pageJoin, 1),\n        ...av.set(msg.panel, 'string', 'mode.text', modeLabel)\n    ]];\n}\n\n// ============================================================================\n// 2. [RU] НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ И КНОПКА «НАЗАД» (nav.*)\n//         Эти кнопки имеют атрибуты data-nav / data-nav-back и переключают\n//         экраны на стороне панели мгновенно. Здесь мы лишь обновляем\n//         кешированный текстовый индикатор режима в шапке через av.set().\n//    [EN] BOTTOM NAVIGATION BAR & BACK BUTTON (nav.*)\n//         These buttons use data-nav / data-nav-back to switch screens locally\n//         on the panel. Here we only update the cached active mode label in\n//         the top header via av.set().\n// ============================================================================\nconst NAV_MODES = {\n    'nav.home':   'Mode: standby',\n    'nav.sec1':   'Mode: Climate',\n    'nav.sec1_2': 'Mode: Audio',\n    'nav.sec1_3': 'Mode: Video',\n    'nav.sec1_4': 'Mode: Cameras',\n    'nav.sec1_5': 'Mode: VKS'\n};\n\nif (NAV_MODES[join]) {\n    return [av.set(msg.panel, 'string', 'mode.text', NAV_MODES[join])];\n}\n\n// [RU] Любая кнопка возврата (nav.back, nav.back_2 и т.д.) возвращает режим в standby\n// [EN] Any back button (nav.back, nav.back_2, etc.) resets the header mode to standby\nif (join.startsWith('nav.back')) {\n    return [av.set(msg.panel, 'string', 'mode.text', 'Mode: standby')];\n}\n\nreturn null;\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1090,
-        "y": 160,
+        "x": 1130,
+        "y": 100,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -341,8 +318,8 @@
         "links": [
             "b57c952320e7a4c4"
         ],
-        "x": 1335,
-        "y": 220,
+        "x": 1355,
+        "y": 180,
         "wires": []
     },
     {
@@ -357,8 +334,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1100,
-        "y": 200,
+        "x": 1120,
+        "y": 140,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -377,8 +354,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1080,
-        "y": 100,
+        "x": 1120,
+        "y": 60,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -406,8 +383,8 @@
         "topic": "",
         "payload": "",
         "payloadType": "date",
-        "x": 890,
-        "y": 100,
+        "x": 870,
+        "y": 60,
         "wires": [
             [
                 "7acbf72dd4dff019"
@@ -426,8 +403,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1120,
-        "y": 240,
+        "x": 1140,
+        "y": 180,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -446,8 +423,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1100,
-        "y": 280,
+        "x": 1120,
+        "y": 220,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -466,8 +443,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1120,
-        "y": 320,
+        "x": 1140,
+        "y": 260,
         "wires": [
             [
                 "8ead11e1abf54fd4"
@@ -486,13 +463,55 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1090,
-        "y": 360,
+        "x": 1110,
+        "y": 300,
         "wires": [
             [
                 "8ead11e1abf54fd4"
             ]
         ]
+    },
+    {
+        "id": "4f13104830d9d9dc",
+        "type": "debug",
+        "z": "c3a72e036615031d",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 280,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "fca6bfe0d1e948f8",
+        "type": "debug",
+        "z": "c3a72e036615031d",
+        "name": "debug 7",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 440,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "0f7bc912771f92c2",
+        "type": "comment",
+        "z": "c3a72e036615031d",
+        "name": "★ НАСТРОЙКА и СПРАВКА",
+        "info": "## AVDEN-Studio · Справочник по настройке в Node-RED\n\n### 1. Идентификация и привязка панелей (`Panel Key`)\nЧтобы панели работали независимо и не зависели от заголовка `<title>` или автопереводчика браузера, каждой панели задаётся уникальный технический ключ (например: `demo_panel`, `classroom_1`, `meeting_2`):\n\n* **В визуальном редакторе (AVDEN-Studio Panel Editor):** вкладка **«Свойства»** → блок **«Контроллер / Crestron»** → поле **«Panel Key»** (сохраняется в HTML как атрибут `data-panel-key=\"classroom_1\"` на корневом элементе панели `#panel-stage`).\n* **Через адресную строку (переопределяет атрибут в HTML):**\n  `http://192.168.1`\n\nВ Node-RED этот ключ автоматически попадает в `msg.panel` (после **WS Ingress Router**) и используется в узле **Panel Router (`msg.panel`)**, а также в методах `av.set()`, `av.send()` и `av.get()`.\n* Если панель открыта без заданного ключа, она получит `msg.panel = \"unregistered\"`.\n* Если в `av.set()` или `av.send()` вместо ключа указать `\"*\"`, команду получат **все** подключённые панели.\n\n---\n\n### 2. Что такое Join и где он настраивается в редакторе\n**Join** — это адрес (имя или номер) сигнала, связывающий элемент интерфейса с логикой в Node-RED. В визуальном редакторе (**Panel Editor**) выделите любой элемент — в правой панели инспектора в блоке **«JOIN'Ы ЭЛЕМЕНТА»** задаются его роли:\n\n* `[D]` **Digital** (`data-join-digital`) — нажатия кнопок, экраны, диалоги\n* `[A]` **Analog** (`data-join-analog`) — слайдеры (громкость, яркость)\n* `[S]` **String** (`data-join-string`) — динамический текст (подписи, часы)\n* `[P]` **Placeholder** (`data-join-placeholder`) — текст-подсказка в полях ввода\n* `[T]` **State** (`data-state-join`) — номер состояния мультистейт-кнопки\n* `[H]` **Visibility** (`data-visibility-join`) — показ (`1`) или скрытие (`0`) блока\n* `[M]` **Mute ref** (`data-mute-join`) — подсветка канала при Mute (`1`/`0`)\n* `[R]` **Readout ref** (`data-readout-for`) — текстовое табло для Analog join\n* `[W]` **Preset save** (`data-preset-save`) — импульс при удержании 3 сек\n\n---\n\n### 3. Какие типы Join можно устанавливать, отправлять и читать в Node-RED\nВ узлах `Function` доступно глобальное API: `const av = global.get(\"av\");`\n\nПоддерживаются 4 типа: `'digital'` (`0` или `1`), `'analog'` (число, обычно `0..100`), `'string'` (строка текста; синоним `'serial'`) и `'smart'` (объект/JSON для списков, маршрутов видеокоммутации `'routes'` и поз камер `'cam.pose.1'`).\n\nДля отправки данных на панель (выход узла → `Link Out` → `WS Out`) есть **2 метода**:\n\n#### • `av.set(target, type, join, value, isSystem = false)` — установка состояния (с кешем)\nОтправляет сигнал на панель **и** сохраняет его в кеше `av.state`. При переподключении панели, пробуждении телефона или обновлении страницы (`F5`) сервер автоматически отправит все кешированные значения из `av.state` обратно на панель.\n\nИспользуйте `av.set()` для: уровней громкости, яркости света, температуры, статусов питания, индикаторов Mute, маршрутов видеоматрицы и текстовых полей.\n\n```javascript\nreturn [av.set(\"classroom_1\", \"digital\", \"222\", 1)];\nreturn [av.set([\"classroom_1\", \"meeting_2\"], \"analog\", \"4\", 75)];\nreturn [av.set(\"*\", \"string\", \"room.temp\", \"23.5 °C\")];\nreturn [av.set(\"classroom_1\", \"smart\", \"route.display\", \"hdmi\")];\n```\n\n#### • `av.send(target, type, join, value, isSystem = false)` — разовая команда (без кеша)\nОтправляет сигнал на панель в реальном времени, но **не** сохраняет его в `av.state`. При переподключении или обновлении страницы эта команда повторно не выполняется.\n\nИспользуйте `av.send()` для: программного переключения экранов (`page.*`), открытия и закрытия модальных диалогов (`dialog.*`), кратковременных импульсов и событий, состоянием которых управляет сама панель локально (через `data-nav` и т.д.).\n\n```javascript\nreturn [av.send(msg.panel, \"digital\", \"page.climate\", 1)];\nreturn [av.send(msg.panel, \"digital\", \"dialog.support\", 1)];\n```\n\n#### • Зарезервированные системные Join ядра (5-й параметр `isSystem = true`)\nПо умолчанию `av.set()` и `av.send()` добавляют к имени сигнала префикс `'user.'`. Чтобы обратиться к зарезервированным системным функциям ядра `av-core.js`, передайте 5-м аргументом `true` — тогда пакет уйдёт без префикса `'user.'` и не будет кешироваться: `av.set(target, type, join, value, true)`\n\nОсновные системные join'ы ядра:\n* `panel.beep` (`'smart'` | `'string'`) — системный звук (`'tick'`, `'success'`, `'error'`)\n* `panel.sound` (`'digital'`, `1` | `0`) — включить/выключить звук нажатий на панели\n* `sys.time`, `sys.date`, `sys.datetime`, `sys.weekday` (`'string'`) — время/дата от контроллера (при отправке локальные часы панели переходят на время сервера)\n\nПример звукового отклика при сохранении пресета:\n```javascript\nreturn [av.set(msg.panel, \"smart\", \"panel.beep\", \"success\", true)];\n```\n\n#### • Чтение ранее установленных значений (`av.get`)\nЧитать из кеша `av.state` (установленного через `av.set`) можно типы `'digital'`, `'analog'` и `'string'` (`'serial'`). Для `'smart'` и сигналов `av.send()` не используется.\n\nСинтаксис: `av.get(panelKey, type, join, defaultValue)`\n\n```javascript\nconst isMuted = av.get(\"classroom_1\", \"digital\", \"222\", 0);\nconst vol     = av.get(\"classroom_1\", \"analog\", \"4\", 50);\nconst label   = av.get(\"classroom_1\", \"string\", \"status.text\", \"\");\n```\n\n---\n\n### 4. Как читать входящие сообщения от панели (после WS Ingress Router)\nЛюбое событие, пришедшее от интерфейса (нажатие кнопки, движение слайдера, ввод текста или подключение панели), поступает в логику в едином формате:\n* `msg.panel` — короткий ключ панели-источника (например, `\"classroom_1\"`)\n* `msg.payload.type` — тип сигнала: `'digital'` | `'analog'` | `'string'` | `'smart'`\n* `msg.payload.join` — имя или номер join (уже очищенный от префикса `'user.'`)\n* `msg.payload.value` — значение (`1`/`0` для digital, число для analog, текст/объект)\n\nПример обработки входящего нажатия в узле `Function`:\n```javascript\nconst av = global.get(\"av\");\nconst { type, join, value } = msg.payload;\nif (type === \"digital\" && join === \"222\" && value === 1) {\n    const next = av.get(msg.panel, \"digital\", \"222\", 0) ? 0 : 1;\n    return [av.set(msg.panel, \"digital\", \"222\", next)];\n}\nreturn null;\n```\n",
+        "x": 480,
+        "y": 60,
+        "wires": []
     },
     {
         "id": "06dc0490acae9025",

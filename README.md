@@ -30,8 +30,8 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.1.6 (transports, DOM bindings, dynamic lists, routing)
-├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.6 (live RU / EN switcher in toolbar)
+├── av-core.js                        # Core runtime v3.1.9 (transports, DOM bindings, dynamic lists, routing)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.8 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
 ├── index_01.html … index_07.html     # Ready-to-use UI themes & panel templates
@@ -99,7 +99,12 @@ The server endpoint is resolved top-to-bottom (first match wins):
 3. **HTML markup or Panel Editor:** `data-ws-url="ws://..."` attribute on `#panel-stage` (editable visually in the right sidebar under **Properties → Controller / Crestron → WS URL**)
 4. **Core fallback default:** `DEFAULT_WS = 'ws://192.168.1.49:1880/socket'` constant inside `av-core.js`
 
-*(Note: on connection loss, the panel automatically reconnects with jittered backoff, sends `panel.hello`, and flushes only fresh queued commands under 2 seconds old—stale actions are discarded).*
+#### Panel Identification (`Panel Key`)
+When connecting multiple independent touch panels to the same backend (e.g., Node-RED), assign each panel a unique technical key (such as `demo_panel`, `classroom_1`, or `meeting_2`). The key is resolved in the following priority order:
+1. **URL parameter:** `?panel=classroom_1` (overrides HTML markup for quick testing or multi-room deployment from a single file)
+2. **HTML attribute or Panel Editor:** `data-panel-key="classroom_1"` on `#panel-stage` (editable visually under **Properties → Controller / Crestron → Panel Key**)
+
+*(Note: on connection loss or mobile wake-up, the panel automatically reconnects/re-registers with a `sessionStorage`-backed `clientId` and `panelKey`, sends `panel.hello`, and flushes only fresh queued commands under 2 seconds old—stale actions are discarded).*
 
 
 ### 2. Panel Editor Keyboard Shortcuts
