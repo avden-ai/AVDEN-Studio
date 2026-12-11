@@ -2289,6 +2289,59 @@ function bindGroups(box) {
 
 }
 
+
+/* ===================== ЦВЕТА КНОПКИ (IDLE / ACTIVE) ===================== */
+function ensureBtnColorStyle() {
+  var st = document.getElementById('av-btn-colors');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'av-btn-colors';
+    st.textContent =
+      '.av-btn[style*="--btn-idle"],.av-dpad-btn[style*="--btn-idle"],.av-preset[style*="--btn-idle"],.av-seg-btn[style*="--btn-idle"],.av-nav-item[style*="--btn-idle"]{' +
+        'background:color-mix(in srgb,var(--btn-idle) 22%,var(--btn-b,#12233B))!important;' +
+        'border-color:var(--btn-idle)!important;' +
+        'color:var(--btn-idle)!important;' +
+      '}' +
+      '.av-btn[style*="--btn-active"]:active,.av-btn[style*="--btn-active"].is-pressed,.av-btn[style*="--btn-active"].is-active,' +
+      '.av-dpad-btn[style*="--btn-active"]:active,.av-dpad-btn[style*="--btn-active"].is-pressed,.av-dpad-btn[style*="--btn-active"].is-active,' +
+      '.av-preset[style*="--btn-active"]:active,.av-preset[style*="--btn-active"].is-pressed,.av-preset[style*="--btn-active"].is-active,' +
+      '.av-seg-btn[style*="--btn-active"]:active,.av-seg-btn[style*="--btn-active"].is-pressed,.av-seg-btn[style*="--btn-active"].is-active,' +
+      '.av-nav-item[style*="--btn-active"]:active,.av-nav-item[style*="--btn-active"].is-pressed,.av-nav-item[style*="--btn-active"].is-active{' +
+        'background:color-mix(in srgb,var(--btn-active) 28%,var(--btn-b,#12233B))!important;' +
+        'border-color:var(--btn-active)!important;' +
+        'color:var(--btn-active)!important;' +
+        'box-shadow:0 0 0 2px color-mix(in srgb,var(--btn-active) 30%,transparent),0 0 18px -4px color-mix(in srgb,var(--btn-active) 55%,transparent)!important;' +
+      '}';
+    document.head.appendChild(st);
+  }
+}
+
+function btnColorsGroup(el) {
+  if (!pressable(el) || el.hasAttribute('data-states')) return '';
+  var idle = (el.style.getPropertyValue('--btn-idle') || '').trim();
+  var act = (el.style.getPropertyValue('--btn-active') || '').trim();
+  var badge = (idle || act) ? 'custom' : 'по умолч.';
+  return '<div class="pe-grp"><h4>Цвета кнопки <em>' + esc(badge) + '</em></h4><div>' +
+    '<div class="pe-row"><label>Цвет в покое</label>' +
+      '<input type="color" data-btn-pick="--btn-idle" value="' + esc(/^#[0-9a-f]{6}$/i.test(idle) ? idle : '#34D399') + '" style="width:30px;height:24px;padding:0;border:1px solid var(--pe-line2);border-radius:6px;background:none;cursor:pointer">' +
+      '<input class="pe-inp mono" data-btn-col="--btn-idle" value="' + esc(idle) + '" placeholder="#34D399 / var(--green)" style="width:118px">' +
+      (idle ? '<button class="pe-btn xs dgr" data-btn-clr="--btn-idle" title="Сбросить">✕</button>' : '') +
+    '</div>' +
+    '<div class="pe-row"><label>Цвет при нажатии</label>' +
+      '<input type="color" data-btn-pick="--btn-active" value="' + esc(/^#[0-9a-f]{6}$/i.test(act) ? act : '#FB4D5D') + '" style="width:30px;height:24px;padding:0;border:1px solid var(--pe-line2);border-radius:6px;background:none;cursor:pointer">' +
+      '<input class="pe-inp mono" data-btn-col="--btn-active" value="' + esc(act) + '" placeholder="#FB4D5D / var(--red)" style="width:118px">' +
+      (act ? '<button class="pe-btn xs dgr" data-btn-clr="--btn-active" title="Сбросить">✕</button>' : '') +
+    '</div>' +
+    '<div class="pe-row">' +
+      '<button class="pe-btn xs" data-btn-preset="green-red" style="flex:1;color:#34D399">● Зелёный / Красный</button>' +
+      '<button class="pe-btn xs" data-btn-preset="amber-green" style="flex:1;color:#FBBF24">● Янтарный / Зелёный</button>' +
+      '<button class="pe-btn xs dgr" data-btn-preset="clear" title="Сбросить оба цвета">Сброс</button>' +
+    '</div>' +
+  '</div></div>';
+}
+
+
+
 /* ===================== СВОЙСТВА ===================== */
 function ownerGroup(el) {
   if (isScreenEl(el)) return '';
@@ -2419,9 +2472,10 @@ function renderProps() {
     : '';
 
 
-  box.innerHTML = alignGroup + ownerGroup(el) +
+    box.innerHTML = alignGroup + ownerGroup(el) + btnColorsGroup(el) +
     '<datalist id="pe-jlist">' + opts + '</datalist>' +
     '<div class="pe-grp"><h4>Join’ы ' + (isScreenEl(el) ? kindLabel(kindOf(el)) : 'элемента') + ' <em>' + esc(noteOf(el)) + '</em></h4><div>' + joinBoxes +
+
     (isScreenEl(el) ? '<div class="pe-row"><button class="pe-btn sm amb" id="pe-scr-rx" style="flex:1">⎘ RX-команда открытия</button><button class="pe-btn sm" id="pe-scr-fromid">join из ID</button></div>' : '') +
     '<p class="pe-note">Один join на роль. Значение пишется в канонический атрибут, legacy-алиасы снимаются.</p></div></div>' +
     '<div class="pe-grp"><h4>Надписи <em>' + PE.textNodes.length + '</em></h4><div>' + labels +
@@ -2667,6 +2721,61 @@ box.querySelectorAll('[data-align]').forEach(function (b) {
   box.querySelector('#pe-detach2').onclick = detachFromFlow;
   box.querySelector('#pe-dup').onclick = duplicateSel;
   box.querySelector('#pe-del').onclick = deleteSel;
+
+  var applyBtnColor = function (prop, val) {
+    snapshot();
+    if (val) {
+      ensureBtnColorStyle();
+      el.style.setProperty(prop, val);
+    } else {
+      el.style.removeProperty(prop);
+    }
+    renderProps();
+    renderCode();
+    placeOv();
+  };
+  box.querySelectorAll('[data-btn-pick]').forEach(function (pk) {
+    pk.oninput = function () {
+      ensureBtnColorStyle();
+      el.style.setProperty(pk.dataset.btnPick, pk.value);
+      var txt = box.querySelector('[data-btn-col="' + pk.dataset.btnPick + '"]');
+      if (txt) txt.value = pk.value;
+    };
+    pk.onchange = function () { applyBtnColor(pk.dataset.btnPick, pk.value); };
+  });
+  box.querySelectorAll('[data-btn-col]').forEach(function (inp) {
+    inp.onchange = function () { applyBtnColor(inp.dataset.btnCol, inp.value.trim()); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.onchange(); inp.blur(); } };
+  });
+  box.querySelectorAll('[data-btn-clr]').forEach(function (btn) {
+    btn.onclick = function () { applyBtnColor(btn.dataset.btnClr, ''); };
+  });
+  box.querySelectorAll('[data-btn-preset]').forEach(function (btn) {
+    btn.onclick = function () {
+      var p = btn.dataset.btnPreset;
+      snapshot();
+      if (p === 'clear') {
+        el.style.removeProperty('--btn-idle');
+        el.style.removeProperty('--btn-active');
+      } else {
+        ensureBtnColorStyle();
+        if (p === 'green-red') {
+          el.style.setProperty('--btn-idle', '#34D399');
+          el.style.setProperty('--btn-active', '#FB4D5D');
+        } else if (p === 'amber-green') {
+          el.style.setProperty('--btn-idle', '#FBBF24');
+          el.style.setProperty('--btn-active', '#34D399');
+        }
+      }
+      renderProps();
+      renderCode();
+      placeOv();
+      toast('ok', p === 'clear' ? 'Цвета кнопки сброшены' : 'Цвета кнопки применены');
+    };
+  });
+
+
+
   box.querySelector('#pe-parent').onclick = function () { if (el.parentElement && el.parentElement !== document.body) select(el.parentElement); };
 }
 function suggestName(el, role) {

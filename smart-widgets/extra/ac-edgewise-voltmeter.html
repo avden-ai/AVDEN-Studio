@@ -1,0 +1,63 @@
+<div class="av-card av-anim p-4 flex flex-col gap-3 relative w-[400px]" style="--d:0" data-ac-voltmeter data-join-analog="power.ac.voltage" data-join-digital="power.ac.overvoltage" data-min="0" data-max="300" data-warn="250" data-unit="В">
+  <style>
+    .av-vm-window{position:relative;border-radius:14px;background:linear-gradient(180deg,var(--bg0),var(--bg1));border:1px solid var(--line);box-shadow:inset 0 5px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.04);padding:6px 8px 4px}
+    [data-theme="light"] .av-vm-window{box-shadow:inset 0 4px 14px rgba(15,23,42,.14),inset 0 1px 2px rgba(15,23,42,.08)}
+    .av-vm-svg{width:100%;height:168px;display:block;overflow:visible}
+    .av-vm-arc-main{fill:none;stroke:var(--dim);stroke-width:2.5;stroke-linecap:round;opacity:.72}
+    .av-vm-arc-danger{fill:none;stroke:var(--red);stroke-width:3.4;stroke-linecap:round}
+    .av-vm-tick{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;opacity:.88}
+    .av-vm-tick-sub{stroke:var(--dim);stroke-width:1.4;stroke-linecap:round;opacity:.65}
+    .av-vm-tick-danger{stroke:var(--red);stroke-width:2.4;stroke-linecap:round}
+    .av-vm-num{fill:var(--ink);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700;text-anchor:middle}
+    .av-vm-num-danger{fill:var(--red);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:800;text-anchor:middle}
+    .av-vm-sublabel{fill:var(--dim);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-weight:700;letter-spacing:.24em;text-anchor:middle;opacity:.75}
+    .av-vm-needle{stroke:var(--amber);stroke-width:3;stroke-linecap:round;transition:stroke .2s ease}
+    .av-vm-needle.is-over{stroke:var(--red)}
+    .av-vm-pivot-ring{fill:color-mix(in srgb,var(--red) 18%,var(--card2));stroke:color-mix(in srgb,var(--red) 45%,var(--line));stroke-width:1.5}
+    .av-vm-pivot-core{fill:var(--red)}
+    .av-vm-led{width:12px;height:12px;border-radius:999px;background:color-mix(in srgb,var(--red) 20%,var(--card2));border:1px solid color-mix(in srgb,var(--red) 35%,var(--line));transition:background .18s ease,box-shadow .18s ease,border-color .18s ease;flex:none}
+    .av-vm-led.is-on{background:var(--red);border-color:var(--red);box-shadow:0 0 12px 2px color-mix(in srgb,var(--red) 75%,transparent)}
+    body.pe-editing [data-ac-voltmeter] .av-vm-needle-group{transform:rotate(22deg)!important}
+  </style>
+
+  <div class="flex items-center justify-between gap-2" data-no-join>
+    <span class="text-[16px] font-extrabold text-ink tracking-tight truncate">Напряжение сети AC</span>
+    <div class="flex items-center gap-2" data-no-join>
+      <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">&gt;250V</span>
+      <span class="av-vm-led" data-vm-led></span>
+    </div>
+  </div>
+
+  <div class="av-vm-window" data-no-join>
+    <svg class="av-vm-svg" viewBox="0 0 360 175" aria-hidden="true">
+      <path class="av-vm-arc-main" d="M 88.25 87.76 A 112 112 0 0 1 246.89 62.17" />
+      <path class="av-vm-arc-danger" d="M 246.89 62.17 A 112 112 0 0 1 271.75 87.76" />
+      <line class="av-vm-tick" x1="88.25" y1="87.76" x2="79.24" y2="81.45" /><text class="av-vm-num" x="67" y="78">0</text>
+      <line class="av-vm-tick-sub" x1="99.66" y1="73.98" x2="94.64" y2="69.10" />
+      <line class="av-vm-tick" x1="113.11" y1="62.17" x2="106.54" y2="53.35" /><text class="av-vm-num" x="97" y="45">50</text>
+      <line class="av-vm-tick-sub" x1="128.29" y1="52.66" x2="125.06" y2="46.45" />
+      <line class="av-vm-tick" x1="144.78" y1="45.69" x2="141.32" y2="35.24" /><text class="av-vm-num" x="136" y="26">100</text>
+      <line class="av-vm-tick-sub" x1="162.16" y1="41.43" x2="161.04" y2="34.52" />
+      <line class="av-vm-tick" x1="180.00" y1="40.00" x2="180.00" y2="29.00" /><text class="av-vm-num" x="180" y="20">150</text>
+      <line class="av-vm-tick-sub" x1="197.84" y1="41.43" x2="198.96" y2="34.52" />
+      <line class="av-vm-tick" x1="215.22" y1="45.69" x2="218.68" y2="35.24" /><text class="av-vm-num" x="224" y="26">200</text>
+      <line class="av-vm-tick-sub" x1="231.71" y1="52.66" x2="234.94" y2="46.45" />
+      <line class="av-vm-tick-danger" x1="246.89" y1="62.17" x2="253.46" y2="53.35" /><text class="av-vm-num-danger" x="265" y="45">250</text>
+      <line class="av-vm-tick-sub" style="stroke:var(--red)" x1="260.34" y1="73.98" x2="265.36" y2="69.10" />
+      <line class="av-vm-tick-danger" x1="271.75" y1="87.76" x2="280.76" y2="81.45" /><text class="av-vm-num-danger" x="296" y="78">300</text>
+      <text class="av-vm-sublabel" x="180" y="102">AC · VOLTS</text>
+      <g class="av-vm-needle-group" data-vm-needle-group style="transform-origin: 180px 152px; transform: rotate(-55deg);">
+        <line class="av-vm-needle" data-vm-needle x1="180" y1="152" x2="180" y2="36" />
+      </g>
+      <circle class="av-vm-pivot-ring" cx="180" cy="152" r="13" />
+      <circle class="av-vm-pivot-core" cx="180" cy="152" r="4.5" />
+    </svg>
+  </div>
+
+  <div class="flex items-center justify-between gap-2 pt-0.5" data-no-join>
+    <span class="text-[13px] font-bold text-dim">Сеть 50 Гц · RMS</span>
+    <span class="font-mono text-[15px] font-extrabold text-ink" data-vm-readout>0.0 В</span>
+  </div>
+
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="(function(root){if(!window.__avVmInit){window.__avVmInit=true;var store=new WeakMap(),raf=0;window.__avVmGet=function(el){var s=store.get(el);if(!s){s={c:0,t:0,v:0,ov:false};store.set(el,s)}return s};function draw(el,s){var min=Number(el.getAttribute('data-min'));if(isNaN(min))min=0;var max=Number(el.getAttribute('data-max'));if(isNaN(max))max=300;var warn=Number(el.getAttribute('data-warn'));if(isNaN(warn))warn=250;var u=el.getAttribute('data-unit')||'В';var cl=Math.max(min,Math.min(max,s.c));var deg=-55+(max>min?(cl-min)/(max-min):0)*110;var g=el.querySelector('[data-vm-needle-group]');if(g)g.style.transform='rotate('+deg.toFixed(2)+'deg)';var over=(s.t>warn)||(s.c>warn)||s.ov;var n=el.querySelector('[data-vm-needle]');if(n)n.classList.toggle('is-over',over);var l=el.querySelector('[data-vm-led]');if(l)l.classList.toggle('is-on',over);var r=el.querySelector('[data-vm-readout]');if(r)r.textContent=Math.max(0,s.t).toFixed(1)+' '+u}function tick(){raf=0;var act=false;document.querySelectorAll('[data-ac-voltmeter]').forEach(function(el){if(!el.isConnected||el.offsetParent===null)return;var s=window.__avVmGet(el),d=s.t-s.c;if(Math.abs(d)>0.05||Math.abs(s.v)>0.05){s.v=s.v*0.72+d*0.16;s.c+=s.v;act=true}else{s.c=s.t;s.v=0}draw(el,s)});if(act)raf=requestAnimationFrame(tick)}window.__avVmKick=function(){if(!raf)raf=requestAnimationFrame(tick)};document.addEventListener('av:analog',function(e){if(!e.detail||e.detail.join==null)return;var j=String(e.detail.join).trim(),v=Number(e.detail.value);if(isNaN(v))return;var hit=false;document.querySelectorAll('[data-ac-voltmeter]').forEach(function(el){if((el.getAttribute('data-join-analog')||'').trim()===j){var s=window.__avVmGet(el);s.t=v;draw(el,s);hit=true}});if(hit)window.__avVmKick()});document.addEventListener('av:digital',function(e){if(!e.detail||e.detail.join==null)return;var j=String(e.detail.join).trim(),on=!!e.detail.value;document.querySelectorAll('[data-ac-voltmeter]').forEach(function(el){if((el.getAttribute('data-join-digital')||'').trim()===j){var s=window.__avVmGet(el);s.ov=on;draw(el,s)}})});document.addEventListener('av:rebuild',function(){if(!window.Panel||!window.Panel.state)return;document.querySelectorAll('[data-ac-voltmeter]').forEach(function(el){var s=window.__avVmGet(el),aj=(el.getAttribute('data-join-analog')||'').trim(),dj=(el.getAttribute('data-join-digital')||'').trim();if(aj&&window.Panel.state.analogRaw&&window.Panel.state.analogRaw[aj]!=null)s.t=Number(window.Panel.state.analogRaw[aj])||0;if(dj&&window.Panel.state.digital[dj]!=null)s.ov=!!window.Panel.state.digital[dj];draw(el,s)});window.__avVmKick()})}if(root&&window.Panel&&window.Panel.state){var s=window.__avVmGet(root),aj=(root.getAttribute('data-join-analog')||'').trim(),dj=(root.getAttribute('data-join-digital')||'').trim();if(aj&&window.Panel.state.analogRaw&&window.Panel.state.analogRaw[aj]!=null)s.t=s.c=Number(window.Panel.state.analogRaw[aj])||0;if(dj&&window.Panel.state.digital[dj]!=null)s.ov=!!window.Panel.state.digital[dj];window.__avVmKick()}})(this.parentElement)">
+</div>

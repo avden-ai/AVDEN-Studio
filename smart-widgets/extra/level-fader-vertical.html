@@ -1,0 +1,171 @@
+<div class="av-card av-anim p-3 flex flex-col justify-between gap-2.5 relative w-[124px] h-[380px]" style="--d:0;--seg-low:var(--teal);--seg-mid:var(--amber);--seg-high:var(--red);--seg-off:var(--track)" data-seg-fader data-join-analog="audio.ch1.level" data-mute-join="audio.ch1.mute" data-step="3">
+  <style>
+    .av-sf-btn{width:100%;height:44px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center}
+    .av-sf-bar{flex:1;min-height:90px;width:100%;padding:6px;border-radius:12px;background:linear-gradient(180deg,var(--bg0),var(--bg1));border:1px solid var(--line);display:flex;flex-direction:column-reverse;gap:2px;touch-action:none;user-select:none;cursor:ns-resize}
+    .av-sf-seg{flex:1;width:100%;border-radius:2px;background:var(--seg-off);opacity:.45;transition:opacity .08s,background .12s}
+    .av-sf-seg.is-on{opacity:1;background:var(--seg-low)}
+    .av-sf-seg:nth-child(n+23).is-on{background:var(--seg-mid)}
+    .av-sf-seg:nth-child(n+29).is-on{background:var(--seg-high)}
+    [data-seg-fader].is-muted .av-sf-seg.is-on{background:var(--dim);opacity:.55}
+    .av-sf-mute .ico-off{display:none}
+    .av-sf-mute.is-active .ico-on{display:none}
+    .av-sf-mute.is-active .ico-off{display:block}
+  </style>
+
+  <!-- Заголовок и цифровое значение -->
+  <div class="flex flex-col items-center text-center leading-tight flex-none" data-no-join>
+    <span class="text-[11px] font-extrabold uppercase tracking-wider text-dim truncate w-full">Mic 1</span>
+    <span class="font-mono text-[16px] font-bold text-ink mt-0.5" data-sf-val>65%</span>
+  </div>
+
+  <!-- Кнопка + (с системным автоповтором .av-step) -->
+  <button type="button" class="av-btn av-step av-sf-btn" data-sf-dir="1" data-join-digital="audio.ch1.up" aria-label="Increase level">
+    <svg class="av-icon av-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" data-no-join><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- Сегментный бар (32 сегмента снизу вверх) -->
+  <div class="av-sf-bar" data-sf-bar data-no-join>
+    <div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div>
+    <div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div>
+    <div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div>
+    <div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div>
+    <div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div><div class="av-sf-seg is-on"></div>
+    <div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div>
+    <div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div>
+    <div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div><div class="av-sf-seg"></div>
+  </div>
+
+  <!-- Кнопка - (с системным автоповтором .av-step) -->
+  <button type="button" class="av-btn av-step av-sf-btn" data-sf-dir="-1" data-join-digital="audio.ch1.down" aria-label="Decrease level">
+    <svg class="av-icon av-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" data-no-join><path d="M5 12h14"/></svg>
+  </button>
+
+  <!-- Кнопка Mute (2 состояния: активное = красный перечёркнутый динамик) -->
+  <button type="button" class="av-btn av-sf-btn av-sf-mute" data-sf-mute data-active-style="danger" data-join-digital="audio.ch1.mute" data-latch data-local aria-label="Mute">
+    <svg class="av-icon av-icon-sm ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+    <svg class="av-icon av-icon-sm ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-no-join><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M16 9l6 6M22 9l-6 6"/></svg>
+  </button>
+
+  <!-- Драйвер сегментного регулятора -->
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="
+    (function(root){
+      if(!window.__avSegFaderInit){
+        window.__avSegFaderInit=true;
+        var store=new WeakMap();
+        function getSt(el){
+          var st=store.get(el);
+          if(!st){st={val:65,lastTx:0,txTimer:null};store.set(el,st);}
+          return st;
+        }
+        window.__avSfRender=function(el,rawVal){
+          if(!el||!el.isConnected)return;
+          var st=getSt(el),n=Number(rawVal);if(isNaN(n))n=0;
+          var v=Math.max(0,Math.min(100,Math.round(n)));
+          st.val=v;
+          var txt=el.querySelector('[data-sf-val]');if(txt)txt.textContent=v+'%';
+          var segs=el.querySelectorAll('.av-sf-seg');
+          var lit=Math.round((v/100)*segs.length);
+          for(var i=0;i<segs.length;i++)segs[i].classList.toggle('is-on',i<lit);
+        };
+        window.__avSfMute=function(el,muted){
+          if(!el||!el.isConnected)return;
+          var on=!!muted;
+          el.classList.toggle('is-muted',on);
+          var btn=el.querySelector('[data-sf-mute]');
+          if(btn)btn.classList.toggle('is-active',on);
+        };
+        function sendAnalog(el,v,immediate){
+          var j=(el.getAttribute('data-join-analog')||'').trim();
+          if(!j||!window.sendControlSignal)return;
+          var st=getSt(el),now=Date.now();
+          clearTimeout(st.txTimer);
+          if(immediate||now-st.lastTx>=38){
+            st.lastTx=now;
+            window.sendControlSignal('analog',j,v);
+          }else{
+            st.txTimer=setTimeout(function(){
+              st.lastTx=Date.now();
+              window.sendControlSignal('analog',j,st.val);
+            },40);
+          }
+        }
+        function calcPct(bar,clientY){
+          var r=bar.getBoundingClientRect();
+          return Math.max(0,Math.min(100,Math.round((1-(clientY-r.top)/r.height)*100)));
+        }
+        document.addEventListener('pointerdown',function(e){
+          if(document.body.classList.contains('pe-editing'))return;
+          var bar=e.target.closest('[data-sf-bar]');if(!bar)return;
+          var card=bar.closest('[data-seg-fader]');if(!card)return;
+          e.preventDefault();bar.classList.add('is-dragging');
+          if(bar.setPointerCapture){try{bar.setPointerCapture(e.pointerId);}catch(err){}}
+          var v=calcPct(bar,e.clientY);
+          window.__avSfRender(card,v);
+          sendAnalog(card,v,true);
+        });
+        document.addEventListener('pointermove',function(e){
+          var bar=document.querySelector('[data-sf-bar].is-dragging');if(!bar)return;
+          var card=bar.closest('[data-seg-fader]');if(!card)return;
+          var v=calcPct(bar,e.clientY);
+          window.__avSfRender(card,v);
+          sendAnalog(card,v,false);
+        });
+        ['pointerup','pointercancel'].forEach(function(ev){
+          document.addEventListener(ev,function(){
+            var bar=document.querySelector('[data-sf-bar].is-dragging');if(!bar)return;
+            bar.classList.remove('is-dragging');
+            var card=bar.closest('[data-seg-fader]');
+            if(card)sendAnalog(card,getSt(card).val,true);
+          });
+        });
+        document.addEventListener('click',function(e){
+          if(document.body.classList.contains('pe-editing'))return;
+          var dirBtn=e.target.closest('[data-sf-dir]');
+          if(dirBtn){
+            var card=dirBtn.closest('[data-seg-fader]');if(!card)return;
+            var isLocal=!window.Panel||!window.Panel.state||window.Panel.state.echo||window.Panel.state.transport==='mock'||!window.Panel.state.online;
+            if(isLocal){
+              var step=Math.max(1,parseInt(card.getAttribute('data-step'),10)||3);
+              var dir=parseInt(dirBtn.getAttribute('data-sf-dir'),10)||0;
+              var next=Math.max(0,Math.min(100,getSt(card).val+dir*step));
+              window.__avSfRender(card,next);
+              sendAnalog(card,next,true);
+            }
+            return;
+          }
+          var mBtn=e.target.closest('[data-sf-mute]');
+          if(mBtn){
+            var c2=mBtn.closest('[data-seg-fader]');
+            if(c2)setTimeout(function(){window.__avSfMute(c2,mBtn.classList.contains('is-active'));},0);
+          }
+        });
+        document.addEventListener('av:analog',function(e){
+          if(!e.detail||e.detail.join==null)return;
+          var j=String(e.detail.join).trim();
+          document.querySelectorAll('[data-seg-fader]').forEach(function(el){
+            var bar=el.querySelector('[data-sf-bar]');if(bar&&bar.classList.contains('is-dragging'))return;
+            if((el.getAttribute('data-join-analog')||'').trim()===j)window.__avSfRender(el,e.detail.value);
+          });
+        });
+        document.addEventListener('av:digital',function(e){
+          if(!e.detail||e.detail.join==null)return;
+          var j=String(e.detail.join).trim();
+          document.querySelectorAll('[data-seg-fader]').forEach(function(el){
+            var mBtn=el.querySelector('[data-sf-mute]');
+            var mj=(el.getAttribute('data-mute-join')||'').trim()||(mBtn&&mBtn.getAttribute('data-join-digital'))||'';
+            if(mj===j)window.__avSfMute(el,!!e.detail.value);
+          });
+        });
+      }
+      if(root&&window.Panel&&window.Panel.state){
+        var st=window.Panel.state;
+        var aj=(root.getAttribute('data-join-analog')||'').trim();
+        var mj=(root.getAttribute('data-mute-join')||'').trim();
+var mj=(root.getAttribute('data-mute-join')||'').trim();
+        var initV=(aj&&st.analog&&st.analog[aj]!=null)?st.analog[aj]:65;
+        window.__avSfRender(root,initV);
+        if(mj&&st.digital&&st.digital[mj]!=null)window.__avSfMute(root,!!st.digital[mj]);
+      }
+    })(this.parentElement);
+  ">
+</div>

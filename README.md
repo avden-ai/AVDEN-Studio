@@ -43,6 +43,14 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ├── AV-TEMPLATE-SKILL.md              # Prompt for generating a branded template.html shell (EN)
 ├── AV-SCREEN.md                      # Prompt for generating standalone screens & dialogs (EN)
 ├── AV-WIDGET.md                      # Prompt for generating modular control widgets (EN)
+├── AV-SMART-WIDGET.md                # Prompt for generating self-contained JS+SVG smart widgets (EN)
+│
+├── smart-widgets/                    # Ready-to-import Smart Widget library & prompt recipes (EN)
+│   ├── README.md                     # Smart Widgets quick-start guide & Universal Prompt Wrapper
+│   ├── av-components-pack.json       # Ready-to-import library of 10 core Smart Widgets
+│   ├── widget-prompt-recipes.md      # 10 prompt specifications for the core widget pack
+│   ├── widget-join-map-examples.md   # Signal mapping (D/A/S) & data-* reference
+│   └── extra/                        # Bonus standalone widgets & extended recipes (voltmeter, 10-band EQ, faders)
 │
 ├── README.md                         # Main project documentation (EN + link to README.ru.md)
 ├── README.ru.md                      # Russian project documentation (RU + link to README.md)
@@ -243,6 +251,12 @@ Use this prompt file to **embed standalone control cards** (`<div class="av-card
 1. Provide [`AV-WIDGET.md`](AV-WIDGET.md) in your LLM context and describe the widget you need.
 2. Copy the generated HTML card markup and open the **“Code → Insert Component”** tab in the **Panel Editor** sidebar.
 3. Choose the placement mode: **“⤢ Float”** (free-floating overlay on the canvas), **“↳ Inside”** (nested inside the selected container), or **“→ After”** (inserted immediately after the selected element).
+
+### E. Generating Interactive Smart Widgets with Encapsulated JS & SVG (`AV-SMART-WIDGET.md`)
+Use this prompt file when you need **complex, self-contained interactive instruments** (such as analog VU/voltmeters with ballistics, rotary dimmers, RGB/CCT color wheels, 10-band graphic EQs, live sparkline charts, or 2D PTZ joysticks) that run 100% offline with zero external dependencies:
+1. Provide [`AV-SMART-WIDGET.md`](AV-SMART-WIDGET.md) to your LLM along with a specification (or pick a ready-to-use recipe from [`smart-widgets/widget-prompt-recipes.md`](smart-widgets/widget-prompt-recipes.md)).
+2. Save or download the generated widget as a `.json` or `.html` file and import it via **Panel Editor → Library Import** (or paste into **“Code → Insert Component”**).
+3. A ready-to-import library of **10 core Smart Widgets** ([`smart-widgets/av-components-pack.json`](smart-widgets/av-components-pack.json)) plus bonus instruments in [`smart-widgets/extra/`](smart-widgets/extra/) are already included in the repository.
 
 ---
 ## Video Wall Module (`LEDWall` v4)
