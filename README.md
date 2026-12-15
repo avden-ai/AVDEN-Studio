@@ -30,7 +30,7 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.1.9 (transports, DOM bindings, dynamic lists, routing)
+├── av-core.js                        # Core runtime v3.2.0 (transports, DOM bindings, touch-safe lists, routing)
 ├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.8 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
@@ -50,7 +50,15 @@ This project is designed as a modern, open-source alternative to traditional AV 
 │   ├── av-components-pack.json       # Ready-to-import library of 10 core Smart Widgets
 │   ├── widget-prompt-recipes.md      # 10 prompt specifications for the core widget pack
 │   ├── widget-join-map-examples.md   # Signal mapping (D/A/S) & data-* reference
-│   └── extra/                        # Bonus standalone widgets & extended recipes (voltmeter, 10-band EQ, faders)
+│   └── extra/                        # Bonus standalone widgets (dropdown menu, voltmeter, 10-band EQ, faders)
+│
+├── interactive-floorplans/           # Multi-floor architectural floorplan engine, templates & prompts (EN)
+│   ├── README.md                     # Floorplan package overview & quick start
+│   ├── CUSTOMIZATION_GUIDE.md        # Step-by-step guide: custom SVGs/images, adding floors, resizing
+│   ├── AV-FLOORPLAN-WIDGET.md        # Prompt for generating multi-floor architectural floorplans (EN)
+│   ├── AV-NESTED-SUBWIDGET.md        # Prompt for compact sub-widgets embedded inside rooms (EN)
+│   ├── estate-floorplan-en.json      # Ready-to-import 3-layer template (1st Floor, 2nd Floor, Yard)
+│   └── mini-rotary-dimmer-96.json    # Compact 96×96 rotary dimmer designed for room overlays
 │
 ├── README.md                         # Main project documentation (EN + link to README.ru.md)
 ├── README.ru.md                      # Russian project documentation (RU + link to README.md)
@@ -224,10 +232,12 @@ If an entry with the same `number` already exists in the list, it is updated in 
 * **Replace the entire list:** `{"type":"smart","join":"phonebook","value":{"action":"set","items":[ ... ]}}`
 * **Clear the list:** `{"type":"smart","join":"phonebook","value":{"action":"clear"}}`
 
+**Dropdown Menus:** For compact source/routing selectors backed by the same `Panel.list(...)` API (with auto up/down direction and touch-safe scrolling), see [`smart-widgets/extra/av-dropdown-menu.json`](smart-widgets/extra/av-dropdown-menu.json) and its API reference in [`smart-widgets/extra/av-dropdown-menu.md`](smart-widgets/extra/av-dropdown-menu.md).
+
 ---
 ## AI-Generation Workflow (LLM Integration)
 
-Four specialized prompt files tailored to different stages of development are included in the repository (alongside ready-to-use modular screens and widgets in `docs/addons/`):
+Six specialized prompt files tailored to different stages of development are included in the repository (alongside ready-to-use modular screens and widgets in docs/addons/, smart-widgets/, and interactive-floorplans/):
 
 ### A. Generating a Full Project from Scratch (`AV-FULL-PANEL-SKILL.md`)
 Use this prompt file when you want to build an **entire `index.html` interface from scratch** based on a specification, sketch, or screenshot of an existing system:
@@ -257,6 +267,12 @@ Use this prompt file when you need **complex, self-contained interactive instrum
 1. Provide [`AV-SMART-WIDGET.md`](AV-SMART-WIDGET.md) to your LLM along with a specification (or pick a ready-to-use recipe from [`smart-widgets/widget-prompt-recipes.md`](smart-widgets/widget-prompt-recipes.md)).
 2. Save or download the generated widget as a `.json` or `.html` file and import it via **Panel Editor → Library Import** (or paste into **“Code → Insert Component”**).
 3. A ready-to-import library of **10 core Smart Widgets** ([`smart-widgets/av-components-pack.json`](smart-widgets/av-components-pack.json)) plus bonus instruments in [`smart-widgets/extra/`](smart-widgets/extra/) are already included in the repository.
+
+### F. Building Multi-Floor Interactive Floorplans (`interactive-floorplans/`)
+Use the [`interactive-floorplans/`](interactive-floorplans/) package to create zoomable, multi-story architectural floorplans and property maps with room toggles, climate readouts, status LEDs, and nested sub-widgets:
+1. **Ready-to-Use Engine ([`estate-floorplan-en.json`](interactive-floorplans/estate-floorplan-en.json)):** Import directly into **Panel Editor** (`Component Library → Import`). Add or remove floors, paste custom SVG vectors from Figma/Inkscape/Sweet Home 3D, or drop in raster `<img>` blueprints visually without editing JavaScript—see [`CUSTOMIZATION_GUIDE.md`](interactive-floorplans/CUSTOMIZATION_GUIDE.md).
+2. **Generate Custom Floorplans from a Signal List ([`AV-FLOORPLAN-WIDGET.md`](interactive-floorplans/AV-FLOORPLAN-WIDGET.md)):** Provide this prompt to your LLM along with your room list and I/O table to generate a pre-wired multi-floor layout with touch-safe Pan & Pinch-Zoom.
+3. **Embed Compact Room Controls ([`AV-NESTED-SUBWIDGET.md`](interactive-floorplans/AV-NESTED-SUBWIDGET.md)):** Generate zoom-aware mini-widgets (such as [`mini-rotary-dimmer-96.json`](interactive-floorplans/mini-rotary-dimmer-96.json)) that sit inside floorplan rooms without interfering with map panning.
 
 ---
 ## Video Wall Module (`LEDWall` v4)

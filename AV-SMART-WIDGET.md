@@ -15,7 +15,7 @@ Your task is to generate **ONE self-contained "Smart Widget"** (with custom SVG/
    - **NEVER use `<script>` tags inside a widget!** Because `panel-editor.js` inserts components via `innerHTML`, browsers will silently ignore `<script>` tags upon insertion.
    - Instead, execute widget initialization via a hidden 1×1 transparent GIF `onload` hook placed as the last child inside the root `<div>`:
      ```html
-     <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="(function(root){ ... })(this.parentElement)">
+     <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="(function(root){ if(!root||!root.closest('#panel-stage')||root.__wReady)return; root.__wReady=true; ... })(this.parentElement)">
      ```
    - **Single-Line & Single Quotes Only inside `onload`:** Write the JS payload inside `onload="..."` as a clean, compact single line without line breaks or `//` comments, and **STRICTLY FORBID double quotes (`"`)** inside the `onload` attribute (use single quotes `'` for all JS strings).
    - **Singleton Driver Guard:** Protect global event listeners and animation loops with a unique global flag (e.g., `if (!window.__avMyWidgetInit) { window.__avMyWidgetInit = true; ... }`), while storing per-instance state in a `WeakMap` keyed by the root DOM element (`root`).
@@ -44,14 +44,23 @@ Your task is to generate **ONE self-contained "Smart Widget"** (with custom SVG/
    - All text labels are **static by default** (do not put `data-join-string` on headings or static captions, and never use deprecated `data-text-lock`). Wrap button text next to icons in `<span>Label</span>`.
    - Expose configurable parameters (min/max range, threshold, history length, step size) as `data-*` attributes on the root `<div>` (e.g., `data-min="0" data-max="300" data-warn="250"`) so engineers can tweak them in Panel Editor’s *Other data-attributes* inspector.
    - Avoid `overflow: hidden` on the root card (permitted only inside internal SVG/chart viewports) and avoid CSS `grid` for button containers (use `flex flex-wrap gap-2`). Minimum touch target height is `44px` (`h-11` or `h-12`).
+
 8. **Strict Offline & Zero External Resources Policy:**
    - Widgets MUST be 100% self-contained and work offline in air-gapped local networks.
    - **STRICTLY FORBID** any external URLs (`http://`, `https://`, `//`), CDNs, Google Fonts, external icon libraries, remote images, `fetch()`, `XMLHttpRequest`, or `WebSocket` connections unless explicitly requested by the user.
    - **SVG Namespace Rule:** Never hardcode literal `'http://w3.org'` URL strings in JavaScript (which markdown formatters often corrupt); always read `svgEl.namespaceURI` from an existing `<svg>` element in the DOM or clone hidden template `<svg>` elements.
+
 9. **Static DOM / SVG Markup First (No Dynamic Element Creation in JS):**
    - **Pre-render all static geometry in HTML/SVG:** Draw all scale ticks, labels, grid lines, band columns, and indicators directly in the initial HTML/SVG markup rather than generating them via `document.createElementNS` or `innerHTML` inside `onload`.
    - **Keep `onload` minimal and declarative:** Use JavaScript inside `onload` strictly to bind pointer/click events, listen to `av:*` signals, and mutate existing DOM nodes via `.style` or `.setAttribute()` (e.g., `transform`, `stroke-dashoffset`, `points`, `textContent`).
    - **Strict Offline Policy:** Never include `http://`, `https://`, or external URLs anywhere in the widget.
+
+10. **Multi-Instance Isolation & Child Join Propagation (Duplication & Library Safety):**
+    - **Root-to-Child Join Sync:** When an engineer duplicates a widget in Panel Editor, the editor remaps primary join attributes on the root element (`data-join-analog`, `data-join-digital`, `data-join-string`), but may not automatically update nested relational attributes (`data-list-join`, `data-list-template`, `data-list-empty`, `data-readout-for`, `data-meter-for`, `data-brightness-for`, `data-power-for`). Always read the primary join from `root` inside `onload` (and on `av:rebuild`) and dynamically propagate it to all dependent child elements.
+    - **Collision Resolution on Repeated Library Insertion:** Inserting the same widget multiple times from `av-components.json` preserves its original default join names. If a widget relies on a named channel (such as `Panel.list(name)`), check the DOM during `onload` for existing instances using the same name and auto-append an incrementing suffix (`_2`, `_3`, etc.) when a collision is detected.
+    - **Scoped Sub-Controls (`data-radio-scope` / `data-tab-scope`):** If a composite widget contains radio buttons (`data-radio-group`) or internal tabs (`data-tab-target`), always add `data-radio-scope` and/or `data-tab-scope` to the root `<div>` so sibling widget instances on the same screen never interfere with each other.
+    - **Localize Template Queries:** Never query `<template>` or sub-elements via `document.querySelector(...)` globally; always scope queries to `root.querySelector(...)` so the first widget instance never hijacks templates or controls belonging to cloned instances.
+- **Stage-Mount Guard:** Always start onload with if(!root||!root.closest('#panel-stage')||root.__wReady)return; so temporary detached DOM buffers during library insertion never trigger phantom duplicate channels.
 
 ---
 
@@ -69,7 +78,9 @@ Your task is to generate **ONE self-contained "Smart Widget"** (with custom SVG/
 
 ---
 
-### 3. REFERENCE SMART WIDGET EXAMPLE (FEW-SHOT)
+### 3. REFERENCE SMART WIDGET EXAMPLES (FEW-SHOT)
+
+#### Example A: Event-Driven Telemetry Sparkline
 
 ```html
 <div class="av-card av-anim p-4 flex flex-col gap-2.5 relative w-[380px]" style="--d:0" data-spark-widget data-join-analog="room.temp.1" data-min="16" data-max="30" data-points="30" data-unit="°C">
@@ -100,11 +111,42 @@ Your task is to generate **ONE self-contained "Smart Widget"** (with custom SVG/
     <span data-spk-min>MIN 16 °C</span>
     <span data-spk-max>MAX 30 °C</span>
   </div>
+</div>
+```
+
+#### Example B: Composite Control with Scoped Radio Group & Child Join Propagation
+
+```html
+<div class="av-card av-anim p-4 flex flex-col gap-3 relative w-[340px]" style="--d:0" data-widget="av-zone-level" data-radio-scope data-join-analog="zone.vol.1" data-min="0" data-max="100" data-step="5">
+  <style>
+    .av-zl-bar{height:8px;border-radius:99px;background:var(--bg0);border:1px solid var(--line);overflow:hidden}
+    .av-zl-fill{height:100%;width:50%;background:var(--teal);transition:width .12s ease}
+    .av-zl-mode{flex:1;height:44px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--dim);font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}
+    .av-zl-mode.is-active{background:color-mix(in srgb,var(--teal) 15%,transparent);border-color:var(--teal);color:var(--teal)}
+    body.pe-editing .av-zl-fill{width:65%}
+  </style>
+
+  <div class="flex items-center justify-between" data-no-join>
+    <span class="text-[13px] font-extrabold text-ink">Zone Audio Level</span>
+    <span class="font-mono text-[15px] font-bold text-teal" data-zl-readout data-suffix="%">50%</span>
+  </div>
+
+  <div class="av-zl-bar" data-no-join>
+    <div class="av-zl-fill" data-zl-fill></div>
+  </div>
+
+  <div class="flex flex-wrap gap-2" data-no-join>
+    <button type="button" class="av-zl-mode is-active" data-radio-group="mode" data-radio-local data-zl-btn="-1"><span>− Step</span></button>
+    <button type="button" class="av-zl-mode" data-radio-group="mode" data-radio-local data-zl-btn="1"><span>+ Step</span></button>
+  </div>
+
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="(function(root){var ro=root.querySelector('[data-zl-readout]'),fill=root.querySelector('[data-zl-fill]');function sync(){var j=root.getAttribute('data-join-analog')||'zone.vol.1';if(ro.getAttribute('data-readout-for')!==j)ro.setAttribute('data-readout-for',j);var min=Number(root.getAttribute('data-min')||0),max=Number(root.getAttribute('data-max')||100);var raw=(window.Panel&&window.Panel.state&&window.Panel.state.analogRaw[j]!=null)?Number(window.Panel.state.analogRaw[j]):50;var pct=max>min?Math.max(0,Math.min(100,((raw-min)/(max-min))*100)):0;fill.style.width=pct+'%';ro.textContent=Math.round(raw)+(ro.getAttribute('data-suffix')||'');}if(!root.__zlBound){root.__zlBound=true;root.querySelectorAll('[data-zl-btn]').forEach(function(b){b.addEventListener('click',function(){if(document.body.classList.contains('pe-editing'))return;var j=root.getAttribute('data-join-analog')||'zone.vol.1';var min=Number(root.getAttribute('data-min')||0),max=Number(root.getAttribute('data-max')||100),st=Number(root.getAttribute('data-step')||5);var cur=(window.Panel&&window.Panel.state&&window.Panel.state.analogRaw[j]!=null)?Number(window.Panel.state.analogRaw[j]):50;var next=Math.max(min,Math.min(max,cur+Number(b.getAttribute('data-zl-btn'))*st));if(window.Panel&&window.Panel.setAnalog)window.Panel.setAnalog(j,next);if(window.sendControlSignal)window.sendControlSignal('analog',j,next);});});}if(!window.__avZlGlobal){window.__avZlGlobal=true;['av:analog','av:rebuild'].forEach(function(ev){document.addEventListener(ev,function(){document.querySelectorAll('[data-zl-fill]').forEach(function(f){var r=f.closest('[data-widget]');if(r&&r.__zlSync)r.__zlSync();});});});}root.__zlSync=sync;sync();})(this.parentElement)">
+</div>
 ```
 
 ---
 
 ### 4. OUTPUT FORMAT
 
-1. Output clean HTML widget markup (strictly one root <div>, zero id attributes, using the single-line img[onload] pattern with single quotes inside onload).
-2. Follow the markup with a concise Join Map table (Type D/A/S/M, Join Name, Purpose) and a brief list of configurable data-* attributes for the engineer.
+1. Output clean HTML widget markup (strictly one root `<div>`, zero `id` attributes, using the single-line `img[onload]` pattern with single quotes inside `onload`).
+2. Follow the markup with a concise Join Map table (Type D/A/S/M, Join Name, Purpose) and a brief list of configurable `data-*` attributes for the engineer.

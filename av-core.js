@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.1.9 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.0 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -27,7 +27,7 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.1.6):
+   RELEASE NOTES (v3.2.0):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
@@ -37,6 +37,7 @@
    5. Guaranteed element hiding with data-visibility-join over flex/grid layouts.
    6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels.
    7. SessionStorage-backed clientId & explicit panelKey support
+   8. Touch-safe scroll vs. tap discrimination inside scrollable lists
    ===================================================================================== */
 
 
@@ -47,7 +48,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.1.9';
+  var CORE_VERSION = '3.2.0';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -1403,16 +1404,43 @@ state: function () {
       var isLatch = el.hasAttribute('data-latch'), isLocal = el.hasAttribute('data-local');
       var holdTimer = null, holdFired = false;
 
+      var scrollHost = el.closest('[data-list-join], #book-list, .av-dd-menu, [data-scroll-list]');
+      var inScrollList = !!scrollHost;
+      var startX = 0, startY = 0, moved = false;
+
+      if (inScrollList && !scrollHost._avScrollWatch) {
+        scrollHost._avScrollWatch = true;
+        scrollHost.addEventListener('scroll', function () {
+          scrollHost._lastScrollAt = Date.now();
+          scrollHost.querySelectorAll('.is-pressed').forEach(function (btn) {
+            btn._avMoved = true;
+            btn.classList.remove('is-pressed', 'is-holding');
+          });
+        }, { passive: true });
+      }
+
       function down(e) {
         if (e && e.type === 'pointerdown' && e.button !== 0) return;
         if (el.disabled) return;
+        moved = false;
+        el._avMoved = false;
+        if (e && e.clientX != null) { startX = e.clientX; startY = e.clientY; }
 
-        if (e && e.pointerId != null && el.setPointerCapture) {
+        if (inScrollList && scrollHost && (Date.now() - (scrollHost._lastScrollAt || 0) < 90)) {
+          moved = true;
+          el._avMoved = true;
+          return;
+        }
+
+        if (!inScrollList && e && e.pointerId != null && el.setPointerCapture) {
           try { el.setPointerCapture(e.pointerId); } catch (err) {}
         }
         el.classList.add('is-pressed');
         holdFired = false;
-        playFeedbackSound('tick');
+        if (!inScrollList) playFeedbackSound('tick');
+
+        if (inScrollList) return;
+
         if (saveJoin) {
           el.classList.add('is-holding');
           holdTimer = setTimeout(function () {
@@ -1436,10 +1464,16 @@ state: function () {
         }
       }
 
+      function cancel() {
+        moved = true;
+        el._avMoved = true;
+        clearTimeout(holdTimer);
+        el.classList.remove('is-pressed', 'is-holding');
+      }
 
       function up(e) {
-        // 2. Освобождаем захват указателя
-        if (e && e.pointerId != null && el.releasePointerCapture) {
+        if (e && e.type === 'pointercancel') { cancel(); return; }
+        if (!inScrollList && e && e.pointerId != null && el.releasePointerCapture) {
           try {
             if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) {
               el.releasePointerCapture(e.pointerId);
@@ -1449,6 +1483,23 @@ state: function () {
 
         if (!el.classList.contains('is-pressed')) return;
         el.classList.remove('is-pressed', 'is-holding');
+
+        if (inScrollList) {
+          if (moved || el._avMoved) return;
+          playFeedbackSound('tick');
+          if (digJoin) {
+            if (isLatch) {
+              var next = state.digital[digJoin] ? 0 : 1;
+              sendControlSignal('digital', digJoin, next);
+              if (isLocal) setDigital(digJoin, next);
+            } else {
+              sendControlSignal('digital', digJoin, 1);
+              setTimeout(function () { sendControlSignal('digital', digJoin, 0); }, 90);
+            }
+          }
+          return;
+        }
+
         if (saveJoin) {
           clearTimeout(holdTimer);
           if (!holdFired && digJoin) {
@@ -1460,14 +1511,26 @@ state: function () {
         if (digJoin && !isLatch) sendControlSignal('digital', digJoin, 0);
       }
 
+      if (inScrollList) {
+        el.addEventListener('pointermove', function (e) {
+          if (!el.classList.contains('is-pressed') || moved || el._avMoved) return;
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) cancel();
+        }, { passive: true });
+      }
 
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-      el.addEventListener('lostpointercapture', up);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('lostpointercapture', function (e) { if (inScrollList) cancel(); else up(e); });
+
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { if (e.repeat) return; e.preventDefault(); down(e); } });
       el.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(); } });
-      el.addEventListener('click', function () {
+      el.addEventListener('click', function (e) {
+        if (inScrollList && (moved || el._avMoved)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
         if (el.hasAttribute('data-screensaver') || el.id === 'splash') { wakePanel(); return; }
         if (el.hasAttribute('data-nav-reset')) state.pageHistory.length = 0;
         var nav = el.getAttribute('data-nav'); if (nav) showPage(nav);
@@ -1483,6 +1546,7 @@ state: function () {
       });
     });
   }
+
 
 
 
@@ -2399,15 +2463,15 @@ function refreshRuntime() {
     });
 
 
- var st = document.getElementById('av-touch-guard') || document.createElement('style');
+    var st = document.getElementById('av-touch-guard') || document.createElement('style');
     st.id = 'av-touch-guard';
 
-       st.textContent =
+    st.textContent =
       'body:not(.pe-editing) [data-vis-hidden],' +
       'body:not(.pe-editing) .hidden[data-visibility],' +
       'body:not(.pe-editing) .hidden[data-visibility-join] { display: none !important; }' +
       'body:not(.pe-editing) [data-panel-root], body:not(.pe-editing) #panel-stage { touch-action: none; -webkit-touch-callout: none; }' +
-      'body:not(.pe-editing) [data-list-join], body:not(.pe-editing) #book-list, body:not(.pe-editing) #jb-log { touch-action: pan-y; }' +
+      'body:not(.pe-editing) [data-list-join], body:not(.pe-editing) [data-list-join] button, body:not(.pe-editing) #book-list, body:not(.pe-editing) #book-list button, body:not(.pe-editing) .av-dd-menu, body:not(.pe-editing) .av-dd-menu button, body:not(.pe-editing) #jb-log { touch-action: pan-y; }' +
 
       '.av-meter-fill { width: 100% !important; height: 100% !important; transform-origin: left center; transform: scaleX(0); transition: none !important; will-change: transform; }' +
       '.av-meter--v .av-meter-fill, [data-meter-axis="y"] .av-meter-fill, .av-meter-fill[data-meter-axis="y"] { transform-origin: bottom center; transform: scaleY(0); }' +
@@ -2421,8 +2485,7 @@ function refreshRuntime() {
       '@media (max-width: 1024px) { #stage-glow-a, #stage-glow-b { filter: none !important; opacity: .75; } }';
 
 
-if (!st.isConnected) document.head.appendChild(st);
-
+    if (!st.isConnected) document.head.appendChild(st);
 
 
     window.addEventListener('resize', function () { fitStage(); updateVerticalSliders(); });
@@ -2452,6 +2515,7 @@ if (!st.isConnected) document.head.appendChild(st);
       '· join bindings:', bindings().length, '· map:', Object.keys(joinMap).length);
 
   }
+
 
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
