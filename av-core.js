@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.2.0 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.1 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -38,6 +38,7 @@
    6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels.
    7. SessionStorage-backed clientId & explicit panelKey support
    8. Touch-safe scroll vs. tap discrimination inside scrollable lists
+   9. Idle AudioContext auto-suspend (3s) for low CPU/audio service load in 24/7 mode.
    ===================================================================================== */
 
 
@@ -48,7 +49,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.2.0';
+  var CORE_VERSION = '3.2.1';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -87,7 +88,10 @@
   var dialogMap = new Map();
   var autoStrCounter = 300;
   var autoDigCounter = 900;
+
   var audioCtx = null;
+  var audioIdleTimer = null;
+
   var clockTimer = null;
   var logSubscribers = [];
   var utf8Decoder = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8', { fatal: true }) : null;
@@ -154,41 +158,72 @@
   function stageRoot() { return document.querySelector('[data-panel-root], #panel-stage'); }
   function urlParams() { return new URLSearchParams(window.location.search); }
 
-  /* ===================== ЗВУКОВОЙ ОТКЛИК ===================== */
+
+/* ===================== ЗВУКОВОЙ ОТКЛИК ===================== */
+  function scheduleAudioSuspend() {
+    clearTimeout(audioIdleTimer);
+    audioIdleTimer = setTimeout(function () {
+      if (audioCtx && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
+        try {
+          audioCtx.suspend().catch(function () {});
+        } catch (e) {}
+      }
+    }, 3000); // Усыпляем звуковой движок через 3 секунды после последнего клика
+  }
+
+  function renderTone(kind) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    var now = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    
+    // Освобождаем узлы из памяти сразу после завершения звука
+    osc.onended = function () {
+      try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+    };
+
+    if (kind === 'success') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(880.00, now + 0.08);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (kind === 'error') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.setValueAtTime(165, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.26);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.025);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.start(now); osc.stop(now + 0.035);
+    }
+    scheduleAudioSuspend();
+  }
+
   function playFeedbackSound(kind) {
     if (!state.soundEnabled) return;
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     try {
       if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      var now = audioCtx.currentTime;
-      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      if (kind === 'success') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, now);
-        osc.frequency.setValueAtTime(880.00, now + 0.08);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.start(now); osc.stop(now + 0.23);
-      } else if (kind === 'error') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.setValueAtTime(165, now + 0.09);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.26);
+      if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+        audioCtx.resume().then(function () {
+          renderTone(kind);
+        }).catch(function () {});
       } else {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(920, now);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.025);
-        gain.gain.setValueAtTime(0.045, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-        osc.start(now); osc.stop(now + 0.035);
+        renderTone(kind);
       }
     } catch (e) {}
   }
+
+
 
   /* ===================== КАРТА JOIN’ОВ ===================== */
   function normalizeMapEntry(v) {
@@ -1994,8 +2029,15 @@ state: function () {
       var j = getDigitalJoin(el); if (j) setDigital(j, 1);
     });
   }
-  function setSoundEnabled(bool) {
+
+function setSoundEnabled(bool) {
     state.soundEnabled = !!bool;
+    if (!state.soundEnabled) {
+      clearTimeout(audioIdleTimer);
+      if (audioCtx && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
+        try { audioCtx.suspend().catch(function () {}); } catch (e) {}
+      }
+    }
     document.querySelectorAll('[data-sound-toggle]').forEach(function (el) {
       if (isEditorNode(el)) return;
       el.classList.toggle('is-active', state.soundEnabled);
@@ -2007,6 +2049,8 @@ state: function () {
     });
     emit('sound', { enabled: state.soundEnabled });
   }
+
+
   function simulateControllerEcho(msg, force) {
     if (!force && typeof window.AVEcho === 'function') { try { window.AVEcho(msg); return; } catch (e) {} }
     setTimeout(function () {

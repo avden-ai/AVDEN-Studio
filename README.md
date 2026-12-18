@@ -30,8 +30,8 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.2.0 (transports, DOM bindings, touch-safe lists, routing)
-├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.8 (live RU / EN switcher in toolbar)
+├── av-core.js                        # Core runtime v3.2.1 (transports, DOM bindings, touch-safe lists, routing)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.9 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
 ├── index_01.html … index_07.html     # Ready-to-use UI themes & panel templates

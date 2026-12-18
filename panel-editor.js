@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.8
+   AVDEN-Studio · PANEL EDITOR · v4.4.9
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -1523,20 +1523,96 @@ function endDrag(e) {
   toast('ok', 'Геометрия записана в style=""');
 }
 
+
+
+var ovDownPos = null;
+
+
+var ovPending = null;
+
 ovFrame.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  e.stopPropagation();
+
+  var prevDisp = ov.style.display;
+  ov.style.display = 'none';
+  var under = document.elementFromPoint(e.clientX, e.clientY);
+  ov.style.display = prevDisp;
+
   if (e.shiftKey) {
-    e.preventDefault(); e.stopPropagation();
-    ov.style.pointerEvents = 'none';
-    var under = document.elementFromPoint(e.clientX, e.clientY);
-    ov.style.pointerEvents = '';
     if (under && !under.closest('[data-pe-ui]') && !isScreenEl(under) && under !== PE.root) {
       var hit = PE.sels.find(function (s) { return s === under || s.contains(under); });
       toggleSelect(hit || under);
     }
     return;
   }
-  startDrag(e, 'move');
+
+  // Если выделена группа и клик пришёлся мимо её элементов (например, в соседа внутри рамки)
+  if (PE.sels.length > 1 && under && !under.closest('[data-pe-ui]')) {
+    var hitMember = PE.sels.find(function (s) { return s === under || s.contains(under); });
+    if (!hitMember) {
+      if (under !== document.body && under !== document.documentElement) {
+        select(e.altKey ? (under.closest(SCREEN_SEL) || under) : under);
+      }
+      return;
+    }
+  }
+
+  // Не запускаем startDrag сразу! Ждём реального сдвига > 5px, чтобы не дёргать вёрстку при обычном клике
+  ovPending = {
+    x: e.clientX,
+    y: e.clientY,
+    pointerId: e.pointerId,
+    under: under,
+    altKey: e.altKey
+  };
+  try { ovFrame.setPointerCapture(e.pointerId); } catch (err) {}
 });
+
+ovFrame.addEventListener('pointermove', function (e) {
+  if (!ovPending) return;
+  if (Math.hypot(e.clientX - ovPending.x, e.clientY - ovPending.y) > 5) {
+    var p = ovPending;
+    ovPending = null;
+    try { ovFrame.releasePointerCapture(p.pointerId); } catch (err) {}
+    // Запускаем перетаскивание от исходной точки нажатия
+    startDrag({
+      clientX: p.x,
+      clientY: p.y,
+      pointerId: p.pointerId,
+      preventDefault: function () {},
+      stopPropagation: function () {}
+    }, 'move');
+  }
+});
+
+ovFrame.addEventListener('pointerup', function (e) {
+  if (!ovPending) return;
+  var p = ovPending;
+  ovPending = null;
+  try { ovFrame.releasePointerCapture(p.pointerId); } catch (err) {}
+
+  // Сдвига не было — это обычный клик: проваливаемся во вложенный элемент (включая элементы внутри выделенного экрана)
+  if (PE.sels.length === 1 && p.under && !p.under.closest('[data-pe-ui]')) {
+    var cur = PE.sels[0];
+    if (cur !== p.under && cur.contains(p.under) && p.under !== document.body && p.under !== document.documentElement) {
+      select(p.altKey ? (p.under.closest(SCREEN_SEL) || p.under) : p.under);
+    }
+  }
+});
+
+
+ovFrame.addEventListener('pointercancel', function () {
+  ovPending = null;
+});
+
+ovFrame.addEventListener('click', function (e) {
+  e.preventDefault();
+  e.stopPropagation();
+});
+
+
+
 ov.querySelectorAll('.hd').forEach(function (hd) { hd.addEventListener('pointerdown', function (e) { startDrag(e, hd.dataset.d); }); });
 window.addEventListener('pointermove', onMove);
 window.addEventListener('pointerup', endDrag);
@@ -3787,7 +3863,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.8 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.4.9 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -4021,7 +4097,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.8 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.9 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
     [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
     [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],
