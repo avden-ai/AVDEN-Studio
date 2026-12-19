@@ -30,8 +30,8 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ## Repository Structure
 
 ```text
-├── av-core.js                        # Core runtime v3.2.1 (transports, DOM bindings, touch-safe lists, routing)
-├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.4.9 (live RU / EN switcher in toolbar)
+├── av-core.js                        # Core runtime v3.2.2 (transports, DOM bindings, signed 16-bit, touch-safe lists)
+├── panel-editor.js                   # Bilingual WYSIWYG visual editor v4.5.0 (live RU / EN switcher in toolbar)
 ├── tailwindcss.js                    # Local Tailwind CSS v3.4.17 JIT compiler (MIT, for offline development)
 │
 ├── index_01.html … index_07.html     # Ready-to-use UI themes & panel templates
@@ -39,24 +39,24 @@ This project is designed as a modern, open-source alternative to traditional AV 
 ├── nodered_demo.html                 # Interactive touch panel demo for Node-RED integration
 ├── nodered_demo_flow.json            # Ready-to-import Node-RED flow (WebSocket router & full room logic)
 │
-├── AV-FULL-PANEL-SKILL.md            # Prompt for generating an entire index.html project from scratch (EN)
-├── AV-TEMPLATE-SKILL.md              # Prompt for generating a branded template.html shell (EN)
-├── AV-SCREEN.md                      # Prompt for generating standalone screens & dialogs (EN)
-├── AV-WIDGET.md                      # Prompt for generating modular control widgets (EN)
-├── AV-SMART-WIDGET.md                # Prompt for generating self-contained JS+SVG smart widgets (EN)
+├── AV-FULL-PANEL-SKILL.md            # Prompt for generating an entire index.html project from scratch
+├── AV-TEMPLATE-SKILL.md              # Prompt for generating a branded template.html shell
+├── AV-SCREEN.md                      # Prompt for generating standalone screens & dialogs
+├── AV-WIDGET.md                      # Prompt for generating modular control widgets
+├── AV-SMART-WIDGET.md                # Prompt for generating self-contained JS+SVG smart widgets
 │
-├── smart-widgets/                    # Ready-to-import Smart Widget library & prompt recipes (EN)
+├── smart-widgets/                    # Ready-to-import Smart Widget library & prompt recipes
 │   ├── README.md                     # Smart Widgets quick-start guide & Universal Prompt Wrapper
 │   ├── av-components-pack.json       # Ready-to-import library of 10 core Smart Widgets
 │   ├── widget-prompt-recipes.md      # 10 prompt specifications for the core widget pack
 │   ├── widget-join-map-examples.md   # Signal mapping (D/A/S) & data-* reference
 │   └── extra/                        # Bonus standalone widgets (dropdown menu, voltmeter, 10-band EQ, faders)
 │
-├── interactive-floorplans/           # Multi-floor architectural floorplan engine, templates & prompts (EN)
+├── interactive-floorplans/           # Multi-floor architectural floorplan engine, templates & prompts
 │   ├── README.md                     # Floorplan package overview & quick start
 │   ├── CUSTOMIZATION_GUIDE.md        # Step-by-step guide: custom SVGs/images, adding floors, resizing
-│   ├── AV-FLOORPLAN-WIDGET.md        # Prompt for generating multi-floor architectural floorplans (EN)
-│   ├── AV-NESTED-SUBWIDGET.md        # Prompt for compact sub-widgets embedded inside rooms (EN)
+│   ├── AV-FLOORPLAN-WIDGET.md        # Prompt for generating multi-floor architectural floorplans
+│   ├── AV-NESTED-SUBWIDGET.md        # Prompt for compact sub-widgets embedded inside rooms
 │   ├── estate-floorplan-en.json      # Ready-to-import 3-layer template (1st Floor, 2nd Floor, Yard)
 │   └── mini-rotary-dimmer-96.json    # Compact 96×96 rotary dimmer designed for room overlays
 │
@@ -71,28 +71,15 @@ This project is designed as a modern, open-source alternative to traditional AV 
     ├── AVDEN_QuickStart.html         # Engineering quick-start guide (EN)
     ├── AVDEN_QuickStart.ru.html      # Engineering quick-start guide (RU)
     │
-    ├── addons/                       # Ready-to-paste modular screens & widgets (EN)
-    │   ├── starter_all_screens.html
-    │   ├── 01_screen_climate.txt
-    │   ├── 02_screen_audio_mixer.txt
-    │   ├── 03_screen_video_matrix.txt
-    │   ├── 04_screen_ptz_cameras.txt
-    │   ├── 05_screen_vks_call.txt
-    │   └── 06_widget_screen.txt
-    │
-    └── ru/                           # Russian versions of LLM prompts & modular add-ons
-        ├── AV-FULL-PANEL-SKILL.ru.md
-        ├── AV-TEMPLATE-SKILL.ru.md
-        ├── AV-SCREEN.ru.md
-        ├── AV-WIDGET.ru.md
-        └── addons/
-            ├── starter_all_screens.ru.html
-            ├── 01_screen_climate.txt
-            ├── 02_screen_audio_mixer.txt
-            ├── 03_screen_video_matrix.txt
-            ├── 04_screen_ptz_cameras.txt
-            ├── 05_screen_vks_call.txt
-            └── 06_widget_screen.txt
+    └── addons/                       # Ready-to-paste modular screens & widgets
+        ├── starter_all_screens.html
+        ├── 01_screen_climate.txt
+        ├── 02_screen_audio_mixer.txt
+        ├── 03_screen_video_matrix.txt
+        ├── 04_screen_ptz_cameras.txt
+        ├── 05_screen_vks_call.txt
+        └── 06_widget_screen.txt
+
 
 ```
 
@@ -187,11 +174,13 @@ Screens, dialogs, and UI controls update their states in response to simple JSON
    `{"type":"digital","join":"page.audio","value":1}`
 2. **Set a button’s visual active state:**
    `{"type":"digital","join":"222","value":1}`
-3. **Set a slider to 17%:**
-   `{"type":"analog","join":"2","value":17}`
+3. **Arbitrary Analog Ranges (`-65535..65535`) & Precision:** sliders (`<input type="range">`) and numeric readouts (`[data-readout-for]`) support any scale within `-65535..65535` (e.g., `0..100%`, `-80..12 dB`, `0..300 V`, `0..65535` Crestron 16-bit) via `min`, `max`, `step`, `data-min`, `data-max`, `data-precision`, and `data-suffix` attributes. When connected to Crestron, the runtime automatically detects negative scales (`min < 0` / `data-min < 0`) and converts signed 16-bit values (`Format = 1d`, `-32768..32767`) bidirectionally:
+   `{"type":"analog","join":"dsp.gain","value":-12.5}`
 4. **Visibility Control (`Visibility Join`):** when `data-visibility-join` is assigned to an element in the editor, it can be hidden or shown using `0` and `1` (`{"type":"digital","join":"...","value":0}`).
 5. **Multi-State Buttons (`AVStates`):** switch the active visual state via the button’s `Analog Join` (`{"type":"analog","join":"...","value":2}`).
-6. **VU Level Meters (`.av-meter`):** bind directly via `Analog Join` (`data-join-analog="..."`, e.g., `{"type":"analog","join":"mic.1.level","value":68}`); add `data-meter-axis="y"` on `.av-meter` for vertical bottom-to-top level bars.
+6. **VU Level Meters (`.av-meter`) & Step Repeat Buttons (`.av-step`):** bind level meters via `data-join-analog="..."` with custom scales (`data-min="-80" data-max="12"`; add `data-meter-axis="y"` for vertical bottom-to-top bars). Step buttons (`.av-step` / `[data-repeat]`) support both digital pulses via `data-join-digital` and direct analog stepping via `data-step-for="dsp.gain"` with `data-step="-0.5"` (or `+5`, `-10`, `+1000`); hold delay and repeat rate are customizable per button via `data-repeat-delay` and `data-repeat-rate` (in ms).
+
+
 
 ## Managing Address Books & Lists via WebSocket
 

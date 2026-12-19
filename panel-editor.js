@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.4.9
+   AVDEN-Studio · PANEL EDITOR · v4.5.0
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -159,9 +159,9 @@ var ROLES = [
   { key: 'vis',     label: 'Visibility (0/1)', canon: 'data-visibility-join', alias: [], letter: 'H' },
   { key: 'mute',    label: 'Mute ref', canon: 'data-mute-join', alias: [], letter: 'M' },
   { key: 'readout', label: 'Readout ref', canon: 'data-readout-for', alias: [], letter: 'R' },
+  { key: 'step',    label: 'Step ref (analog)', canon: 'data-step-for', alias: [], letter: 'K' },
   { key: 'save',    label: 'Preset save', canon: 'data-preset-save', alias: [], letter: 'W' }
 ];
-
 
 
 var ROLE_BY_KEY = {}, JOIN_ATTRS = [], ATTR_ROLE = {};
@@ -184,7 +184,8 @@ var SHOWN_ATTRS = JOIN_ATTRS.concat([
   'data-route-dest', 'data-route-src', 'data-route-current', 'data-route-default', 'data-route-labels',
   'data-cam-pose', 'data-pose-scene', 'data-power-for', 'data-brightness-for', 'data-theme-toggle',
   'data-sound-toggle', 'data-width', 'data-height', 'data-panel-root', 'data-panel-key', 'data-suffix', 'data-drawer',
-  'data-radio-group', 'data-radio-local', 'data-radio-scope', 'data-repeat', 'data-repeat-delay', 'data-repeat-rate'
+  'data-radio-group', 'data-radio-local', 'data-radio-scope', 'data-repeat', 'data-repeat-delay', 'data-repeat-rate',
+  'data-min', 'data-max', 'data-step', 'data-precision'
 ]);
 
 var MANAGED_ATTRS = SHOWN_ATTRS.concat([
@@ -922,7 +923,7 @@ body.pe-editing .av-meter[data-meter-axis="y"] .av-meter-fill{min-height:35%;opa
 .pe-badge{position:absolute;pointer-events:auto;cursor:pointer;max-width:230px;padding:1px 6px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:800;color:#06121E;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 7px rgba(0,0,0,.55);border:1px solid rgba(6,18,30,.35)}
 .pe-badge.D{background:#34D399}.pe-badge.A{background:#38BDF8}.pe-badge.S{background:#E879F9}
 .pe-badge.P{background:#F0ABFC}.pe-badge.T{background:#A78BFA}.pe-badge.M{background:#FB7185}
-.pe-badge.R{background:#FBBF24}.pe-badge.W{background:#FDE68A}
+.pe-badge.R{background:#FBBF24}.pe-badge.K{background:#67E8F9}.pe-badge.W{background:#FDE68A}
 .pe-badge.dup{outline:2px solid #F0455A;outline-offset:1px}
 #pe-toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483200;display:flex;flex-direction:column-reverse;gap:7px;align-items:center;pointer-events:none}
 .pe-toast{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;max-width:620px;background:rgba(10,20,32,.97);border:1px solid var(--pe-line2);color:#E9F1F8;font-size:12px;font-weight:700;box-shadow:0 16px 36px -14px #000;opacity:0;transform:translateY(8px) scale(.96);transition:.22s cubic-bezier(.3,1.3,.5,1)}
@@ -2418,6 +2419,86 @@ function btnColorsGroup(el) {
 
 
 
+/* ===================== АНАЛОГОВЫЙ ДИАПАЗОН И ШАГ ===================== */
+function isAnalogControl(el) {
+  if (!el || el.nodeType !== 1 || isScreenEl(el)) return false;
+  if (el.tagName === 'INPUT' && el.type === 'range') return true;
+  if (el.classList.contains('av-meter') || el.hasAttribute('data-meter') || el.hasAttribute('data-meter-for')) return true;
+  if (el.classList.contains('av-step') || el.hasAttribute('data-repeat') || el.hasAttribute('data-step-for')) return true;
+  if (el.hasAttribute('data-readout-for')) return true;
+  return false;
+}
+
+function analogRangeGroup(el) {
+  if (!isAnalogControl(el)) return '';
+  var isRange = el.tagName === 'INPUT' && el.type === 'range';
+  var isMeter = el.classList.contains('av-meter') || el.hasAttribute('data-meter') || el.hasAttribute('data-meter-for');
+  var isStep = el.classList.contains('av-step') || el.hasAttribute('data-repeat') || el.hasAttribute('data-step-for');
+  var isReadout = el.hasAttribute('data-readout-for');
+
+  var minVal = isRange ? (el.getAttribute('min') || '') : (el.getAttribute('data-min') || '');
+  var maxVal = isRange ? (el.getAttribute('max') || '') : (el.getAttribute('data-max') || '');
+  var stepVal = isRange ? (el.getAttribute('step') || '') : (el.getAttribute('data-step') || '');
+  var precVal = el.getAttribute('data-precision') || '';
+  var sufVal = el.getAttribute('data-suffix') || '';
+
+  var badge = (minVal !== '' || maxVal !== '') ? ((minVal || '0') + '…' + (maxVal || '100')) : (stepVal ? ('шаг ' + stepVal) : '0…100');
+  var html = '<div class="pe-grp"><h4>Аналоговый диапазон и шаг <em>' + esc(badge) + '</em></h4><div>';
+
+  if (isRange || isMeter || isReadout) {
+    html += '<div class="pe-row"><label>Min / Max (±65535)</label>' +
+      '<input class="pe-inp mono" data-an-prop="min" value="' + esc(minVal) + '" placeholder="0" style="width:64px">' +
+      '<input class="pe-inp mono" data-an-prop="max" value="' + esc(maxVal) + '" placeholder="100" style="width:64px"></div>';
+  }
+
+  var delayVal = el.getAttribute('data-repeat-delay') || '';
+  var rateVal = el.getAttribute('data-repeat-rate') || '';
+
+  if (isRange || isStep) {
+
+  if (isStep) {
+    html += '<div class="pe-row"><label>Задержка до повтора (мс)</label>' +
+      '<input class="pe-inp mono" type="number" min="0" max="5000" step="50" data-an-prop="repeat-delay" value="' + esc(delayVal) + '" placeholder="450" style="width:132px"></div>' +
+      '<div class="pe-row"><label>Интервал повтора (мс)</label>' +
+      '<input class="pe-inp mono" type="number" min="20" max="2000" step="10" data-an-prop="repeat-rate" value="' + esc(rateVal) + '" placeholder="140" style="width:132px"></div>';
+  }
+
+
+    html += '<div class="pe-row"><label>' + (isStep ? 'Шаг (data-step)' : 'Шаг (step)') + '</label>' +
+      '<input class="pe-inp mono" data-an-prop="step" value="' + esc(stepVal) + '" placeholder="' + (isStep ? '-5 / +5 / 0.5' : '1') + '" style="width:132px"></div>';
+  }
+
+  if (isReadout) {
+    html += '<div class="pe-row"><label>Знаков после запятой</label>' +
+      '<input class="pe-inp mono" type="number" min="0" max="4" data-an-prop="precision" value="' + esc(precVal) + '" placeholder="авто" style="width:64px"></div>' +
+      '<div class="pe-row"><label>Ед. измерения (suffix)</label>' +
+      '<input class="pe-inp mono" data-an-prop="suffix" value="' + esc(sufVal) + '" placeholder="%, dB, °C, V" style="width:132px"></div>';
+  }
+
+  if (isRange || isMeter || isReadout) {
+    html += '<div class="pe-row">' +
+      '<button class="pe-btn xs" data-an-preset="pct" style="flex:1" title="0 .. 100 %">0..100%</button>' +
+      '<button class="pe-btn xs" data-an-preset="db" style="flex:1" title="-80 .. +12 dB">−80..12 dB</button>' +
+      '<button class="pe-btn xs" data-an-preset="crestron" style="flex:1" title="0 .. 65535 (16-bit)">0..65535</button>' +
+      '<button class="pe-btn xs" data-an-preset="volt" style="flex:1" title="0 .. 300 V">0..300 V</button>' +
+      '</div>';
+  } else if (isStep) {
+    html += '<div class="pe-row">' +
+      '<button class="pe-btn xs" data-step-preset="-10" style="flex:1">−10</button>' +
+      '<button class="pe-btn xs" data-step-preset="-1" style="flex:1">−1</button>' +
+      '<button class="pe-btn xs" data-step-preset="-0.5" style="flex:1">−0.5</button>' +
+      '<button class="pe-btn xs" data-step-preset="0.5" style="flex:1">+0.5</button>' +
+      '<button class="pe-btn xs" data-step-preset="1" style="flex:1">+1</button>' +
+      '<button class="pe-btn xs" data-step-preset="10" style="flex:1">+10</button>' +
+      '</div>';
+  }
+
+  html += '</div></div>';
+  return html;
+}
+
+
+
 /* ===================== СВОЙСТВА ===================== */
 function ownerGroup(el) {
   if (isScreenEl(el)) return '';
@@ -2548,7 +2629,7 @@ function renderProps() {
     : '';
 
 
-    box.innerHTML = alignGroup + ownerGroup(el) + btnColorsGroup(el) +
+    box.innerHTML = alignGroup + ownerGroup(el) + btnColorsGroup(el) + analogRangeGroup(el) +
     '<datalist id="pe-jlist">' + opts + '</datalist>' +
     '<div class="pe-grp"><h4>Join’ы ' + (isScreenEl(el) ? kindLabel(kindOf(el)) : 'элемента') + ' <em>' + esc(noteOf(el)) + '</em></h4><div>' + joinBoxes +
 
@@ -2826,6 +2907,172 @@ box.querySelectorAll('[data-align]').forEach(function (b) {
   box.querySelectorAll('[data-btn-clr]').forEach(function (btn) {
     btn.onclick = function () { applyBtnColor(btn.dataset.btnClr, ''); };
   });
+
+
+  var isRangeEl = el.tagName === 'INPUT' && el.type === 'range';
+  var syncAnalogPreview = function () {
+    var j = (el.getAttribute('data-join-analog') || el.getAttribute('data-readout-for') || el.getAttribute('data-step-for') || '').trim();
+    if (j && window.Panel && typeof window.Panel.setAnalog === 'function') {
+      var cur = isRangeEl ? Number(el.value) : (window.Panel.state.analogRaw[j] != null ? window.Panel.state.analogRaw[j] : Number(el.getAttribute('data-min') || 0));
+      window.Panel.setAnalog(j, cur);
+    }
+    softRebind();
+    renderProps();
+    renderCode();
+  };
+
+  box.querySelectorAll('[data-an-prop]').forEach(function (inp) {
+    var commit = function () {
+      var prop = inp.dataset.anProp;
+      var raw = inp.value.trim().replace('−', '-');
+      snapshot();
+
+      if (prop === 'min' || prop === 'max') {
+        var attr = isRangeEl ? prop : ('data-' + prop);
+        if (raw === '') {
+          el.removeAttribute(attr);
+        } else {
+          var num = Number(raw);
+          if (isNaN(num) || num < -65535 || num > 65535) {
+            inp.classList.add('bad');
+            toast('err', 'Допустимый предел: от -65535 до 65535');
+            return;
+          }
+          inp.classList.remove('bad');
+          el.setAttribute(attr, String(num));
+          if (isRangeEl) {
+            var cMin = el.hasAttribute('min') ? Number(el.min) : 0;
+            var cMax = el.hasAttribute('max') ? Number(el.max) : 100;
+            if (Number(el.value) < cMin) el.value = String(cMin);
+            if (Number(el.value) > cMax) el.value = String(cMax);
+          }
+        }
+      } else if (prop === 'step') {
+        var sAttr = isRangeEl ? 'step' : 'data-step';
+        if (raw === '') {
+          el.removeAttribute(sAttr);
+        } else {
+          var sNum = Number(raw);
+          if (isNaN(sNum) || sNum === 0 || Math.abs(sNum) > 65535) {
+            inp.classList.add('bad');
+            toast('err', 'Некорректный шаг');
+            return;
+          }
+          inp.classList.remove('bad');
+          el.setAttribute(sAttr, String(sNum));
+        }
+      } else if (prop === 'precision') {
+        if (raw === '') el.removeAttribute('data-precision');
+        else el.setAttribute('data-precision', String(Math.max(0, Math.min(4, parseInt(raw, 10) || 0))));
+      } else if (prop === 'suffix') {
+        if (raw === '') el.removeAttribute('data-suffix');
+        else el.setAttribute('data-suffix', inp.value);
+      }
+
+
+
+       else if (prop === 'repeat-delay') {
+        if (raw === '') {
+          el.removeAttribute('data-repeat-delay');
+        } else {
+          var dNum = parseInt(raw, 10);
+          if (isNaN(dNum) || dNum < 0 || dNum > 10000) {
+            inp.classList.add('bad');
+            toast('err', 'Задержка должна быть от 0 до 10000 мс');
+            return;
+          }
+          inp.classList.remove('bad');
+          el.setAttribute('data-repeat-delay', String(dNum));
+        }
+      } else if (prop === 'repeat-rate') {
+        if (raw === '') {
+          el.removeAttribute('data-repeat-rate');
+        } else {
+          var rNum = parseInt(raw, 10);
+          if (isNaN(rNum) || rNum < 20 || rNum > 5000) {
+            inp.classList.add('bad');
+            toast('err', 'Интервал должен быть от 20 до 5000 мс');
+            return;
+          }
+          inp.classList.remove('bad');
+          el.setAttribute('data-repeat-rate', String(rNum));
+        }
+      }
+
+
+      syncAnalogPreview();
+      toast('ok', 'Параметр обновлён');
+    };
+    inp.onchange = commit;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); } };
+  });
+
+  box.querySelectorAll('[data-an-preset]').forEach(function (btn) {
+    btn.onclick = function () {
+      var presets = {
+        pct:      { min: 0,   max: 100,   step: 1,   val: 50,    suf: '%',   prec: '' },
+        db:       { min: -80, max: 12,    step: 1,   val: -12,   suf: ' dB', prec: '' },
+        crestron: { min: 0,   max: 65535, step: 100, val: 32768, suf: '',    prec: '' },
+        volt:     { min: 0,   max: 300,   step: 1,   val: 220,   suf: ' V',  prec: '' }
+      };
+
+      var p = presets[btn.dataset.anPreset];
+      if (!p) return;
+      snapshot();
+      if (isRangeEl) {
+        el.setAttribute('min', String(p.min));
+        el.setAttribute('max', String(p.max));
+        el.setAttribute('step', String(p.step));
+        el.value = String(p.val);
+        el.setAttribute('value', String(p.val));
+      } else {
+        el.setAttribute('data-min', String(p.min));
+        el.setAttribute('data-max', String(p.max));
+        if (el.hasAttribute('data-readout-for')) {
+          if (p.suf) el.setAttribute('data-suffix', p.suf);
+          else el.removeAttribute('data-suffix');
+          if (p.prec) el.setAttribute('data-precision', p.prec);
+          else el.removeAttribute('data-precision');
+        }
+      }
+      var j = (el.getAttribute('data-join-analog') || el.getAttribute('data-readout-for') || '').trim();
+      if (j) {
+        document.querySelectorAll('[data-readout-for="' + j + '"]').forEach(function (ro) {
+          if (ro.closest('[data-pe-ui]')) return;
+          if (p.suf) ro.setAttribute('data-suffix', p.suf);
+          else ro.removeAttribute('data-suffix');
+          if (p.prec) ro.setAttribute('data-precision', p.prec);
+          else ro.removeAttribute('data-precision');
+        });
+        document.querySelectorAll('.av-meter[data-join-analog="' + j + '"],[data-meter-for="' + j + '"]').forEach(function (m) {
+          if (m.closest('[data-pe-ui]')) return;
+          m.setAttribute('data-min', String(p.min));
+          m.setAttribute('data-max', String(p.max));
+        });
+      }
+      syncAnalogPreview();
+      toast('ok', 'Применён пресет ' + p.min + '..' + p.max + (p.suf ? ' (' + p.suf.trim() + ')' : ''));
+    };
+  });
+
+  box.querySelectorAll('[data-step-preset]').forEach(function (btn) {
+    btn.onclick = function () {
+      var val = btn.dataset.stepPreset;
+      snapshot();
+      el.setAttribute('data-step', val);
+      var lbl = el.querySelector('span');
+      var disp = Number(val) > 0 ? ('+' + val) : val.replace('-', '−');
+      if (lbl && !lbl.hasAttribute('data-join-string')) lbl.textContent = disp;
+      else if (!el.children.length) el.textContent = disp;
+      syncAnalogPreview();
+      toast('ok', 'Шаг кнопки: ' + disp);
+    };
+  });
+
+
+
+
+
   box.querySelectorAll('[data-btn-preset]').forEach(function (btn) {
     btn.onclick = function () {
       var p = btn.dataset.btnPreset;
@@ -3183,7 +3430,7 @@ function buildMigration() {
   reg.forEach(function (r, v) {
     if (!isNum(v)) return;
     var el = r.els[0], role = Array.from(r.kinds)[0];
-    var base = suggestName(el, role).replace(/_(digital|analog|text|ph|state|mute|readout|save)$/, '');
+    var base = suggestName(el, role).replace(/_(digital|analog|text|ph|state|mute|readout|step|save)$/, '');
     var name = ((PE.migPrefix ? PE.migPrefix + '_' : '') + base + '_' + v).replace(/_+/g, '_').toLowerCase();
     if (!NAME_RE.test(name)) name = 'j_' + name.replace(/[^a-z0-9_]/g, '');
     var cand = name, k = 2;
@@ -3863,7 +4110,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.4.9 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.5.0 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -4026,6 +4273,12 @@ setTimeout(function () {
     '＋ Блок табов на экран': '＋ Tabs Widget',
     'Panel Key': 'Panel Key',
 
+    'Аналоговый диапазон и шаг': 'Analog Range & Step',
+    'Знаков после запятой': 'Decimal precision',
+    'Ед. измерения (suffix)': 'Unit suffix',
+    'Параметр обновлён': 'Parameter updated',
+    'Задержка до повтора (мс)': 'Repeat delay (ms)',
+    'Интервал повтора (мс)': 'Repeat interval (ms)',
 
   };
 
@@ -4097,12 +4350,13 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.4.9 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.5.0 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
     [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
     [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],
     [/^Диалог «(.+)» создан$/, 'Dialog "$1" created'],
     [/^Удалено элементов: (\d+) \(и панелей вкладок: (\d+)\) · Ctrl\+Z вернёт$/, 'Deleted items: $1 (and tab panels: $2) · Ctrl+Z to undo'],
+    [/^Аналоговый диапазон и шаг/, 'Analog Range & Step'],
   ];
 
   var ATTRS_MAP = {

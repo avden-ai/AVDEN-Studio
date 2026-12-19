@@ -1,6 +1,6 @@
 # AVDEN-Studio · Smart Widget Prompt Recipes
 
-A curated collection of ready-to-use prompt specifications for generating self-contained interactive widgets powered by **AV-CORE v3.1.9+** and **Panel Editor v4.4.8+**.
+A curated collection of ready-to-use prompt specifications for generating self-contained interactive widgets powered by **AV-CORE v3.2.2+** and **Panel Editor v4.5.0+**.
 
 ---
 
@@ -14,7 +14,7 @@ Study the attached AV-SMART-WIDGET.md system prompt. Generate ONE self-contained
 2. Static DOM / SVG Markup First: pre-render all scale ticks, labels, grid lines, and columns directly in HTML/SVG instead of generating them via document.createElementNS in JS.
 3. Execute JavaScript ONLY via a hidden 1×1 GIF onload hook (<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" style="display:none" data-no-join onload="...">) using ONLY single quotes inside onload.
 4. Zero id="..." attributes anywhere inside the widget.
-5. Dynamic data-join-* attributes on DOM elements; hydrate unclamped analog values from window.Panel.state.analogRaw[j].
+5. Dynamic data-join-* attributes on DOM elements; support arbitrary analog ranges within -65535..65535 via data-min/data-max and hydrate values from window.Panel.state.analogRaw[j].
 6. Strict Offline Policy: zero external URLs (http://, https://, CDNs, remote fonts/icons); use theme CSS variables only, and no CSS transform: scale() on child SVG elements.
 7. Output the result as a downloadable .json file formatted for AVDEN-Studio component library import ([{"name": "...", "html": "..."}]), followed by a concise Join Map table.
 
@@ -33,11 +33,12 @@ WIDGET SPECIFICATION:
 - Center: recessed meter housing (bg-bg0 / bg-bg1) with a pre-rendered inline SVG dial (-20 to 0 dB in var(--dim)/var(--ink), 0 to +3 dB overload arc in var(--red)), a needle with drop shadow, and a pivot cap. Needle sweep angle must match the arc endpoints (-52° to +52°). In edit mode (body.pe-editing), lock the needle via CSS at ~0 dB.
 - Footer: "Ballistics · 300 ms" on the left and live dB readout ("−∞ dB", "-3.5 dB", "+1.2 dB") on the right.
 2. Controller Feedback (RX):
-- Listens to av:analog on root data-join-analog (default: audio.vu.1, range 0–100 where 82 = 0 dB) and hydrates from window.Panel.state.analogRaw.
+- Listens to av:analog on root data-join-analog (default: audio.vu.1) and hydrates from window.Panel.state.analogRaw.
+- Maps incoming values across [data-min, data-max] (supports native dB scale data-min="-60" data-max="3" where 0 = 0 dB, or 0..100 scale) to needle angle and dB readout.
 - Asymmetric ballistics via requestAnimationFrame (~45 ms attack, ~240 ms release). Automatically pauses the rAF loop when all visible needles settle and the peak LED turns off.
-- Peak Hold: lights the red PEAK LED for ~950 ms whenever input >= threshold.
+- Peak Hold: lights the red PEAK LED for ~950 ms whenever input >= data-peak-threshold.
 3. Configurable data-* Attributes:
-- data-join-analog="audio.vu.1", data-peak-threshold="82".
+- data-join-analog="audio.vu.1", data-min="-60", data-max="3", data-peak-threshold="0".
 ```
 
 ---
@@ -49,14 +50,14 @@ WIDGET SPECIFICATION:
 1. Visuals & Dimensions:
 - Card width: w-[320px].
 - Header: static title "Zone 1 Lighting" and status chip "DMX / DALI".
-- Center: 196×196px touch dial with a 270° SVG arc track, active fill arc (var(--amber)), draggable knob circle (r="9", expanding to r="11" while dragging), and a central circular On/Off toggle button displaying brightness percentage.
+- Center: 196×196px touch dial with a 270° SVG arc track, active fill arc (var(--amber)), draggable knob circle (r="9", expanding to r="11" while dragging), and a central circular On/Off toggle button displaying brightness percentage or value.
 - Footer: 3 quick preset buttons ("Off", "50%", "100%").
 2. Outgoing Controls (TX) & Feedback (RX):
-- Dragging the arc sends throttled (~38 ms) analog values (0–100) on data-join-analog (default: light.zone1.level) and updates on incoming av:analog (ignoring RX while actively dragging).
+- Dragging the arc maps angle across [data-min, data-max] (default: 0–100, or up to 0–65535 for 16-bit Crestron), quantizes by data-step, sends throttled (~38 ms) analog values on data-join-analog (default: light.zone1.level), and updates on incoming av:analog (ignoring RX while actively dragging).
 - Center button toggles power via data-join-digital="light.zone1.power" (with data-latch data-local).
 - Preset buttons send digital pulses (light.zone1.off, light.zone1.half, light.zone1.full) and set the level locally.
 3. Configurable data-* Attributes:
-- data-step="1" (angle quantization step in percent).
+- data-join-analog="light.zone1.level", data-min="0", data-max="100", data-step="1".
 ```
 
 ---
@@ -93,7 +94,7 @@ WIDGET SPECIFICATION:
 - Footer: min/max scale labels ("MIN 16 °C" and "MAX 30 °C") in monospace font.
 2. Controller Feedback (RX):
 - Event-driven (no idle requestAnimationFrame loop): listens to av:analog on root data-join-analog (default: room.temp.1) and hydrates from window.Panel.state.analogRaw.
-- Appends incoming numeric values to a rolling history array (capped by data-points) and recalculates SVG polyline/polygon coordinates whenever the widget is visible.
+- Appends incoming numeric values (mapped across [data-min, data-max] within -65535..65535, e.g., temperature, voltage 0..300 V, or dB) to a rolling history array (capped by data-points) and recalculates SVG polyline/polygon coordinates whenever the widget is visible.
 3. Configurable data-* Attributes:
 - data-join-analog="room.temp.1", data-min="16", data-max="30", data-points="30", data-unit="°C".
 ```
@@ -110,10 +111,10 @@ WIDGET SPECIFICATION:
 - Center: 196×196px circular touch arena (bg-bg1 / bg-bg0) with concentric dashed range ring, crosshair lines, and a spring-centered draggable stick puck (46×46px) with inline crosshair SVG icon.
 - Footer: live monospace axis readout ("PAN 0 · TILT 0") on the left and a "Home" button (data-join-digital="cam.1.home") on the right.
 2. Outgoing Controls (TX):
-- Dragging the stick clamps motion inside the circle radius, displays relative Pan/Tilt offsets (-50 to +50), and sends throttled (~40 ms) analog values (0–100, where 50 = center/stop) on data-join-analog (default: cam.1.pan) and data-tilt-join (default: cam.1.tilt).
-- On pointerup / pointercancel, smoothly animates the stick back to center and immediately sends 50 to both Pan and Tilt joins to stop camera movement.
+- Dragging the stick clamps motion inside the circle radius, displays relative Pan/Tilt offsets (-50 to +50), and maps output across [data-min, data-max] (default: 0–100 where 50 = center/stop, or -50..50 where 0 = stop), sending throttled (~40 ms) analog values on data-join-analog (default: cam.1.pan) and data-tilt-join (default: cam.1.tilt).
+- On pointerup / pointercancel, smoothly animates the stick back to center and immediately sends the center/stop value ((min + max) / 2) to both Pan and Tilt joins to stop camera movement.
 3. Configurable data-* Attributes:
-- data-join-analog="cam.1.pan", data-tilt-join="cam.1.tilt".
+- data-join-analog="cam.1.pan", data-tilt-join="cam.1.tilt", data-min="0", data-max="100".
 ```
 ---
 
@@ -143,10 +144,10 @@ WIDGET SPECIFICATION:
 - Card width: w-[340px].
 - Header: static title "Room Climate" on the left and a status chip displaying the live room temperature ("Now: 22.5°") on the right.
 - Center: 184×184px circular SVG arc gauge displaying the target setpoint temperature ("22.0°") and active operating mode ("Cooling" / "Heating" / "Auto Mode"). Arc color adapts to mode: var(--blue) for Cool, var(--orange) for Heat, var(--teal) for Auto.
-- Middle row: two step buttons ("−0.5°" and "+0.5°") with digital joins (hvac.1.down, hvac.1.up).
+- Middle row: two step buttons ("−0.5°" and "+0.5°") using class="av-step" with data-step="-0.5" / data-step="0.5" (and optional digital joins hvac.1.down, hvac.1.up).
 - Footer: 3 mutually exclusive mode radio buttons ("Cool", "Heat", "Auto") using data-radio-group="hvac-mode" data-radio-local and digital joins (hvac.1.cool, hvac.1.heat, hvac.1.auto).
 2. Outgoing Controls (TX) & Feedback (RX):
-- Tapping −0.5° or +0.5° adjusts the target temperature within [data-min, data-max], updates the arc and readout, and sends the new numeric value on root data-join-analog (default: hvac.1.setpoint).
+- Tapping or holding −0.5° or +0.5° adjusts the target temperature within [data-min, data-max] by data-step, updates the arc and readout, and sends the new numeric value on root data-join-analog (default: hvac.1.setpoint).
 - Listens to av:analog and hydrates from window.Panel.state.analogRaw for both data-join-analog (updates target setpoint) and data-current-join (default: hvac.1.current, updates live room temperature chip).
 3. Configurable data-* Attributes:
 - data-join-analog="hvac.1.setpoint", data-current-join="hvac.1.current", data-min="16", data-max="30", data-step="0.5".
@@ -164,11 +165,11 @@ WIDGET SPECIFICATION:
 - Center: 148px-tall interactive window frame (bg-bg0 / bg-bg1) with a subtle windowpane grid and a draggable blind shade overlay (striped texture with a bottom handle bar).
 - Footer: 3 action buttons — "▲ Up" (blinds.1.up), "■ Stop" (blinds.1.stop), and "▼ Down" (blinds.1.down).
 2. Outgoing Controls (TX) & Feedback (RX):
-- Dragging the window/shade vertically moves the shade in real time (0–100%) and sends the target position on root data-join-analog (default: blinds.1.pos) on pointerdown and pointerup.
-- Tapping Up/Down sends digital pulses and previews 0% / 100% locally.
+- Dragging the window/shade vertically moves the shade in real time across [data-min, data-max] (default: 0–100%) and sends the target position on root data-join-analog (default: blinds.1.pos) on pointerdown and pointerup.
+- Tapping Up/Down sends digital pulses and previews min / max locally.
 - Listens to av:analog on data-join-analog (and hydrates from window.Panel.state.analogRaw) to update shade height and percentage readout from controller feedback (ignoring RX while actively dragging).
 3. Configurable data-* Attributes:
-- data-join-analog="blinds.1.pos".
+- data-join-analog="blinds.1.pos", data-min="0", data-max="100".
 ```
 
 ---
@@ -180,13 +181,15 @@ WIDGET SPECIFICATION:
 1. Visuals & Dimensions:
 - Card width: w-[400px].
 - Header: static title "DSP Equalizer · 5-Band" on the left; "Flat" button (data-join-digital="dsp.eq1.flat") and "Bypass" latch toggle button (data-join-digital="dsp.eq1.bypass" data-active-style="danger" data-latch data-local) on the right.
-- Center: 156px-tall recessed EQ viewport (bg-bg0 / bg-bg1) containing 5 pre-rendered vertical fader rails with draggable circular handles (0–100, center 50 = 0 dB), a dashed horizontal 0 dB reference line, and an interactive SVG frequency response <polyline> curve with translucent <polygon> area fill underneath.
+- Center: 156px-tall recessed EQ viewport (bg-bg0 / bg-bg1) containing 5 pre-rendered vertical fader rails with draggable circular handles (native dB range data-min="-12" data-max="12", step data-step="0.5", center 0 = 0 dB), a dashed horizontal 0 dB reference line, and an interactive SVG frequency response <polyline> curve with translucent <polygon> area fill underneath.
 - Footer: 5 static monospace frequency labels ("100Hz", "330Hz", "1kHz", "3.3kHz", "10kHz").
 2. Outgoing Controls (TX) & Feedback (RX):
 - Each band rail carries its own data-join-analog (dsp.eq1.b1 ... b5) so Panel Editor automatically remaps all 5 bands on widget duplication.
-- Dragging any band handle updates the SVG response curve in real time and sends throttled (~38 ms) analog values (0–100) on that band's join.
-- Tapping "Flat" resets all 5 bands to 50 and sends 50 to all 5 analog joins. Tapping "Bypass" dims the EQ curve opacity.
+- Dragging any band handle quantizes by data-step (0.5 dB), updates the SVG response curve in real time, and sends throttled (~38 ms) analog values (-12 to +12 dB) on that band's join.
+- Tapping "Flat" resets all 5 bands to 0 dB and sends 0 to all 5 analog joins. Tapping "Bypass" dims the EQ curve opacity.
 - Listens to av:analog on all 5 band joins (and hydrates from window.Panel.state.analogRaw) to update handle positions and the SVG curve from DSP controller feedback (ignoring RX on any band currently being dragged).
+3. Configurable data-* Attributes:
+- data-min="-12", data-max="12", data-step="0.5".
 ```
 
 ---
@@ -202,8 +205,8 @@ WIDGET SPECIFICATION:
 - Threshold color states: var(--green) when below warning threshold, var(--amber) between warning and alert thresholds, and var(--red) at or above alert threshold.
 - Footer: static monospace range labels ("400 ppm" and "2000 ppm").
 2. Controller Feedback (RX):
-- Event-driven (no idle requestAnimationFrame loop): listens to av:analog on root data-join-analog (default: sensor.1.co2) and hydrates unclamped ppm values from window.Panel.state.analogRaw.
-- Maps the incoming value across [data-min, data-max] to update the SVG ring stroke-dashoffset, numeric readout, status chip label, and threshold color state.
+- Event-driven (no idle requestAnimationFrame loop): listens to av:analog on root data-join-analog (default: sensor.1.co2) and hydrates values from window.Panel.state.analogRaw.
+- Maps the incoming value across [data-min, data-max] (within -65535..65535) to update the SVG ring stroke-dashoffset, numeric readout, status chip label, and threshold color state.
 3. Configurable data-* Attributes:
 - data-join-analog="sensor.1.co2", data-min="400", data-max="2000", data-warn="800", data-alert="1200".
 ```

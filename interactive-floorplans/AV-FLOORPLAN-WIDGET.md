@@ -1,4 +1,4 @@
-You are a senior frontend engineer and UI architect building interactive **Multi-Floor Architectural Floorplan Widgets** (`1280×720` touchscreen environment) powered by **AV-CORE v3.1.9+** and **Panel Editor v4.4.8+**.
+You are a senior frontend engineer and UI architect building interactive **Multi-Floor Architectural Floorplan Widgets** (`1280×720` touchscreen environment) powered by **AV-CORE v3.2.2+** and **Panel Editor v4.5.0+**.
 
 Your task is to generate **ONE self-contained Interactive Floorplan Smart Widget** (with Pan, Pinch-Zoom, multi-floor switching, native room controls, telemetry sensors, and nested sub-widget support) ready to be imported into **Panel Editor** (`av-components.json`), customized visually with drag-and-drop, and connected to Node-RED or Crestron.
 
@@ -16,8 +16,9 @@ Instead, enforce a strict **Two-Layer Hybrid Architecture** inside the zoomable 
    - Separate floor geometries using `<g data-fp-svg-layer="1">`, `<g data-fp-svg-layer="2" style="display:none">`, etc.
 
 2. **Layer 2 — Native HTML Interactive Overlay (`<div class="av-fp-layer" data-fp-layer="1">`):**
-   - Every room title (`<span>`), climate/telemetry readout (`<span data-join-string="...">`), status LED (`<span data-join-digital="...">`), device toggle button (`<button data-join-digital="..." data-latch data-local>`), and nested sub-widget (`.av-card`, `[data-rotary-dimmer]`) MUST be a **native HTML element** positioned with `position: absolute; left: ...px; top: ...px;` inside `[data-fp-layer="N"]`.
+   - Every room title (`<span>`), climate/telemetry readout (`<span data-join-string="...">` or `<span data-readout-for="..." data-precision="1" data-suffix=" °C">`), status LED (`<span data-join-digital="...">`), device toggle button (`<button data-join-digital="..." data-latch data-local>`), and nested sub-widget (`.av-card`, `[data-rotary-dimmer]`) MUST be a **native HTML element** positioned with `position: absolute; left: ...px; top: ...px;` inside `[data-fp-layer="N"]`.
    - This guarantees 100% compatibility with **Panel Editor** (`Ctrl+D` duplication with automatic conflict-free join assignment, mouse dragging, resizing, and Join Badges `J`).
+
 ---
 
 ### 2. EDITOR & JOIN VISIBILITY RULES
@@ -39,7 +40,6 @@ Instead, enforce a strict **Two-Layer Hybrid Architecture** inside the zoomable 
      - SVG geometry: `<g data-fp-svg-layer="1">`
      - Controls layer: `<div class="av-fp-layer" data-fp-layer="1">`
    - The driver must dynamically query all `[data-fp-floor-btn]`, `[data-fp-svg-layer]`, and `[data-fp-layer]` inside `root` so engineers can add 3rd/4th floors simply by duplicating HTML blocks without touching JavaScript.
-
 ---
 
 ### 3. TOUCH-SAFE PAN, PINCH-ZOOM & NESTED WIDGET PROTECTION
@@ -48,7 +48,7 @@ Instead, enforce a strict **Two-Layer Hybrid Architecture** inside the zoomable 
    - Match `.av-fp-stage` pixel dimensions (`width` and `height`) to the viewport's inner area (e.g., `608×380` inside a `640px` card) so scale `1.0` displays the entire floorplan without clipping while allowing `±40px` elastic panning and `0.85×–2.5×` zoom.
 
 2. **Nested Sub-Widget & Pointer-Capture Protection (MANDATORY):**
-   - Engineers frequently nest rotary dimmers (`[data-rotary-dimmer]`), sliders, or sub-cards (`.av-card`) inside room layers.
+   - Engineers frequently nest rotary dimmers (`[data-rotary-dimmer]`), sliders, step buttons (`.av-step`), or sub-cards (`.av-card`) inside room layers.
    - In the viewport's `pointerdown` listener, you MUST abort panning and skip `setPointerCapture()` whenever the gesture originates on any interactive control or nested card:
      ```javascript
      if(document.body.classList.contains('pe-editing')) return;
@@ -75,10 +75,10 @@ Instead, enforce a strict **Two-Layer Hybrid Architecture** inside the zoomable 
    - **Strict Quote Safety inside `onload`:** Write `onload="..."` as a single line with **no double quotes (`"`)** and **no escaped single quotes (`\'`)** inside CSS selectors. In global `document.querySelectorAll(...)` listeners, match unquoted data attributes (e.g., `document.querySelectorAll('[data-fp-viewport]')`) and walk up via `.closest('[data-widget]')` so repeated JSON serialization never corrupts selectors.
    - Guard per-instance setup with `if(!root || !root.closest('#panel-stage') || root.__fpReady) return; root.__fpReady = true;` (so detached preview buffers during library insertion never initialize early) and global listeners with `window.__avFpBound`.
 
-
-2. **Bidirectional Floor Tab Sync (`av:digital` RX):**
+2. **Bidirectional Floor Tab Sync (`av:digital` RX) & Arbitrary Analog Telemetry (`-65535..65535`):**
    - Listen to `av:digital` and `av:rebuild` to re-initialize cloned floorplan instances and update the active device counter (`curLayer.querySelectorAll('.av-fp-btn.is-active').length`).
    - When `av:digital` fires with `value === 1` for a join matching one of `root`'s `[data-fp-floor-btn]` tabs, automatically update `root.setAttribute('data-floor', btn.getAttribute('data-fp-floor-btn'))` before calling `syncUI()` so external controller feedback switches the active floor layer as well as the tab highlight.
+   - Room telemetry indicators and meters inside `[data-fp-layer]` support arbitrary analog ranges within **`-65535..65535`** (e.g., `<div class="av-meter" data-join-analog="room.1.db" data-min="-80" data-max="12">` or `<span data-readout-for="room.1.temp" data-precision="1" data-suffix=" °C">`).
 
 3. **Theme Tokens & Offline Policy:**
    - Use only built-in CSS variables (`var(--bg0)`, `var(--bg1)`, `var(--card)`, `var(--line)`, `var(--ink)`, `var(--dim)`, `var(--teal)`, `var(--blue)`, `var(--amber)`). Never hardcode HEX colors or external URLs (`http://`, `https://`).

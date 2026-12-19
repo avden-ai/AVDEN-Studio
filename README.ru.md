@@ -31,33 +31,33 @@
 ## Структура репозитория
 
 ```text
-├── av-core.js                        # Ядро рантайма v3.2.1 (транспорты, биндинги, touch-safe списки, маршрутизация)
-├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.4.9 (переключатель RU / EN в шапке)
+├── av-core.js                        # Ядро рантайма v3.2.2 (транспорты, биндинги, signed 16-bit, touch-safe списки)
+├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.5.0 (переключатель RU / EN в шапке)
 ├── tailwindcss.js                    # Локальный JIT-компилятор Tailwind CSS v3.4.17 (MIT)
 │
 ├── index_01.html … index_07.html     # Готовые дизайн-темы и примеры панелей
-├── multi_state_button_demo.html      # Демо и песочница многосостоянийных кнопок (AVStates)
+├── multi_state_button_demo.html      # Демо и песочница кнопок с несколькими состояниями (AVStates)
 ├── nodered_demo.html                 # Интерактивная демо-панель для работы с Node-RED
 ├── nodered_demo_flow.json            # Готовый флоу для импорта в Node-RED (роутер и логика всех подсистем)
 │
-├── AV-FULL-PANEL-SKILL.md            # Промпт генерации целого проекта с нуля (EN)
-├── AV-TEMPLATE-SKILL.md              # Промпт генерации фирменного каркаса template.html (EN)
-├── AV-SCREEN.md                      # Промпт генерации страниц и диалогов (EN)
-├── AV-WIDGET.md                      # Промпт генерации автономных виджетов (EN)
-├── AV-SMART-WIDGET.md                # Промпт генерации автономных JS+SVG смарт-виджетов (EN)
+├── AV-FULL-PANEL-SKILL.md            # Промпт генерации целого проекта с нуля
+├── AV-TEMPLATE-SKILL.md              # Промпт генерации фирменного каркаса template.html
+├── AV-SCREEN.md                      # Промпт генерации страниц и диалогов
+├── AV-WIDGET.md                      # Промпт генерации автономных виджетов
+├── AV-SMART-WIDGET.md                # Промпт генерации автономных JS+SVG смарт-виджетов
 │
-├── smart-widgets/                    # Библиотека готовых смарт-виджетов и рецепты промптов (EN)
+├── smart-widgets/                    # Библиотека готовых смарт-виджетов и рецепты промптов
 │   ├── README.md                     # Руководство по генерации смарт-виджетов и Universal Prompt Wrapper
 │   ├── av-components-pack.json       # Готовый пакет из 10 базовых смарт-виджетов для импорта
 │   ├── widget-prompt-recipes.md      # 10 рецептов промптов для базового пакета виджетов
 │   ├── widget-join-map-examples.md   # Справочник сигналов (D/A/S) и настраиваемых data-* атрибутов
 │   └── extra/                        # Дополнительные виджеты (выпадающее меню, вольтметр, 10-полосный EQ, фейдеры)
 │
-├── interactive-floorplans/           # Движок многоэтажных интерактивных планов, шаблоны и промпты (EN)
+├── interactive-floorplans/           # Движок многоэтажных интерактивных планов, шаблоны и промпты
 │   ├── README.md                     # Обзор пакета планов этажей и быстрый старт
 │   ├── CUSTOMIZATION_GUIDE.md        # Пошаговое руководство: замена SVG/картинок, добавление этажей, масштабирование
-│   ├── AV-FLOORPLAN-WIDGET.md        # Промпт генерации многоэтажных интерактивных планов (EN)
-│   ├── AV-NESTED-SUBWIDGET.md        # Промпт компактных мини-виджетов для размещения внутри комнат (EN)
+│   ├── AV-FLOORPLAN-WIDGET.md        # Промпт генерации многоэтажных интерактивных планов
+│   ├── AV-NESTED-SUBWIDGET.md        # Промпт компактных мини-виджетов для размещения внутри комнат
 │   ├── estate-floorplan-en.json      # Готовый 3-слойный шаблон для импорта (1st Floor, 2nd Floor, Yard)
 │   └── mini-rotary-dimmer-96.json    # Компактный поворотный диммер 96×96 для встраивания в комнаты
 │
@@ -72,29 +72,14 @@
     ├── AVDEN_QuickStart.html         # Краткое руководство инженера (EN)
     ├── AVDEN_QuickStart.ru.html      # Краткое руководство инженера (RU)
     │
-    ├── addons/                       # Готовые модульные экраны и виджеты для вставки (EN)
-    │   ├── starter_all_screens.html
-    │   ├── 01_screen_climate.txt
-    │   ├── 02_screen_audio_mixer.txt
-    │   ├── 03_screen_video_matrix.txt
-    │   ├── 04_screen_ptz_cameras.txt
-    │   ├── 05_screen_vks_call.txt
-    │   └── 06_widget_screen.txt
-    │
-    └── ru/                           # Русскоязычные версии LLM-промптов и аддонов
-        ├── AV-FULL-PANEL-SKILL.ru.md
-        ├── AV-TEMPLATE-SKILL.ru.md
-        ├── AV-SCREEN.ru.md
-        ├── AV-WIDGET.ru.md
-        └── addons/
-            ├── starter_all_screens.ru.html
-            ├── 01_screen_climate.txt
-            ├── 02_screen_audio_mixer.txt
-            ├── 03_screen_video_matrix.txt
-            ├── 04_screen_ptz_cameras.txt
-            ├── 05_screen_vks_call.txt
-            └── 06_widget_screen.txt
-
+    └── addons/                       # Готовые модульные экраны и виджеты для вставки
+        ├── starter_all_screens.html
+        ├── 01_screen_climate.txt
+        ├── 02_screen_audio_mixer.txt
+        ├── 03_screen_video_matrix.txt
+        ├── 04_screen_ptz_cameras.txt
+        ├── 05_screen_vks_call.txt
+        └── 06_widget_screen.txt
 
 ```
 
@@ -190,11 +175,12 @@
    `{"type":"digital","join":"page.audio","value":1}`
 2. **Сделать кнопку визуально активной:**
    `{"type":"digital","join":"222","value":1}`
-3. **Установить слайдер на 17%:**
-   `{"type":"analog","join":"2","value":17}`
+3. **Произвольные аналоговые диапазоны (`-65535..65535`) и точность вывода:** слайдеры (`<input type="range">`) и текстовые индикаторы (`[data-readout-for]`) поддерживают любую шкалу в пределах `-65535..65535` (например, `0..100%`, `-80..12 dB`, `0..300 V`, `0..65535` для Crestron 16-bit) через атрибуты `min`, `max`, `step`, `data-min`, `data-max`, `data-precision` и `data-suffix`. При работе с Crestron ядро автоматически распознаёт отрицательную шкалу (`min < 0` / `data-min < 0`) и конвертирует знаковые 16-битные числа (`Format = 1d`, `-32768..32767`) в обе стороны:
+   `{"type":"analog","join":"dsp.gain","value":-12.5}`
 4. **Управление видимостью (`Visibility Join`):** если в редакторе для элемента задан `data-visibility-join`, его можно скрывать и показывать значениями `0` и `1` (`{"type":"digital","join":"...","value":0}`).
 5. **Кнопки с несколькими состояниями (`AVStates`):** текущий визуальный вид переключается через их `Analog Join` (`{"type":"analog","join":"...","value":2}`).
-6. **Индикаторы уровня сигнала (`.av-meter`):** привязываются напрямую через `Analog Join` (`data-join-analog="..."`, например `{"type":"analog","join":"mic.1.level","value":68}`); для вертикальной шкалы с заполнением снизу вверх добавьте на `.av-meter` атрибут `data-meter-axis="y"`.
+6. **Индикаторы уровня (`.av-meter`) и кнопки шага с автоповтором (`.av-step`):** привязывайте шкалы через `data-join-analog="..."` с произвольными границами (`data-min="-80" data-max="12"`; добавьте `data-meter-axis="y"` для вертикальной шкалы снизу вверх). Кнопки `.av-step` / `[data-repeat]` работают в двух режимах: отправляют цифровые импульсы по `data-join-digital` или напрямую изменяют аналоговый сигнал по `data-step-for="dsp.gain"` с шагом `data-step="-0.5"` (или `+5`, `-10`, `+1000`); время удержания до старта и интервал повтора настраиваются индивидуально через `data-repeat-delay` и `data-repeat-rate` (в мс).
+
 
 ## Управление адресной книгой и списками по WebSocket
 

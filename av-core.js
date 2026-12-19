@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.2.1 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.2 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -27,7 +27,7 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.2.0):
+   RELEASE NOTES (v3.2.2):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
@@ -49,11 +49,57 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.2.1';
+  var CORE_VERSION = '3.2.2';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
+
   var MAX_OUTBOX = 80;
+  var ANALOG_MIN_LIMIT = -65535;
+  var ANALOG_MAX_LIMIT = 65535;
+
+  function clampAnalog(v) {
+    var n = Number(v);
+    if (isNaN(n)) return 0;
+    return clamp(n, ANALOG_MIN_LIMIT, ANALOG_MAX_LIMIT);
+  }
+
+  function getAnalogBounds(j) {
+    var min = NaN, max = NaN, step = NaN;
+    var ranges = domIndex.range.get(j) || [];
+    for (var i = 0; i < ranges.length; i++) {
+      var r = ranges[i];
+      if (isNaN(min) && r.hasAttribute('min')) min = Number(r.getAttribute('min'));
+      if (isNaN(max) && r.hasAttribute('max')) max = Number(r.getAttribute('max'));
+      if (isNaN(step) && r.hasAttribute('step')) step = Number(r.getAttribute('step'));
+    }
+    var meters = domIndex.meter.get(j) || [];
+    for (var m = 0; m < meters.length; m++) {
+      var el = meters[m].host || meters[m].fill;
+      if (!el) continue;
+      if (isNaN(min) && el.hasAttribute('data-min')) min = Number(el.getAttribute('data-min'));
+      if (isNaN(max) && el.hasAttribute('data-max')) max = Number(el.getAttribute('max'));
+    }
+    if (isNaN(min)) min = 0;
+    if (isNaN(max)) max = 100;
+    if (isNaN(step) || step <= 0) step = 1;
+    return { min: clampAnalog(min), max: clampAnalog(max), step: step };
+  }
+
+  function stepPrecision(step) {
+    var s = String(step);
+    var dot = s.indexOf('.');
+    return dot >= 0 ? (s.length - dot - 1) : 0;
+  }
+
+  function roundByStep(val, step) {
+    var p = stepPrecision(step);
+    if (p <= 0) return Math.round(val);
+    var k = Math.pow(10, p);
+    return Math.round(val * k) / k;
+  }
+
+
 
   var state = {
     version: CORE_VERSION,
@@ -426,7 +472,7 @@ var OUTBOX_TTL_MS = 2000;
     document.querySelectorAll('[data-join-analog],[data-analog-join],[data-readout-for],[data-brightness-for],[data-state-join]')
       .forEach(function (el) {
         push(el, getAnalogJoin(el), 'analog');
-        push(el, getAttr(el, ['data-readout-for', 'data-brightness-for', 'data-state-join']), 'analog');
+        push(el, getAttr(el, ['data-readout-for', 'data-brightness-for', 'data-state-join', 'data-step-for']), 'analog');  
       });
 
     document.querySelectorAll('[data-join-string],[data-text-join],[data-join-placeholder],[data-char-join]')
@@ -448,10 +494,18 @@ var OUTBOX_TTL_MS = 2000;
   function resubscribe() {
     if (driverApi && typeof driverApi.subscribe === 'function') driverApi.subscribe(collectJoinRefs(), resolveOut, onDriverRx);
   }
+
   function onDriverRx(crType, n, raw) {
     resolveIn(crType, n).forEach(function (t) {
       if (crType === 'b') receiveControlSignal('digital', t.name, raw ? 1 : 0);
-      else if (crType === 'n') receiveControlSignal('analog', t.name, Number(raw) / (t.scale || 1));
+      else if (crType === 'n') {
+        var numVal = Number(raw);
+        var bounds = getAnalogBounds(t.name);
+        if (bounds.min < 0 && numVal > 32767) {
+          numVal = numVal - 65536;
+        }
+        receiveControlSignal('analog', t.name, clampAnalog(numVal / (t.scale || 1)));
+      }
       else {
         var str = raw == null ? '' : fixUtf8FromLatin1(String(raw));
         var routed = false;
@@ -468,6 +522,7 @@ var OUTBOX_TTL_MS = 2000;
 
 
 
+
   function resetOnReconnect() {
     // 1. Digital: сбрасываем в 0 всё, кроме системных, экранов/диалогов и элементов с data-local
     Object.keys(state.digital).forEach(function (j) {
@@ -479,15 +534,18 @@ var OUTBOX_TTL_MS = 2000;
       if (!hasLocal) setDigital(j, 0);
     });
 
-    // 2. Analog: возвращаем слайдеры к исходному value из разметки (или в 0), остальные аналоговые — в 0
+    // 2. Analog: возвращаем слайдеры к исходному value из разметки (или в min шкалы)
     Object.keys(state.analog).forEach(function (j) {
       var ranges = domIndex.range.get(j) || [];
-      var defVal = 0;
+      var bounds = getAnalogBounds(j);
+      var defVal = bounds.min;
       if (ranges.length && ranges[0].hasAttribute('value')) {
-        defVal = Number(ranges[0].getAttribute('value')) || 0;
+        defVal = Number(ranges[0].getAttribute('value'));
+        if (isNaN(defVal)) defVal = bounds.min;
       }
       setAnalog(j, defVal);
     });
+
 
     // 3. String: возвращаем исходный текст из data-pe-init-text (или ""), не трогая часы и статус
     Object.keys(state.string).forEach(function (j) {
@@ -892,13 +950,20 @@ function connect(cfg) {
       publish: function (msg, r) {
         if (!window.CrComLib) throw new Error('no CrComLib');
         if (r.t === 'b') window.CrComLib.publishEvent('b', r.n, toBool(msg.value));
-        else if (r.t === 'n') window.CrComLib.publishEvent('n', r.n, Math.round((Number(msg.value) || 0) * (r.scale || 1)));
+        else if (r.t === 'n') {
+          var scaled = Math.round((Number(msg.value) || 0) * (r.scale || 1));
+          if (scaled < 0 && scaled >= -32768) {
+            scaled = 65536 + scaled;
+          }
+          window.CrComLib.publishEvent('n', r.n, clamp(scaled, 0, ANALOG_MAX_LIMIT));
+        }
         else {
           var payload = (String(msg.type).toLowerCase() === 'smart' && msg.value != null && typeof msg.value === 'object')
             ? JSON.stringify(msg.value) : (msg.value == null ? '' : String(msg.value));
           window.CrComLib.publishEvent('s', r.n, payload);
         }
       },
+
       subscribe: function (refs, resolve, onRx) {
         if (!window.CrComLib) return;
         var seen = new Set();
@@ -1041,44 +1106,54 @@ state: function () {
   function setAnalog(join, val) {
     var j = normJoin(join);
     if (!j) return;
-    var num = Number(val); if (isNaN(num)) num = 0;
+    var num = clampAnalog(val);
     state.analogRaw[j] = num;
-    var clamped = clamp(num, 0, 100);
-    state.analog[j] = clamped;
+    state.analog[j] = num;
+
+    var bounds = getAnalogBounds(j);
+    var pct = bounds.max > bounds.min
+      ? clamp(((num - bounds.min) / (bounds.max - bounds.min)) * 100, 0, 100)
+      : 0;
 
     var ranges = domIndex.range.get(j) || [];
     var isDragging = false;
     for (var r = 0; r < ranges.length; r++) {
       if (ranges[r]._dragging) { isDragging = true; continue; }
       if (!ranges[r].isConnected) continue;
-      var min = Number(ranges[r].min || 0), max = Number(ranges[r].max || 100);
+      var min = ranges[r].hasAttribute('min') ? Number(ranges[r].min) : bounds.min;
+      var max = ranges[r].hasAttribute('max') ? Number(ranges[r].max) : bounds.max;
       var shown = clamp(num, min, max);
       ranges[r].value = String(shown);
-      var pct = max > min ? ((shown - min) / (max - min)) * 100 : 0;
-      ranges[r].style.setProperty('--fill', clamp(pct, 0, 100) + '%');
+      var rPct = max > min ? ((shown - min) / (max - min)) * 100 : 0;
+      ranges[r].style.setProperty('--fill', clamp(rPct, 0, 100) + '%');
     }
 
     if (!isDragging) {
-      var txt = String(Math.round(num));
+      var rounded = roundByStep(num, bounds.step);
+      var txt = String(rounded);
       (domIndex.ro.get(j) || []).forEach(function (el) {
-        if (el.isConnected && !isLockedText(el)) el.textContent = txt + (el.getAttribute('data-suffix') || '');
+        if (!el.isConnected || isLockedText(el)) return;
+        var pAttr = el.getAttribute('data-precision');
+        var outTxt = pAttr != null && pAttr !== '' ? num.toFixed(Math.max(0, Number(pAttr) || 0)) : txt;
+        el.textContent = outTxt + (el.getAttribute('data-suffix') || '');
       });
-      var ratio = clamped / 100;
+      var ratio = pct / 100;
       (domIndex.meter.get(j) || []).forEach(function (m) {
         if (!m.fill.isConnected) return;
-        m.fill.style.setProperty('--meter', clamped + '%');
+        m.fill.style.setProperty('--meter', pct + '%');
         m.fill.style.transform = (m.vert ? 'scaleY(' : 'scaleX(') + ratio + ')';
-        m.fill.classList.toggle('is-live', clamped > 0);
+        m.fill.classList.toggle('is-live', pct > 0);
       });
     }
 
     (domIndex.bright.get(j) || []).forEach(function (el) {
-      if (el.isConnected) el.style.filter = 'brightness(' + (0.45 + clamped / 100 * 0.75).toFixed(2) + ')';
+      if (el.isConnected) el.style.filter = 'brightness(' + (0.45 + (pct / 100) * 0.75).toFixed(2) + ')';
     });
     if (window.AVStates && typeof window.AVStates.rx === 'function') window.AVStates.rx(j, Math.round(num));
     else (domIndex.state.get(j) || []).forEach(function (el) { if (el.isConnected) applyMultiStateLocal(el, Math.round(num)); });
     emit('analog', { join: j, value: num });
   }
+
 
   function setString(join, text) {
     var j = normJoin(join);
@@ -1350,7 +1425,7 @@ state: function () {
       var isVert = el.dataset.meterAxis === 'y' || fill.dataset.meterAxis === 'y' || el.classList.contains('av-meter--v');
       var arr = domIndex.meter.get(j);
       if (arr && arr.some(function (item) { return item.fill === fill; })) return;
-      pushIdx(domIndex.meter, j, { fill: fill, vert: isVert });
+      pushIdx(domIndex.meter, j, { host: el, fill: fill, vert: isVert });
     });
 
 
@@ -1426,6 +1501,37 @@ state: function () {
   }
 
 
+  function parseStepDelta(el, bounds) {
+    var raw = el.getAttribute('data-step');
+    if (raw != null && raw.trim() !== '') {
+      var n = Number(raw.trim().replace('−', '-'));
+      if (!isNaN(n) && n !== 0) return n;
+    }
+    var txt = (el.textContent || '').trim().replace('−', '-').replace('–', '-');
+    var m = txt.match(/^([+-]?\d+(?:\.\d+)?)/);
+    if (m) {
+      var parsed = Number(m[1]);
+      if (!isNaN(parsed) && parsed !== 0) return parsed;
+    }
+    if (txt.indexOf('-') >= 0) return -(bounds.step || 1);
+    return bounds.step || 1;
+  }
+
+  function applyAnalogStep(el) {
+    var aj = getAnalogJoin(el) || normJoin(el.getAttribute('data-step-for'));
+    if (!aj) return false;
+    var bounds = getAnalogBounds(aj);
+    var delta = parseStepDelta(el, bounds);
+    var cur = state.analogRaw[aj] != null ? Number(state.analogRaw[aj]) : bounds.min;
+    var next = roundByStep(clamp(cur + delta, bounds.min, bounds.max), Math.abs(delta) < 1 ? Math.abs(delta) : bounds.step);
+    next = clampAnalog(next);
+    setAnalog(aj, next);
+    sendControlSignal('analog', aj, next);
+    return true;
+  }
+
+
+
   function bindButtons() {
     var sel = 'button,[role="button"],[data-join-digital],[data-digital-join],[data-cmd-join],[data-nav],[data-nav-back],[data-nav-dialog],[data-screensaver],#splash';
     document.querySelectorAll(sel).forEach(function (el) {
@@ -1485,6 +1591,13 @@ state: function () {
           }, 3000);
           return;
         }
+
+
+        if ((el.classList.contains('av-step') || el.hasAttribute('data-repeat')) && applyAnalogStep(el)) {
+          return;
+        }
+
+
         if (digJoin) {
           if (isLatch) {
             var next = state.digital[digJoin] ? 0 : 1;
@@ -1600,14 +1713,21 @@ state: function () {
 
       function paint() {
         var j = inp._sliderJoin;
-        var v = Number(inp.value || 0), min = Number(inp.min || 0), max = Number(inp.max || 100);
+        var v = Number(inp.value || 0);
+        var min = inp.hasAttribute('min') ? Number(inp.min) : 0;
+        var max = inp.hasAttribute('max') ? Number(inp.max) : 100;
+        var step = inp.hasAttribute('step') ? (Number(inp.step) || 1) : 1;
         var pct = max > min ? clamp(((v - min) / (max - min)) * 100, 0, 100) : 0;
         inp.style.setProperty('--fill', pct + '%');
         if (j) {
-          var txt = String(Math.round(v));
+          var txt = String(roundByStep(v, step));
           for (var i = 0; i < inp._readouts.length; i++) {
-            inp._readouts[i].textContent = txt + (inp._readouts[i].getAttribute('data-suffix') || '');
+            var ro = inp._readouts[i];
+            var pAttr = ro.getAttribute('data-precision');
+            var outTxt = pAttr != null && pAttr !== '' ? v.toFixed(Math.max(0, Number(pAttr) || 0)) : txt;
+            ro.textContent = outTxt + (ro.getAttribute('data-suffix') || '');
           }
+
           var ratio = pct / 100;
           for (var m = 0; m < inp._meters.length; m++) {
             var item = inp._meters[m];
@@ -1619,7 +1739,13 @@ state: function () {
       }
       inp._paint = paint;
       paint();
-      if (join && state.analog[join] == null) state.analog[join] = Number(inp.value || 0);
+      
+      if (join && state.analog[join] == null) {
+        var initV = clampAnalog(inp.value || 0);
+        state.analog[join] = initV;
+        state.analogRaw[join] = initV;
+      }
+
 
       inp.addEventListener('pointerdown', function () { inp._dragging = true; });
       ['pointerup', 'pointercancel', 'blur'].forEach(function (ev) {
@@ -1634,9 +1760,14 @@ state: function () {
             paint();
           });
         }
+
+
         var j = inp._sliderJoin; if (!j) return;
-        var val = Number(inp.value);
+        var val = clampAnalog(inp.value);
         state.analog[j] = val;
+        state.analogRaw[j] = val;
+
+
         var now = Date.now();
         clearTimeout(flushTimer);
         if (now - last >= 40) {
@@ -1658,8 +1789,9 @@ state: function () {
         var j = inp._sliderJoin; if (!j) return;
         clearTimeout(flushTimer);
         last = Date.now();
-        var val = Number(inp.value);
+        var val = clampAnalog(inp.value);
         state.analog[j] = val;
+        state.analogRaw[j] = val;
         sendControlSignal('analog', j, val);
       });
     });
@@ -2397,14 +2529,20 @@ function rtInstallStepRepeat() {
   function tick() {
     if (!btn || !btn.isConnected || btn.disabled || document.body.classList.contains('pe-editing')) { stop(); return; }
     if (!inside(btn, lastX, lastY)) { stop(); return; }
-    var j = getDigitalJoin(btn);
+
     var hasStates = btn.hasAttribute('data-states');
-    if (j && !hasStates && !btn.hasAttribute('data-latch')) {
-      sendControlSignal('digital', j, 1);
-      setTimeout(function () { sendControlSignal('digital', j, 0); }, pulseMs);
+    var handledAnalog = applyAnalogStep(btn);
+    if (!handledAnalog) {
+      var j = getDigitalJoin(btn);
+      if (j && !hasStates && !btn.hasAttribute('data-latch')) {
+        sendControlSignal('digital', j, 1);
+        setTimeout(function () { sendControlSignal('digital', j, 0); }, pulseMs);
+      }
     }
     if (!hasStates) playFeedbackSound('tick');
     try { btn.click(); } catch (e) {}
+
+
   }
   document.addEventListener('pointerdown', function (e) {
     if (document.body.classList.contains('pe-editing')) return;
