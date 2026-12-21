@@ -7,7 +7,7 @@
 > **Project:** AVDEN-Studio · **Author & Architect:** Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич) · 2026
 
 ---
-<img width="800" height="413" alt="workflow" src="https://github.com/user-attachments/assets/e4d816fd-4b8a-455f-85e2-709aeb0e8a98" />
+<img width="640" height="330" alt="workflow1" src="https://github.com/user-attachments/assets/fe27efc7-67ea-4059-b385-6dfc08b8b6e8" />
 
 
 ## Philosophy & Key Features
