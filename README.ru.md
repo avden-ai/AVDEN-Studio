@@ -7,7 +7,8 @@
 > **Проект:** AVDEN-Studio · **Автор и создатель архитектуры:** Вяхирев Алексей Алексеевич (Alexey A. Vyakhirev) · 2026
 
 ---
-<img width="1920" height="1034" alt="edit" src="https://github.com/user-attachments/assets/b434fc85-0efb-496e-aa33-38c020af47d0" />
+<img width="800" height="413" alt="workflow" src="https://github.com/user-attachments/assets/70981c0a-2e7c-4ce0-aa33-473d8a538c64" />
+
 
 ## Философия и ключевые особенности
 
