@@ -65,6 +65,13 @@ When a sub-widget sits inside a zoomable/pannable floorplan layer (`[data-fp-lay
    - Use only built-in CSS theme tokens (`var(--bg0)`, `var(--bg1)`, `var(--card)`, `var(--card2)`, `var(--line)`, `var(--ink)`, `var(--dim)`, `var(--faint)`, `var(--teal)`, `var(--blue)`, `var(--amber)`, `var(--red)`, `var(--green)`).
    - Never hardcode HEX colors or external URLs (`http://`, `https://`).
 
+4. **Strict Slider vs. Level Meter Independence & Compact Control Layout:**
+   - **Never Pair Unrequested Controls:** Sliders (`<input type="range">`) and level meters (`.av-meter`) are **completely independent controls**. Never automatically place a level meter under a slider (or a slider next to a meter) unless the specification explicitly asks for both. Each control scales strictly by its own `data-join-analog` and its own bounds (`min`/`max` or `data-min`/`data-max`), synchronizing only when both share the exact same `data-join-analog`.
+   - **Literal Orientation & Button Order:** Follow the requested control type and orientation literally:
+     - **Horizontal layout (left to right):** `[Mute button (far left)]` → `[Decrement button −]` → `[Horizontal Slider OR Horizontal Meter]` → `[Increment button +]`.
+     - **Vertical layout (top to bottom, level increases from bottom to top):** `[Optional Readout]` → `[Increment button + (top)]` → `[Vertical Slider (inside .vslider-wrap with explicit height) OR Vertical Meter (data-meter-axis="y")]` → `[Decrement button − (below)]` → `[Mute button (bottom)]`.
+   - **Auto-Repeat Step Buttons:** Give all `−` and `+` buttons the **`av-step`** class (or `data-repeat`) and bind them identically for sliders or meters via `data-step-for` + `data-step` or a unique `data-join-digital`.
+
 ---
 
 ### 4. OUTPUT FORMAT

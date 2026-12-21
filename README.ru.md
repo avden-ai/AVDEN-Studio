@@ -31,8 +31,8 @@
 ## Структура репозитория
 
 ```text
-├── av-core.js                        # Ядро рантайма v3.2.2 (транспорты, биндинги, signed 16-bit, touch-safe списки)
-├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.5.0 (переключатель RU / EN в шапке)
+├── av-core.js                        # Ядро рантайма v3.2.3 (транспорты, биндинги, signed 16-bit, touch-safe списки)
+├── panel-editor.js                   # Двуязычный WYSIWYG-редактор v4.5.1 (переключатель RU / EN в шапке)
 ├── tailwindcss.js                    # Локальный JIT-компилятор Tailwind CSS v3.4.17 (MIT)
 │
 ├── index_01.html … index_07.html     # Готовые дизайн-темы и примеры панелей

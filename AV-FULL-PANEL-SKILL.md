@@ -126,21 +126,24 @@ Never use deprecated aliases (`data-digital-join`, `data-cmd-join`, `data-analog
 * Channel container: `<div data-channel data-mute-join="mic.1.mute">` — on RX `1`, the runtime applies the `is-muted` class.
 * Mute button / Toggle switch: `<button type="button" class="av-mute" data-join-digital="mic.1.mute" data-active-style="danger" data-initial="0">` (or `<button type="button" class="av-toggle" role="switch" data-join-digital="display.power">`).
 
-4.7. **Slider (Horizontal & Vertical), Arbitrary Ranges (`-65535..65535`) & Step Auto-Repeat:**
-* `data-join-analog` is placed directly on the `<input type="range">` element (for sliders) or on `.av-meter` / `.av-meter-fill` (for VU level meters)—NEVER on a generic outer wrapper!
-* **Arbitrary Ranges, Precision & Crestron Signed 16-bit:** `av-core.js` supports any analog range within **`-65535` to `65535`** (e.g., `0..100%`, `-80..12` dB, `0..300` V, `0..65535` 16-bit Crestron). When `min < 0` (or `data-min < 0` on `.av-meter` / `[data-readout-for]`), Crestron signed 16-bit values (`Format = 1d`, `-32768..32767`) are converted automatically. Set `min`, `max`, and `step` (use integer `step="1"` for Crestron dB scales, or fractional steps like `0.5` for WebSocket/Node-RED) on `<input type="range">`, and add `data-precision="1"` on `[data-readout-for]` when displaying decimals.
-* **Step Buttons (`av-step` / `data-repeat`):** give step buttons the **`av-step`** class or **`data-repeat`** attribute (default `450ms` initial delay, `140ms` interval; customizable per button via `data-repeat-delay` and `data-repeat-rate`). You can bind them in two ways:
-  * **Direct analog step (`data-step-for` + `data-step`):** updates and sends the analog join directly using `data-step` (e.g., `-5`, `+5`, `-0.5`, `+1000`; if `data-step` is omitted, the runtime parses the numeric value from the button label):
-```html
-<button type="button" class="av-step av-btn" data-step-for="dsp.gain" data-step="-0.5"><span>−0.5</span></button>
-<input type="range" class="av-range" min="-80" max="12" step="0.5" value="-12" data-join-analog="dsp.gain" style="--fill:73.9%">
-<span data-readout-for="dsp.gain" data-precision="1" data-suffix=" dB">-12.0 dB</span>
-<button type="button" class="av-step av-btn" data-step-for="dsp.gain" data-step="0.5"><span>+0.5</span></button>
-```
-  * **Digital pulse step (`data-join-digital`):** sends a `1`/`0` digital pulse to the controller on each step tick (`<button type="button" class="av-step av-btn" data-join-digital="vol.main.down"><span>−5</span></button>`).
-* **Track CSS:** render the progress fill using `background: linear-gradient(90deg, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%))`.
-* **Vertical slider:** wrap `<input type="range">` inside `<div class="vslider-wrap">`, rotate the input via `transform: rotate(-90deg)`, and set track length via `width: var(--vlen, 160px)`.
-* **VU Meter (with custom range):** `<div class="av-meter" data-join-analog="mic.1.level" data-min="-80" data-max="12"><div class="av-meter-fill"></div></div>` (if `data-min`/`data-max` are omitted, it inherits `min`/`max` from the matching `<input type="range">` or defaults to `0..100`; for vertical bottom-to-top meters, add `data-meter-axis="y"` and explicit dimensions on `.av-meter`, e.g., `style="width:12px;height:160px"`).
+4.7. **Sliders & Level Meters (Horizontal & Vertical), Arbitrary Ranges (`-65535..65535`) & Step Auto-Repeat:**
+* **Strict Independence & Literal Specification Adherence:**
+  * Sliders (`<input type="range">`) and level meters (`.av-meter`) are **completely independent controls**. **NEVER** automatically place a level meter under a slider or add a slider next to a meter unless the specification/mockup explicitly asks for both.
+  * Each control scales and fills strictly according to its own `data-join-analog` and its own bounds (`min`/`max` on `<input type="range">`; `data-min`/`data-max` on `.av-meter`, defaulting to `0..100`). A slider and a meter move together **ONLY** if they are explicitly assigned the exact same `data-join-analog`.
+  * Follow the requested control layout and orientation literally (horizontal vs. vertical, slider vs. bar, and exact button placement).
+* **Control Placement Order (Applies Identically to Both Sliders and Level Meters):**
+  * **Horizontal layout (left to right):** `[Mute button (far left)]` → `[Decrement button −]` → `[Horizontal Slider OR Horizontal Meter]` → `[Increment button +]` (plus optional `[Readout]` label).
+  * **Vertical layout (top to bottom, level increases from bottom to top):** `[Optional Readout]` → `[Increment button + (top)]` → `[Vertical Slider OR Vertical Meter]` → `[Decrement button − (below)]` → `[Mute button (bottom)]`.
+* **Step Buttons (`av-step` / `data-repeat`):**
+  * Give all `−` and `+` buttons the **`av-step`** class (or **`data-repeat`** attribute) for automatic press-and-hold repeat (`450ms` delay, `140ms` interval; customizable via `data-repeat-delay` and `data-repeat-rate`).
+  * Bind step buttons identically for sliders or meters via **direct analog step** (`data-step-for="<analog-join>"` + `data-step="-1"` / `data-step="1"`) OR via **digital pulse** (`data-join-digital="..."`).
+* **Horizontal Slider & Meter Markup:**
+  * Slider: `<input type="range" class="av-range" min="-80" max="12" step="1" value="-12" data-join-analog="dsp.gain" style="--fill:73.9%">` (render progress fill in CSS via `background: linear-gradient(90deg, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%))`).
+  * Meter: `<div class="av-meter" data-join-analog="mic.1.level" data-min="-80" data-max="12"><div class="av-meter-fill"></div></div>`.
+* **Vertical Slider & Meter Markup (Bottom-to-Top Fill):**
+  * **Vertical Slider:** wrap `<input type="range" class="av-range">` inside `<div class="vslider-wrap">` with an explicit height (e.g., `style="height: 220px;"`). Rotate the `<input>` via `transform: translate(-50%, -50%) rotate(-90deg)` and set its track length via `width: var(--vlen, 220px)` (`av-core.js` automatically measures `.vslider-wrap` height and updates `--vlen` so bottom = `min` and top = `max`).
+  * **Vertical Meter:** add `data-meter-axis="y"` and explicit dimensions on `.av-meter` (e.g., `style="width: 16px; height: 220px;"`). `av-core.js` automatically sets `transform-origin: bottom center` and scales `.av-meter-fill` vertically via `scaleY(...)` from bottom (`data-min`) to top (`data-max`).
+* **Arbitrary Ranges, Precision & Crestron Signed 16-bit:** `av-core.js` supports any analog range within **`-65535` to `65535`**. When `min < 0` or `data-min < 0`, Crestron signed 16-bit values (`-32768..32767`) are converted automatically. Add `data-precision="1"` on `[data-readout-for]` when displaying decimals.
 * **GPU Performance Rule:** Do not use heavy CSS `filter: blur(...)` or `backdrop-filter` on large background layers—use soft `radial-gradient(...)` instead.
 
 4.8. **Checkbox & Text Inputs:**
@@ -181,7 +184,7 @@ Verify your generated code against every item before outputting:
 2. All `.av-modal`, `#shutdown-overlay`, and `#splash` elements sit at the top level inside `#panel-stage`, **NOT** nested inside `.av-page`. `#splash` defines a solid opaque background in `<style>` to prevent the home page from flashing through on startup.
 3. Inside `.av-page` and `.av-modal`, there is **NOT A SINGLE `id` attribute** (lists, tabs, and groups are annotated with `data-*` attributes instead of `id`).
 4. **ONLY canonical attributes** are used (`data-join-digital`, `data-join-analog`, `data-join-string`, `data-visibility-join`, `data-state-join`, `data-step-for`), with zero legacy aliases and no duplicate roles on the same element.
-5. `data-join-analog` is placed on `<input type="range">` sliders and `.av-meter` VU meters (with `min`/`max`/`data-min`/`data-max` within `-65535..65535`), and step buttons include `av-step` / `data-repeat` (using either `data-step-for` + `data-step` or a unique `data-join-digital`).
+5. Sliders (`<input type="range">`) and level meters (`.av-meter`) are strictly independent (never paired unless requested), follow the exact requested horizontal (`[Mute] [−] [Control] [+]`) or vertical (`[+] [Vertical Control] [−] [Mute]`, bottom-to-top) layout, carry `data-join-analog` directly on the control (`min`/`max`/`data-min`/`data-max` within `-65535..65535`), and use `av-step` / `data-repeat` on `−`/`+` buttons.
 6. Main navigation buttons use `data-nav` + `data-nav-key` (never `data-radio-group`), mutually exclusive mode/source/preset groups use `data-radio-group`, and conditionally hidden blocks use `data-visibility-join` plus the `hidden` class.
 7. Cards and button groups have **NO `overflow: hidden`**, all elements use `box-sizing: border-box`, button containers use `flex-wrap` (not `grid`), and text inside buttons with icons is wrapped in `<span>`.
 8. There are no `pe-*` or `data-pe-*` prefixes and no custom `<script>` blocks containing business logic.

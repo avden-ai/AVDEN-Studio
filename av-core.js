@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.2.2 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.3 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -27,18 +27,19 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.2.2):
+   RELEASE NOTES (v3.2.3):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
-   2. Pointer capture handling prevents stuck buttons without emitting false join=0 on leave.
+   2. Pointer capture handling prevents stuck buttons without emitting false join=0 on leave
    3. Suppressed native touch hold context menus on touch panels.
-   4. Hybrid digital pulse + analog state join support on multi-state buttons.
-   5. Guaranteed element hiding with data-visibility-join over flex/grid layouts.
-   6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels.
+   4. Hybrid digital pulse + analog state join support on multi-state buttons
+   5. Guaranteed element hiding with data-visibility-join over flex/grid layouts
+   6. This release focuses on eliminating DOM reflows and boosting frame rates on touch panels
    7. SessionStorage-backed clientId & explicit panelKey support
    8. Touch-safe scroll vs. tap discrimination inside scrollable lists
-   9. Idle AudioContext auto-suspend (3s) for low CPU/audio service load in 24/7 mode.
+   9. Idle AudioContext auto-suspend (3s) for low CPU/audio service load in 24/7 mode
+   10.  Vertical Slider Resizing & LLM Prompt Refinements
    ===================================================================================== */
 
 
@@ -49,7 +50,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.2.2';
+  var CORE_VERSION = '3.2.3';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -57,34 +58,64 @@
   var MAX_OUTBOX = 80;
   var ANALOG_MIN_LIMIT = -65535;
   var ANALOG_MAX_LIMIT = 65535;
-
   function clampAnalog(v) {
     var n = Number(v);
     if (isNaN(n)) return 0;
     return clamp(n, ANALOG_MIN_LIMIT, ANALOG_MAX_LIMIT);
   }
 
+  function readNumAttr(el, attr) {
+    if (!el || !el.hasAttribute(attr)) return NaN;
+    var raw = String(el.getAttribute(attr) || '').trim();
+    if (raw === '') return NaN;
+    var n = Number(raw);
+    return isNaN(n) ? NaN : n;
+  }
+
+  function getMeterBounds(m) {
+    var host = m && m.host, fill = m && m.fill;
+    var min = readNumAttr(host, 'data-min');
+    if (isNaN(min)) min = readNumAttr(fill, 'data-min');
+    var max = readNumAttr(host, 'data-max');
+    if (isNaN(max)) max = readNumAttr(fill, 'data-max');
+    if (isNaN(min)) min = 0;
+    if (isNaN(max)) max = 100;
+    return { min: clampAnalog(min), max: clampAnalog(max) };
+  }
+
+  function getRangeBounds(r) {
+    var min = readNumAttr(r, 'min');
+    var max = readNumAttr(r, 'max');
+    var step = readNumAttr(r, 'step');
+    if (isNaN(min)) min = 0;
+    if (isNaN(max)) max = 100;
+    if (isNaN(step) || step <= 0) step = 1;
+    return { min: clampAnalog(min), max: clampAnalog(max), step: step };
+  }
+
   function getAnalogBounds(j) {
     var min = NaN, max = NaN, step = NaN;
     var ranges = domIndex.range.get(j) || [];
     for (var i = 0; i < ranges.length; i++) {
-      var r = ranges[i];
-      if (isNaN(min) && r.hasAttribute('min')) min = Number(r.getAttribute('min'));
-      if (isNaN(max) && r.hasAttribute('max')) max = Number(r.getAttribute('max'));
-      if (isNaN(step) && r.hasAttribute('step')) step = Number(r.getAttribute('step'));
+      var rb = getRangeBounds(ranges[i]);
+      if (isNaN(min) && ranges[i].hasAttribute('min') && ranges[i].getAttribute('min').trim() !== '') min = rb.min;
+      if (isNaN(max) && ranges[i].hasAttribute('max') && ranges[i].getAttribute('max').trim() !== '') max = rb.max;
+      if (isNaN(step) && ranges[i].hasAttribute('step') && ranges[i].getAttribute('step').trim() !== '') step = rb.step;
     }
     var meters = domIndex.meter.get(j) || [];
     for (var m = 0; m < meters.length; m++) {
+      var mb = getMeterBounds(meters[m]);
       var el = meters[m].host || meters[m].fill;
-      if (!el) continue;
-      if (isNaN(min) && el.hasAttribute('data-min')) min = Number(el.getAttribute('data-min'));
-      if (isNaN(max) && el.hasAttribute('data-max')) max = Number(el.getAttribute('max'));
+      if (isNaN(min) && el && String(el.getAttribute('data-min') || '').trim() !== '') min = mb.min;
+      if (isNaN(max) && el && String(el.getAttribute('data-max') || '').trim() !== '') max = mb.max;
     }
     if (isNaN(min)) min = 0;
     if (isNaN(max)) max = 100;
     if (isNaN(step) || step <= 0) step = 1;
     return { min: clampAnalog(min), max: clampAnalog(max), step: step };
   }
+
+
 
   function stepPrecision(step) {
     var s = String(step);
@@ -1120,11 +1151,10 @@ state: function () {
     for (var r = 0; r < ranges.length; r++) {
       if (ranges[r]._dragging) { isDragging = true; continue; }
       if (!ranges[r].isConnected) continue;
-      var min = ranges[r].hasAttribute('min') ? Number(ranges[r].min) : bounds.min;
-      var max = ranges[r].hasAttribute('max') ? Number(ranges[r].max) : bounds.max;
-      var shown = clamp(num, min, max);
+      var rb = getRangeBounds(ranges[r]);
+      var shown = clamp(num, rb.min, rb.max);
       ranges[r].value = String(shown);
-      var rPct = max > min ? ((shown - min) / (max - min)) * 100 : 0;
+      var rPct = rb.max > rb.min ? ((shown - rb.min) / (rb.max - rb.min)) * 100 : 0;
       ranges[r].style.setProperty('--fill', clamp(rPct, 0, 100) + '%');
     }
 
@@ -1137,12 +1167,16 @@ state: function () {
         var outTxt = pAttr != null && pAttr !== '' ? num.toFixed(Math.max(0, Number(pAttr) || 0)) : txt;
         el.textContent = outTxt + (el.getAttribute('data-suffix') || '');
       });
-      var ratio = pct / 100;
       (domIndex.meter.get(j) || []).forEach(function (m) {
         if (!m.fill.isConnected) return;
-        m.fill.style.setProperty('--meter', pct + '%');
+        var mb = getMeterBounds(m);
+        var mPct = mb.max > mb.min
+          ? clamp(((num - mb.min) / (mb.max - mb.min)) * 100, 0, 100)
+          : 0;
+        var ratio = mPct / 100;
+        m.fill.style.setProperty('--meter', mPct + '%');
         m.fill.style.transform = (m.vert ? 'scaleY(' : 'scaleX(') + ratio + ')';
-        m.fill.classList.toggle('is-live', pct > 0);
+        m.fill.classList.toggle('is-live', mPct > 0);
       });
     }
 
@@ -1153,6 +1187,7 @@ state: function () {
     else (domIndex.state.get(j) || []).forEach(function (el) { if (el.isConnected) applyMultiStateLocal(el, Math.round(num)); });
     emit('analog', { join: j, value: num });
   }
+
 
 
   function setString(join, text) {
@@ -1728,12 +1763,14 @@ state: function () {
             ro.textContent = outTxt + (ro.getAttribute('data-suffix') || '');
           }
 
-          var ratio = pct / 100;
           for (var m = 0; m < inp._meters.length; m++) {
             var item = inp._meters[m];
-            item.fill.style.setProperty('--meter', pct + '%');
+            var mb = getMeterBounds(item);
+            var mPct = mb.max > mb.min ? clamp(((v - mb.min) / (mb.max - mb.min)) * 100, 0, 100) : 0;
+            var ratio = mPct / 100;
+            item.fill.style.setProperty('--meter', mPct + '%');
             item.fill.style.transform = (item.vert ? 'scaleY(' : 'scaleX(') + ratio + ')';
-            item.fill.classList.toggle('is-live', pct > 0);
+            item.fill.classList.toggle('is-live', mPct > 0);
           }
         }
       }

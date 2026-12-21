@@ -106,14 +106,25 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
 - **Conditional Visibility via Digital Join (`0`/`1`):**
   Use `data-visibility-join="alert.active"` + `hidden` class (if hidden by default). On `1`, the runtime reveals the element (including `flex`/`grid` buttons); on `0`, it hides it.
 
-### D. Analog Sliders (`-65535..65535`), Step Auto-Repeat & Indicators
-- **Slider:** `<input type="range" class="av-range flex-1" min="-80" max="12" step="0.5" value="-12" data-join-analog="dsp.gain">` (supports any range within `-65535..65535`, including negative dB, `0..300` V, `0..65535` 16-bit Crestron, and fractional `step`; place on `<input>`, never on a wrapper).
-- **Step Buttons with Auto-Repeat (default `450ms` delay, `140ms` interval; customizable via `data-repeat-delay` / `data-repeat-rate`):** give step buttons the **`av-step`** class (or `data-repeat` attribute):
+### D. Analog Sliders & Level Meters (`-65535..65535`), Step Auto-Repeat & Indicators
+- **Strict Independence & Literal Specification Adherence:**
+  - Sliders (`<input type="range">`) and level meters (`.av-meter`) are **completely independent controls**. **NEVER** automatically place a level meter under a slider or add a slider next to a meter unless the specification explicitly asks for both.
+  - Each control scales and fills strictly according to its own `data-join-analog` and its own bounds (`min`/`max` on `<input type="range">`; `data-min`/`data-max` on `.av-meter`, defaulting to `0..100`). A slider and a meter synchronize **ONLY** if they are explicitly assigned the exact same `data-join-analog`.
+  - Follow the requested control type and orientation literally (horizontal vs. vertical, slider vs. bar, and exact button placement).
+- **Control Placement Order (Applies Identically to Both Sliders and Level Meters):**
+  - **Horizontal layout (left to right):** `[Mute button (far left)]` → `[Decrement button −]` → `[Horizontal Slider OR Horizontal Meter]` → `[Increment button +]` (plus optional `[Readout]` label).
+  - **Vertical layout (top to bottom, level increases from bottom to top):** `[Optional Readout]` → `[Increment button + (top)]` → `[Vertical Slider OR Vertical Meter]` → `[Decrement button − (below)]` → `[Mute button (bottom)]`.
+- **Horizontal Slider & Meter:**
+  - **Slider:** `<input type="range" class="av-range flex-1" min="-80" max="12" step="0.5" value="-12" data-join-analog="dsp.gain">` (supports any range within `-65535..65535`; place `data-join-analog` directly on `<input>`, never on a wrapper).
+  - **Meter:** `<div class="av-meter" data-join-analog="mic.1.level" data-min="-80" data-max="12"><div class="av-meter-fill"></div></div>`.
+- **Vertical Slider & Meter (Bottom-to-Top Fill):**
+  - **Vertical Slider:** wrap `<input type="range" class="av-range">` inside `<div class="vslider-wrap">` with an explicit height (e.g., `style="height: 200px;"`), rotating the input via `transform: translate(-50%, -50%) rotate(-90deg)` and `width: var(--vlen, 200px)` so bottom = `min` and top = `max`.
+  - **Vertical Meter:** add `data-meter-axis="y"` and explicit dimensions on `.av-meter` (e.g., `style="width: 14px; height: 200px;"`) so `.av-meter-fill` scales vertically from bottom (`data-min`) to top (`data-max`).
+- **Step Buttons with Auto-Repeat (default `450ms` delay, `140ms` interval; customizable via `data-repeat-delay` / `data-repeat-rate`):** give all `−` and `+` buttons the **`av-step`** class (or `data-repeat` attribute) for both sliders and meters:
   - **Direct analog step (`data-step-for` + `data-step`):** updates and sends the analog join directly with an arbitrary step (`-5`, `+5`, `-1`, `+1000`; no `data-join-digital` needed):
     `<button type="button" class="av-step av-btn" data-step-for="dsp.gain" data-step="-1"><span>−1</span></button>`
   - **Digital pulse step (`data-join-digital`):** sends a `1`/`0` digital pulse to the controller on each tick (`<button type="button" class="av-step av-btn" data-join-digital="vol.main.down"><span>−5</span></button>`).
-- **Slider Numeric Readout:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="dsp.gain" data-suffix=" dB">-12 dB</span>` (optional `data-precision` fixes decimal digits; add `data-min="-80" data-max="12"` if used standalone without a slider).
-- **Linear Level Meter:** `<div class="av-meter" data-join-analog="mic.1.level" data-min="-80" data-max="12"><div class="av-meter-fill"></div></div>` (if `data-min`/`data-max` are omitted, it inherits `min`/`max` from the matching `<input type="range">` or defaults to `0..100`). For vertical bottom-to-top meters, add `data-meter-axis="y"` and explicit dimensions on `.av-meter`, e.g., `style="width:14px;height:180px"`.
+- **Numeric Readout:** `<span class="av-readout font-mono text-[28px] font-bold" data-readout-for="dsp.gain" data-suffix=" dB">-12 dB</span>` (optional `data-precision` fixes decimal digits; add `data-min="-80" data-max="12"` if used standalone without a slider).
 - **Status LED:** `<span class="av-led" data-join-digital="dev.status" data-initial="1"></span>`
 
 ### E. Text, Routing & Dynamic Lists
