@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.5.1
+   AVDEN-Studio · PANEL EDITOR · v4.5.2
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -89,7 +89,12 @@ function ensureStatesRuntime() {
       var st = list[idx] || {};
       el.setAttribute('data-state-index', String(idx));
       var lab = el.querySelector('[data-role="label"]');
-      if (lab && st.label != null && !lab.hasAttribute('data-text-lock')) lab.textContent = st.label;
+      if (lab && !lab.hasAttribute('data-text-lock')) {
+         var txt = st.label != null ? String(st.label) : '';
+         lab.textContent = txt;
+         lab.style.display = txt ? '' : 'none';
+      }
+
       var ico = el.querySelector('[data-role="icon"]');
       if (ico) {
         if (st.svg) ico.innerHTML = st.svg;
@@ -104,7 +109,10 @@ function ensureStatesRuntime() {
       }
       if (st.bg) {
         el.style.setProperty('--st-bg', st.bg);
-        el.style.background = 'linear-gradient(180deg, ' + st.bg + ', rgba(13,26,41,.7))';
+        el.style.background = st.bg;
+      } else {
+        el.style.removeProperty('--st-bg');
+        el.style.removeProperty('background');
       }
       el.setAttribute('aria-pressed', idx > 0 ? 'true' : 'false');
     }
@@ -1072,7 +1080,7 @@ function bakeElementHTML(el) {
     /* Сохраняем динамическую смену цветов для многосостоянийных кнопок */
     if (orig.hasAttribute('data-states')) {
       cln.style.borderColor = 'color-mix(in srgb, var(--st-c, #22D3EE) 55%, transparent)';
-      cln.style.background = 'linear-gradient(180deg, var(--st-bg, rgba(34,211,238,.10)), rgba(13,26,41,.7))';
+      cln.style.background = orig.style.background || 'var(--st-bg, rgba(34,211,238,.12))';
       cln.style.boxShadow = '0 0 22px -12px var(--st-c, #22D3EE), inset 0 1px 0 rgba(255,255,255,.05)';
     }
     if (orig.getAttribute('data-role') === 'icon') {
@@ -4035,48 +4043,189 @@ function renderJoins() {
 }
 
 /* ===================== СОСТОЯНИЯ ===================== */
+var _stPickerIdx = -1;
+var _stPickerQuery = '';
+
 function readStates(el) { try { return JSON.parse(el.getAttribute('data-states') || '[]'); } catch (e) { return []; } }
+
+function resolveStateTarget() {
+  var el = PE.sel;
+  if (!el || !el.isConnected) return { mode: 'create', container: activeScreen() || PE.root };
+  if (el.hasAttribute('data-states')) return { mode: 'edit', btn: el };
+  if (pressable(el) && !isScreenEl(el)) return { mode: 'edit', btn: el };
+  var parentBtn = el.closest && el.closest('button, [role="button"], [data-states], .av-btn, .av-preset, .av-toggle');
+  if (parentBtn && !isScreenEl(parentBtn)) return { mode: 'edit', btn: parentBtn };
+  if (isScreenEl(el) || !/^(INPUT|IMG|SVG|HR|BR)$/.test(el.tagName)) {
+    return { mode: 'create', container: el };
+  }
+  return { mode: 'create', container: activeScreen() || PE.root };
+}
+
+function createMultiStateButton(container) {
+  var host = container || activeScreen() || PE.root;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  if (document.querySelector('.av-btn')) btn.className = 'av-btn';
+  btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:168px;min-height:54px;padding:10px 16px;border-radius:12px;border:1px solid var(--line,#334155);background:var(--surf,#122336);color:var(--text,#E9F1F8);font-size:14px;font-weight:700;cursor:pointer;';
+
+  if (isScreenEl(host) || getComputedStyle(host).position === 'relative' || getComputedStyle(host).position === 'absolute') {
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    btn.style.position = 'absolute';
+    btn.style.left = '520px';
+    btn.style.top = '320px';
+    btn.style.margin = '0';
+    btn.style.zIndex = '15';
+  }
+  host.appendChild(btn);
+  return btn;
+}
+
 function writeStates(el, list) {
   el.setAttribute('data-states', JSON.stringify(list));
   el.setAttribute('data-state-type', 'analog');
   if (!el.getAttribute('data-state-join')) el.setAttribute('data-state-join', nextFree(suggestName(el, 'state'), usedSet(), new Set()));
-  if (!el.querySelector('[data-role="icon"]')) { var ic = document.createElement('span'); ic.setAttribute('data-role', 'icon'); ic.className = 'av-ico'; el.prepend(ic); }
-  if (!el.querySelector('[data-role="label"]')) {
-    var lb = document.createElement('span'); lb.setAttribute('data-role', 'label'); lb.className = 'av-label';
-    lb.textContent = el.textContent.trim() || 'Состояние';
-    Array.from(el.childNodes).forEach(function (n) { if (n.nodeType === 3) n.remove(); });
+
+  var ic = el.querySelector('[data-role="icon"]');
+  if (!ic) {
+    ic = document.createElement('span');
+    ic.setAttribute('data-role', 'icon');
+    ic.className = 'av-ico';
+    ic.style.cssText = 'width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none;';
+    el.prepend(ic);
+  }
+  var lb = el.querySelector('[data-role="label"]');
+  if (!lb) {
+    lb = document.createElement('span');
+    lb.setAttribute('data-role', 'label');
+    lb.className = 'av-label';
+    lb.textContent = el.textContent.trim() || 'Состояние 0';
+    Array.from(el.childNodes).forEach(function (n) { if (n !== ic && n.nodeType === 3) n.remove(); });
     el.appendChild(lb);
   }
 
-  ensureStatesRuntime();  
-
+  ensureStatesRuntime();
   if (window.AVStates) window.AVStates.apply(el, +(el.getAttribute('data-state-index') || 0));
 }
+
+function renderStateIconDrawer(curSvg) {
+  var all = collectAvailableIcons();
+  var q = _stPickerQuery.trim().toLowerCase();
+  var list = q ? all.filter(function (x) { return x.key.indexOf(q) >= 0; }) : all;
+  var cells = list.map(function (it) {
+    var active = (curSvg && curSvg.indexOf('data-icon-key="' + it.key + '"') >= 0) ? ' on' : '';
+    return '<button type="button" class="pe-ico-cell' + active + '" data-st-ico="' + esc(it.key) + '" title="' + esc(it.key) + '">' +
+      '<svg viewBox="' + esc(it.vb) + '">' + it.inner + '</svg></button>';
+  }).join('');
+
+  return '<div style="display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:8px;border:1px solid var(--pe-line2);background:var(--pe-bg1)">' +
+    '<input class="pe-inp wide" data-st-ico-q value="' + esc(_stPickerQuery) + '" placeholder="поиск: mic, hdmi, pc, light…">' +
+    '<div class="pe-ico-grid" style="max-height:132px">' + (cells || '<div class="pe-empty" style="grid-column:1/-1;padding:6px">Не найдено</div>') + '</div>' +
+  '</div>';
+}
+
 function renderStates() {
   var box = $('pe-states'); if (!box) return;
-  if (!PE.sel) { box.innerHTML = '<div class="pe-empty">Выделите кнопку</div>'; return; }
-  var el = PE.sel, list = readStates(el);
-  box.innerHTML = '<div class="pe-grp"><h4>Многосостоянийная кнопка <em>' + list.length + '</em></h4><div>' +
-    '<div class="pe-row"><label>Состояний</label><input class="pe-inp mono" id="pe-n" type="number" min="2" max="8" value="' + (list.length || 3) + '" style="width:60px"><button class="pe-btn pri" id="pe-mk">Создать</button></div>' +
+  var target = resolveStateTarget();
+  var isCreate = target.mode === 'create';
+  var el = isCreate ? null : target.btn;
+  var list = el ? readStates(el) : [];
+  var containerName = isCreate ? (screenId(target.container) || noteOf(target.container)) : noteOf(el);
+
+  /* 1. Режим создания новой кнопки или преобразования обычной кнопки */
+  if (isCreate || !list.length) {
+    _stPickerIdx = -1;
+    box.innerHTML =
+      '<div class="pe-grp"><h4>Кнопка со состояниями <em>' + esc(containerName) + '</em></h4><div>' +
+      '<p class="pe-note">' + (isCreate
+        ? 'Кнопка будет создана внутри <b>' + esc(containerName) + '</b> и сразу настроена на переключение состояний.'
+        : 'Выбранная кнопка будет преобразована в кнопку со состояниями с привязкой к Analog join.') + '</p>' +
+      '<div class="pe-row"><label>Количество состояний</label><input class="pe-inp mono" id="pe-n" type="number" min="2" max="8" value="3" style="width:64px"></div>' +
+      '<div class="pe-row"><button class="pe-btn pri" id="pe-mk" style="flex:1">' +
+        (isCreate ? '＋ Создать кнопку с состояниями' : '✦ Преобразовать в кнопку со состояниями') +
+      '</button></div>' +
+      '</div></div>';
+
+    box.querySelector('#pe-mk').onclick = function () {
+      snapshot();
+      var n = Math.max(2, Math.min(8, +box.querySelector('#pe-n').value || 3));
+      var btn = isCreate ? createMultiStateButton(target.container) : el;
+      var pal = ['#5D7690', '#12B981', '#22D3EE', '#F5A623', '#F0455A', '#8B5CF6', '#3E8BFF', '#22C55E'];
+      var next = [];
+      for (var i = 0; i < n; i++) next.push({ label: 'Состояние ' + i, color: pal[i] || '#22D3EE' });
+      writeStates(btn, next);
+      select(btn);
+      softRebind();
+      renderAll();
+      placeOv();
+      toast('ok', isCreate ? 'Кнопка с ' + n + ' состояниями создана' : 'Кнопка преобразована (' + n + ' состояний)');
+    };
+    return;
+  }
+
+  /* 2. Режим редактирования существующей многосостоянийной кнопки */
+  if (_stPickerIdx >= list.length) _stPickerIdx = -1;
+
+  box.innerHTML =
+    '<div class="pe-grp"><h4>Кнопка со состояниями <em>' + list.length + '</em></h4><div>' +
+    '<div class="pe-row"><label>Состояний</label>' +
+      '<input class="pe-inp mono" id="pe-n" type="number" min="2" max="8" value="' + list.length + '" style="width:56px">' +
+      '<button class="pe-btn sm pri" id="pe-mk">Обновить</button>' +
+      '<button class="pe-btn sm dgr" id="pe-st-clear" title="Убрать состояния и сделать обычной кнопкой">✕</button>' +
+    '</div>' +
     '<div class="pe-row"><label>Analog join</label><input class="pe-inp mono" id="pe-sj" value="' + esc(el.getAttribute('data-state-join') || '') + '"></div>' +
-    '<div class="pe-row"><label>Режим клика</label><select class="pe-sel" id="pe-sm"><option value="cycle">cycle</option><option value="set">set</option></select></div>' +
-    '<div class="pe-row"><label>Показать</label><input type="range" class="pe-range" id="pe-sim" min="0" max="' + Math.max(0, list.length - 1) + '" value="' + (+(el.getAttribute('data-state-index') || 0)) + '" style="flex:1;width:auto"><span class="pe-chip" id="pe-simv"><b>' + (el.getAttribute('data-state-index') || 0) + '</b></span></div>' +
+    '<div class="pe-row"><label>Режим клика</label><select class="pe-sel" id="pe-sm"><option value="cycle">cycle (по кругу)</option><option value="set">set (задать значение)</option></select></div>' +
+    '<div class="pe-row"><label>Показать</label>' +
+      '<input type="range" class="pe-range" id="pe-sim" min="0" max="' + (list.length - 1) + '" value="' + (+(el.getAttribute('data-state-index') || 0)) + '" style="flex:1;width:auto">' +
+      '<span class="pe-chip" id="pe-simv"><b>' + (el.getAttribute('data-state-index') || 0) + '</b></span>' +
+    '</div>' +
     '</div></div>' +
-    (list.length ? list.map(function (st, i) {
+    list.map(function (st, i) {
       var thumb = st.svg ? st.svg : (st.img ? '<img src="' + esc(st.img) + '" alt="">' : '');
-      return '<div class="pe-st" data-i="' + i + '"><div class="pe-st-h"><i>' + i + '</i><span>Состояние ' + i + '</span><span class="pe-thumb" data-thumb>' + thumb + '</span></div>' +
+      var pickerOpen = _stPickerIdx === i;
+      return '<div class="pe-st" data-i="' + i + '">' +
+        '<div class="pe-st-h"><i>' + i + '</i><span>Состояние ' + i + '</span><span class="pe-thumb" data-thumb>' + thumb + '</span></div>' +
         '<div class="pe-row"><label>Подпись</label><input class="pe-inp" data-f="label" value="' + esc(st.label || '') + '"></div>' +
-        '<div class="pe-row"><label>Цвет</label><input type="color" data-f="color" value="' + esc(st.color || '#22D3EE') + '" style="width:34px;height:24px;padding:0;border:1px solid var(--pe-line2);border-radius:6px;background:none"><input class="pe-inp" data-f="bg" value="' + esc(st.bg || '') + '" placeholder="фон"></div>' +
-        '<div class="pe-row"><button class="pe-btn sm" data-a="file" style="flex:1">📁 PNG</button><button class="pe-btn sm vio" data-a="svg" style="flex:1">✎ SVG</button><button class="pe-btn sm" data-a="clr">✕</button></div>' +
-        '<textarea class="pe-ta" data-f="svg" rows="3" spellcheck="false">' + esc(st.svg || st.img || '') + '</textarea></div>';
-    }).join('') : '<div class="pe-empty">Нажмите «Создать»</div>');
+        '<div class="pe-row"><label>Акцент / Фон</label>' +
+          '<input type="color" data-f="color" value="' + esc(st.color || '#22D3EE') + '" title="Цвет рамки и иконки" style="width:34px;height:24px;padding:0;border:1px solid var(--pe-line2);border-radius:6px;background:none;cursor:pointer">' +
+          '<input type="color" data-bg-pick value="' + esc(/^#[0-9a-f]{6}$/i.test(st.bg || '') ? st.bg : '#122336') + '" title="Выбрать фоновый цвет" style="width:34px;height:24px;padding:0;border:1px solid var(--pe-line2);border-radius:6px;background:none;cursor:pointer">' +
+          '<input class="pe-inp mono" data-f="bg" value="' + esc(st.bg || '') + '" placeholder="auto" style="width:86px">' +
+          (st.bg ? '<button type="button" class="pe-btn xs dgr" data-a="clrbg" title="Сбросить фон">✕</button>' : '') +
+        '</div>' +
+        '<div class="pe-row">' +
+          '<button class="pe-btn sm' + (pickerOpen ? ' pri' : ' vio') + '" data-a="lib" style="flex:1" title="Выбрать готовую иконку из каталога">❖ Иконка</button>' +
+          '<button class="pe-btn sm" data-a="file" style="flex:1">📁 PNG</button>' +
+          '<button class="pe-btn sm" data-a="svg">✎ SVG</button>' +
+          '<button class="pe-btn sm dgr" data-a="clr" title="Очистить иконку">✕</button>' +
+        '</div>' +
+        (pickerOpen ? renderStateIconDrawer(st.svg || '') : '') +
+        '<textarea class="pe-ta" data-f="svg" rows="2" spellcheck="false" placeholder="<svg ...> или data:image...">' + esc(st.svg || st.img || '') + '</textarea>' +
+      '</div>';
+    }).join('');
+
   box.querySelector('#pe-mk').onclick = function () {
     snapshot();
     var n = Math.max(2, Math.min(8, +box.querySelector('#pe-n').value || 3)), old = readStates(el), next = [];
-    var pal = ['#5D7690','#12B981','#22D3EE','#F5A623','#F0455A','#8B5CF6','#3E8BFF','#22C55E'];
+    var pal = ['#5D7690', '#12B981', '#22D3EE', '#F5A623', '#F0455A', '#8B5CF6', '#3E8BFF', '#22C55E'];
     for (var i = 0; i < n; i++) next.push(old[i] || { label: 'Состояние ' + i, color: pal[i] || '#22D3EE' });
-    writeStates(el, next); softRebind(); renderAll(); placeOv();
+    writeStates(el, next);
+    if (PE.sel !== el) select(el);
+    softRebind(); renderAll(); placeOv();
   };
+
+  box.querySelector('#pe-st-clear').onclick = function () {
+    snapshot();
+    _stPickerIdx = -1;
+    ['data-states', 'data-state-type', 'data-state-join', 'data-state-index', 'data-cmd-mode', 'aria-pressed'].forEach(function (a) {
+      el.removeAttribute(a);
+    });
+    el.style.removeProperty('--st-c');
+    el.style.removeProperty('--st-bg');
+    el.style.removeProperty('border-color');
+    el.style.removeProperty('background');
+    softRebind(); renderAll(); placeOv();
+    toast('info', 'Состояния удалены');
+  };
+
   var sj = box.querySelector('#pe-sj');
   sj.onchange = function () {
     var v = sj.value.trim();
@@ -4085,13 +4234,21 @@ function renderStates() {
     if (v) el.setAttribute('data-state-join', v); else el.removeAttribute('data-state-join');
     softRebind(); renderJoins();
   };
+
   var sm = box.querySelector('#pe-sm');
   sm.value = el.getAttribute('data-cmd-mode') === 'set' ? 'set' : 'cycle';
   sm.onchange = function () { snapshot(); el.setAttribute('data-cmd-mode', sm.value); };
+
   var sim = box.querySelector('#pe-sim');
   var paintSim = function () { sim.style.setProperty('--p', (list.length > 1 ? (+sim.value / (list.length - 1)) * 100 : 0) + '%'); };
   paintSim();
-  sim.oninput = function () { paintSim(); box.querySelector('#pe-simv').innerHTML = '<b>' + sim.value + '</b>'; if (window.AVStates) window.AVStates.apply(el, +sim.value); placeOv(); };
+  sim.oninput = function () {
+    paintSim();
+    box.querySelector('#pe-simv').innerHTML = '<b>' + sim.value + '</b>';
+    if (window.AVStates) window.AVStates.apply(el, +sim.value);
+    placeOv();
+  };
+
   box.querySelectorAll('.pe-st').forEach(function (card) {
     var i = +card.dataset.i;
     var commit = function () {
@@ -4099,6 +4256,7 @@ function renderStates() {
       card.querySelectorAll('[data-f]').forEach(function (f) {
         var k = f.dataset.f, v = f.value;
         if (k === 'svg') { delete l[i].svg; delete l[i].img; if (/^\s*<svg/i.test(v)) l[i].svg = v; else if (v.trim()) l[i].img = v.trim(); }
+        else if (k === 'label') { l[i].label = v; }
         else if (v) l[i][k] = v; else delete l[i][k];
       });
       writeStates(el, l);
@@ -4106,6 +4264,75 @@ function renderStates() {
       placeOv();
     };
     card.querySelectorAll('[data-f]').forEach(function (f) { f.onchange = function () { snapshot(); commit(); }; });
+
+    /* Открытие/закрытие сетки иконок в карточке */
+    card.querySelector('[data-a="lib"]').onclick = function () {
+      _stPickerIdx = (_stPickerIdx === i) ? -1 : i;
+      renderStates();
+      if (_stPickerIdx === i) {
+        var qInp = box.querySelector('[data-st-ico-q]');
+        if (qInp) qInp.focus();
+      }
+    };
+
+    var bgPick = card.querySelector('[data-bg-pick]');
+    if (bgPick) {
+      bgPick.oninput = function () {
+        var inp = card.querySelector('[data-f="bg"]');
+        if (inp) inp.value = bgPick.value;
+        el.setAttribute('data-state-index', String(i));
+        commit();
+      };
+      bgPick.onchange = function () {
+        snapshot();
+        bgPick.oninput();
+        renderStates();
+      };
+    }
+
+    var clrBg = card.querySelector('[data-a="clrbg"]');
+    if (clrBg) {
+      clrBg.onclick = function () {
+        snapshot();
+        var l = readStates(el);
+        delete l[i].bg;
+        writeStates(el, l);
+        renderStates();
+        placeOv();
+      };
+
+    };
+
+    /* Поиск иконок внутри карточки */
+    var qInp = card.querySelector('[data-st-ico-q]');
+    if (qInp) {
+      qInp.oninput = function () {
+        _stPickerQuery = qInp.value;
+        var pos = qInp.selectionStart || _stPickerQuery.length;
+        renderStates();
+        var nextQ = box.querySelector('[data-st-ico-q]');
+        if (nextQ) { nextQ.focus(); nextQ.setSelectionRange(pos, pos); }
+      };
+    }
+
+    /* Выбор конкретной иконки из каталога */
+    card.querySelectorAll('[data-st-ico]').forEach(function (btn) {
+      btn.onclick = function () {
+        var key = btn.dataset.stIco;
+        var ico = collectAvailableIcons().find(function (x) { return x.key === key; });
+        if (!ico) return;
+        snapshot();
+        var l = readStates(el);
+        delete l[i].img;
+        l[i].svg = '<svg viewBox="' + ico.vb + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon-key="' + ico.key + '">' + ico.inner + '</svg>';
+        el.setAttribute('data-state-index', String(i));
+        writeStates(el, l);
+        renderStates();
+        placeOv();
+        toast('ok', 'Состояние ' + i + ' · иконка: ' + key);
+      };
+    });
+
     card.querySelector('[data-a="clr"]').onclick = function () { snapshot(); var l = readStates(el); delete l[i].svg; delete l[i].img; writeStates(el, l); renderStates(); };
     card.querySelector('[data-a="svg"]').onclick = function () { var ta = card.querySelector('[data-f="svg"]'); ta.focus(); ta.select(); };
     card.querySelector('[data-a="file"]').onclick = function () {
@@ -4116,6 +4343,7 @@ function renderStates() {
     };
   });
 }
+
 
 /* ===================== КОД ===================== */
 function renderCode() {
@@ -4585,7 +4813,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.5.1 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.5.2 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -4782,6 +5010,18 @@ setTimeout(function () {
     /* Кнопки пресетов аналоговых значений */
     '0..100%': '0..100%',
     '−80..12 dB': '−80..12 dB',
+    '❖ Иконка': '❖ Icon',
+    'Количество состояний': 'Number of states',
+    '＋ Создать кнопку с состояниями': '＋ Create Multi-State Button',
+    '✦ Преобразовать в кнопку со состояниями': '✦ Convert to Multi-State',
+    'Обновить': 'Update',
+    'cycle (по кругу)': 'cycle (loop)',
+    'set (задать значение)': 'set (fixed value)',
+    /* Половинки фразы вокруг <b>containerName</b> */
+    'Кнопка будет создана внутри': 'Button will be created inside',
+    'и сразу настроена на переключение состояний.': 'and configured for state switching.',
+    'Выбранная кнопка будет преобразована в кнопку со состояниями с привязкой к Analog join.': 'Selected button will be converted to multi-state with an Analog join.',
+    'Акцент / Фон': 'Accent / Fill',
 
   };
 
@@ -4853,7 +5093,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.5.1 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.5.2 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
     [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
     [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],
@@ -4894,6 +5134,12 @@ setTimeout(function () {
     [/^Видимость: 0 \(скрыт\)$/, 'Visibility: 0 (hidden)'],
     [/^Надпись сделана статичной$/, 'Label set to static'],
     [/^String join убран \(надпись статична\)$/, 'String join removed (static label)'],
+    [/^Кнопка с (\d+) состояниями создана$/, 'Created button with $1 states'],
+    [/^Кнопка преобразована \((\d+) состояний\)$/, 'Button converted ($1 states)'],
+    [/^Состояния удалены$/, 'States removed'],
+    [/^Состояние (\d+) · иконка: (.+)$/, 'State $1 · icon: $2'],
+    [/^Кнопка со состояниями/, 'Multi-State Button'],
+
 
   ];
 
@@ -4968,7 +5214,9 @@ setTimeout(function () {
     'Скопировать HTML': 'Copy HTML',
     'Удалить': 'Delete',
     'Записать join': 'Save join',
-
+    'Выбрать готовую иконку из каталога': 'Choose icon from catalog',
+    'Очистить иконку': 'Clear icon',
+    'Убрать состояния и сделать обычной кнопкой': 'Remove states and revert to standard button',
 
   };
 

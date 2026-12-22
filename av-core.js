@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.2.3 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.4 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -27,7 +27,7 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.2.3):
+   RELEASE NOTES (v3.2.4):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
@@ -39,7 +39,8 @@
    7. SessionStorage-backed clientId & explicit panelKey support
    8. Touch-safe scroll vs. tap discrimination inside scrollable lists
    9. Idle AudioContext auto-suspend (3s) for low CPU/audio service load in 24/7 mode
-   10.  Vertical Slider Resizing & LLM Prompt Refinements
+   10. Vertical Slider Resizing & LLM Prompt Refinements
+   11. Multi-State Button Builder, Icon Catalog & Solid Background Fill
    ===================================================================================== */
 
 
@@ -50,7 +51,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.2.3';
+  var CORE_VERSION = '3.2.4';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -1399,15 +1400,31 @@ state: function () {
     var st = list[idx] || {};
     el.setAttribute('data-state-index', String(idx));
     var lab = el.querySelector('[data-role="label"]');
-    if (lab && st.label != null && !isLockedText(lab)) lab.textContent = st.label;
+        if (lab && !isLockedText(lab)) { 
+      var txt = st.label != null ? String(st.label) : '';
+      lab.textContent = txt;
+      lab.style.display = txt ? '' : 'none';
+    }
     var ico = el.querySelector('[data-role="icon"]');
     if (ico) {
       if (st.svg) ico.innerHTML = st.svg;
       else if (st.img) ico.innerHTML = '<img alt="" src="' + escapeHtml(st.img) + '">';
       else ico.innerHTML = '';
     }
-    if (st.color) el.style.setProperty('--st-c', st.color);
-    if (st.bg) el.style.setProperty('--st-bg', st.bg);
+    if (st.color) {
+      el.style.setProperty('--st-c', st.color);
+      el.style.borderColor = 'color-mix(in srgb, ' + st.color + ' 55%, transparent)';
+    } else {
+      el.style.removeProperty('--st-c');
+      el.style.removeProperty('border-color');
+    }
+    if (st.bg) {
+      el.style.setProperty('--st-bg', st.bg);
+      el.style.background = st.bg;
+    } else {
+      el.style.removeProperty('--st-bg');
+      el.style.removeProperty('background');
+    }
     el.setAttribute('aria-pressed', idx > 0 ? 'true' : 'false');
   }
 
@@ -2420,7 +2437,11 @@ function rtInstallStates() {
     var st = list[idx] || {};
     el.setAttribute('data-state-index', String(idx));
     var lab = el.querySelector('[data-role="label"]');
-    if (lab && st.label != null && !isLockedText(lab)) lab.textContent = st.label;
+        if (lab && !isLockedText(lab)) {
+      var txt = st.label != null ? String(st.label) : '';
+      lab.textContent = txt;
+      lab.style.display = txt ? '' : 'none';
+    }
     var ico = el.querySelector('[data-role="icon"]');
     if (ico) {
       if (st.svg) ico.innerHTML = rtSvg(st.svg);
@@ -2429,9 +2450,22 @@ function rtInstallStates() {
       var ch = ico.firstElementChild;
       if (ch) { ch.style.width = '100%'; ch.style.height = '100%'; ch.style.display = 'block'; ch.style.objectFit = 'contain'; }
     }
-    if (st.color) el.style.setProperty('--st-c', st.color);
-    if (st.bg) el.style.setProperty('--st-bg', st.bg);
+    if (st.color) {
+      el.style.setProperty('--st-c', st.color);
+      el.style.borderColor = 'color-mix(in srgb, ' + st.color + ' 55%, transparent)';
+    } else {
+      el.style.removeProperty('--st-c');
+      el.style.removeProperty('border-color');
+    }
+    if (st.bg) {
+      el.style.setProperty('--st-bg', st.bg);
+      el.style.background = st.bg;
+    } else {
+      el.style.removeProperty('--st-bg');
+      el.style.removeProperty('background');
+    }
     el.setAttribute('aria-pressed', idx > 0 ? 'true' : 'false');
+
   }
   function each(fn) { rtAll('[data-states]').forEach(fn); }
   window.AVStates = {
