@@ -4756,6 +4756,33 @@ setTimeout(function () {
     'Интервал повтора (мс)': 'Repeat interval (ms)',
     '📁 Файл': '📁 File',
     'Цвет иконки': 'Icon color',
+    /* Иконка и цвета кнопки */
+    'Размер': 'Size',
+    'Цвет в покое': 'Idle color',
+    'Цвет при нажатии': 'Active color',
+    '● Зелёный / Красный': '● Green / Red',
+    '● Янтарный / Зелёный': '● Amber / Green',
+    'Сброс': 'Reset',
+    'нет': 'none',
+
+    /* Вкладка Свойства и Состояния */
+    'управляется через data-states': 'controlled via data-states',
+    'значение': 'value',
+    'Left / Top': 'Left / Top',
+
+    /* Вкладка Join’ы и селект экранов */
+    'Страницы': 'Pages',
+    'Диалоги': 'Dialogs',
+    'Заставка': 'Screensaver',
+    'Экраны и диалоги': 'Screens & Dialogs',
+    'Нет данных': 'No data',
+    'экраны': 'screens',
+    'диалоги': 'dialogs',
+
+    /* Кнопки пресетов аналоговых значений */
+    '0..100%': '0..100%',
+    '−80..12 dB': '−80..12 dB',
+
   };
 
 
@@ -4834,6 +4861,40 @@ setTimeout(function () {
     [/^Удалено элементов: (\d+) \(и панелей вкладок: (\d+)\) · Ctrl\+Z вернёт$/, 'Deleted items: $1 (and tab panels: $2) · Ctrl+Z to undo'],
     [/^Аналоговый диапазон и шаг/, 'Analog Range & Step'],
     [/^Иконка/, 'Icon'],
+
+    /* Заголовки и счетчики */
+    [/^Цвета кнопки/, 'Button Colors'],
+    [/^Группа: (\d+) эл\.  ·  (.+)$/, 'Group: $1 items  ·  $2'],
+    [/^(\d+) шт$/, '$1 pcs'],
+    [/^· экранов (\d+)$/, '· screens $1'],
+    [/^узел (\d+)$/, 'node $1'],
+
+    /* Шапка и селектор экранов (optgroup) */
+    [/^Страницы · (\d+)$/, 'Pages · $1'],
+    [/^Диалоги · (\d+)$/, 'Dialogs · $1'],
+    [/^Заставка · (\d+)$/, 'Screensaver · $1'],
+
+    /* Тосты при действиях */
+    [/^Иконка: (.+)$/, 'Icon: $1'],
+    [/^SVG-иконка загружена$/, 'SVG icon uploaded'],
+    [/^Изображение загружено$/, 'Image uploaded'],
+    [/^Иконка удалена$/, 'Icon removed'],
+    [/^Цвета кнопки применены$/, 'Button colors applied'],
+    [/^Цвета кнопки сброшены$/, 'Button colors reset'],
+    [/^Применён пресет (.+)$/, 'Applied preset $1'],
+    [/^Шаг кнопки: (.+)$/, 'Button step: $1'],
+    [/^Блок табов добавлен.*$/, 'Tabs widget added'],
+    [/^Узел перепривязан$/, 'Node rebound'],
+    [/^Узел не нажимаемый — перепривязка не нужна$/, 'Node is not pressable — no rebind needed'],
+    [/^Элемент отвязан от потока$/, 'Element detached from flow'],
+    [/^Экран отвязывать нельзя$/, 'Screen cannot be detached'],
+    [/^Карта экранов скопирована$/, 'Screens map copied'],
+    [/^Join из ID выставлен: (\d+)$/, 'ID-based joins assigned: $1'],
+    [/^Видимость: 1 \(показан\)$/, 'Visibility: 1 (shown)'],
+    [/^Видимость: 0 \(скрыт\)$/, 'Visibility: 0 (hidden)'],
+    [/^Надпись сделана статичной$/, 'Label set to static'],
+    [/^String join убран \(надпись статична\)$/, 'String join removed (static label)'],
+
   ];
 
   var ATTRS_MAP = {
@@ -4878,6 +4939,36 @@ setTimeout(function () {
     'Создать пустую страницу': 'Create an empty page',
     'Создать страницу с боковым меню вкладок': 'Create a page with sidebar tabs',
     'Создать модальное окно': 'Create a modal dialog',
+    /* Placeholders */
+    'поиск: mic, hdmi, pc, light…': 'search: mic, hdmi, pc, light…',
+    'Текст надписи': 'Label text',
+    'статичный (без join)': 'static (no join)',
+    'токен Crestron': 'Crestron auth token',
+    'авто': 'auto',
+    'нет': 'none',
+
+    /* Titles */
+    'Загрузить SVG или PNG файл': 'Upload SVG or PNG file',
+    'Удалить иконку': 'Remove icon',
+    'Сбросить': 'Reset',
+    'Сбросить цвет': 'Reset color',
+    'Сбросить оба цвета': 'Reset both colors',
+    'Уменьшить шрифт': 'Decrease font size',
+    'Увеличить шрифт': 'Increase font size',
+    'Жирный шрифт': 'Bold font',
+    'Моноширинный шрифт (для цифр)': 'Monospace font (for digits)',
+    'Цвет текста': 'Text color',
+    'Назначить свободный String join': 'Assign free String join',
+    'Сделать статичным (убрать join)': 'Make static (remove join)',
+    'Вставить блок вкладок на текущую страницу (или внутрь выделенного контейнера)': 'Insert tabs widget into current page (or selected container)',
+    'Создать пустую страницу': 'Create empty page',
+    'Создать страницу с боковым меню вкладок': 'Create page with sidebar tabs',
+    'Создать модальное окно': 'Create modal dialog',
+    'Перепривязать выделенный элемент': 'Rebind selected element',
+    'Скопировать HTML': 'Copy HTML',
+    'Удалить': 'Delete',
+    'Записать join': 'Save join',
+
 
   };
 
@@ -4913,6 +5004,10 @@ setTimeout(function () {
     }
     for (var i = 0; i < root.childNodes.length; i++) {
       translateTree(root.childNodes[i]);
+    }
+    if (root.tagName === 'OPTGROUP' && root.hasAttribute('label')) {
+      var lb = tr(root.getAttribute('label'));
+      if (lb !== root.getAttribute('label')) root.setAttribute('label', lb);
     }
   }
 
