@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · AV-CORE · v3.2.4 «Dual Transport»
+   AVDEN-Studio · AV-CORE · v3.2.5 «Dual Transport»
    Controller-First Runtime for AV Touch Panels · Pluggable Transports · Declarative DOM
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -27,7 +27,7 @@
    • Panel.rebuild() / fit()                — DOM re-binding and stage scaling
    • Panel.diagnostics() / stats()          — Binding diagnostics and bridge status
 
-   RELEASE NOTES (v3.2.4):
+   RELEASE NOTES (v3.2.5):
    1. Safe-by-default static text: removed automatic string join assignment and DOM
       MutationObserver overhead; text nodes update only via explicit data-join-string
       (preserving legacy data-text-lock backward compatibility).
@@ -51,7 +51,7 @@
   window.__avCoreLoaded = true;
 
   /* ===================== КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===================== */
-  var CORE_VERSION = '3.2.4';
+  var CORE_VERSION = '3.2.5';
   var DEFAULT_WS = 'ws://192.168.1.49:1880/socket';
   var ACTIVE_TOKENS = ['is-active', 'active', 'is-open', 'open', 'visible', 'is-visible', 'show', 'shown'];
   var DEFAULT_LIST_COLORS = ['#2DD4BF', '#38BDF8', '#E879F9', '#FBBF24', '#34D399', '#A78BFA', '#F97316'];
@@ -2726,10 +2726,11 @@ function refreshRuntime() {
       'body:not(.pe-editing) [data-panel-root], body:not(.pe-editing) #panel-stage { touch-action: none; -webkit-touch-callout: none; }' +
       'body:not(.pe-editing) [data-list-join], body:not(.pe-editing) [data-list-join] button, body:not(.pe-editing) #book-list, body:not(.pe-editing) #book-list button, body:not(.pe-editing) .av-dd-menu, body:not(.pe-editing) .av-dd-menu button, body:not(.pe-editing) #jb-log { touch-action: pan-y; }' +
 
-      '.av-meter-fill { width: 100% !important; height: 100% !important; transform-origin: left center; transform: scaleX(0); transition: none !important; will-change: transform; }' +
-      '.av-meter--v .av-meter-fill, [data-meter-axis="y"] .av-meter-fill, .av-meter-fill[data-meter-axis="y"] { transform-origin: bottom center; transform: scaleY(0); }' +
-      'body.pe-editing .av-meter:not([data-meter-axis="y"]):not(.av-meter--v) .av-meter-fill { transform: scaleX(0.35) !important; opacity: .65; }' +
-      'body.pe-editing .av-meter[data-meter-axis="y"] .av-meter-fill, body.pe-editing .av-meter--v .av-meter-fill { transform: scaleY(0.35) !important; opacity: .65; }' +
+      '.av-meter { position: relative; overflow: hidden; }' +
+      '.av-meter-fill { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: inherit; background: var(--meter-bg, linear-gradient(90deg, var(--green) 0%, var(--green) 68%, var(--amber) 78%, var(--amber) 86%, var(--red) 94%, var(--red) 100%)) !important; clip-path: inset(0 calc(100% - var(--meter, 0%)) 0 0); transform: none !important; transition: none !important; will-change: clip-path; }' +
+      '.av-meter--v .av-meter-fill, [data-meter-axis="y"] .av-meter-fill, .av-meter-fill[data-meter-axis="y"] { background: var(--meter-bg, linear-gradient(0deg, var(--green) 0%, var(--green) 68%, var(--amber) 78%, var(--amber) 86%, var(--red) 94%, var(--red) 100%)) !important; clip-path: inset(calc(100% - var(--meter, 0%)) 0 0 0); transform: none !important; }' +
+      'body.pe-editing .av-meter:not([data-meter-axis="y"]):not(.av-meter--v) .av-meter-fill { clip-path: inset(0 65% 0 0) !important; opacity: .75; }' +
+      'body.pe-editing .av-meter[data-meter-axis="y"] .av-meter-fill, body.pe-editing .av-meter--v .av-meter-fill { clip-path: inset(65% 0 0 0) !important; opacity: .75; }' +
 
       /* Изоляция отрисовки карточек и скрытых страниц */
       'body:not(.pe-editing) .av-card { contain: layout style; }' +

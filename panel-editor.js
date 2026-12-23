@@ -1,5 +1,5 @@
 /* =====================================================================================
-   AVDEN-Studio · PANEL EDITOR · v4.5.2
+   AVDEN-Studio · PANEL EDITOR · v4.5.3
    Embedded In-Browser WYSIWYG Visual IDE & Signal Manager for AV Touch Panels
 
    Copyright (c) 2026 Alexey A. Vyakhirev (Вяхирев Алексей Алексеевич)
@@ -479,7 +479,7 @@ function toggleSelect(el) {
   var idx = PE.sels.indexOf(el);
   if (idx >= 0) PE.sels.splice(idx, 1);
   else PE.sels.push(el);
-  placeOv(); renderAll();
+  placeOv(); flashOvTag(); renderAll();
 }
 
 
@@ -923,7 +923,8 @@ body.pe-editing .av-meter[data-meter-axis="y"] .av-meter-fill{min-height:35%;opa
 body.pe-editing .vslider-wrap > input{pointer-events:none}
 
 #pe-ov .frame{position:absolute;inset:0;border:2px solid var(--pe-cyn);border-radius:3px;box-shadow:0 0 0 1px rgba(4,10,18,.6),0 0 18px -4px rgba(34,211,238,.8);pointer-events:auto;cursor:move}
-#pe-ov .tag{position:absolute;left:-2px;top:-22px;height:20px;padding:0 7px;border-radius:6px 6px 0 0;background:var(--pe-cyn);color:#04241A;font-size:10px;font-weight:800;display:flex;align-items:center;white-space:nowrap}
+#pe-ov .tag{position:absolute;left:-2px;top:-22px;height:20px;padding:0 7px;border-radius:6px 6px 0 0;background:var(--pe-cyn);color:#04241A;font-size:10px;font-weight:800;display:flex;align-items:center;white-space:nowrap;transition:opacity .35s ease}
+#pe-ov .tag.pe-tag-fade{opacity:0;pointer-events:none}
 #pe-ov .hd{position:absolute;width:11px;height:11px;background:#EAF6FF;border:2px solid var(--pe-grn);border-radius:3px;pointer-events:auto}
 #pe-ov .hd[data-d="nw"]{left:-6px;top:-6px;cursor:nwse-resize}
 #pe-ov .hd[data-d="n"]{left:calc(50% - 5px);top:-6px;cursor:ns-resize}
@@ -1186,9 +1187,19 @@ ov.innerHTML = '<div class="frame"></div><div class="tag"></div>' +
   ['nw','n','ne','e','se','s','sw','w'].map(function (d) { return '<div class="hd" data-d="' + d + '"></div>'; }).join('');
 document.body.appendChild(ov);
 var ovFrame = ov.querySelector('.frame'), ovTag = ov.querySelector('.tag');
+var ovTagTimer = 0;
+function flashOvTag() {
+  if (!ovTag) return;
+  ovTag.classList.remove('pe-tag-fade');
+  clearTimeout(ovTagTimer);
+  ovTagTimer = setTimeout(function () {
+    if (!PE.drag) ovTag.classList.add('pe-tag-fade');
+  }, 1500);
+}
 var subOvLayer = ui(h('div')); document.body.appendChild(subOvLayer);
 
-function hideOv() { ov.classList.remove('on'); subOvLayer.innerHTML = ''; }
+function hideOv() { clearTimeout(ovTagTimer); ov.classList.remove('on'); subOvLayer.innerHTML = ''; }
+
 function placeOv() {
   PE.sels = PE.sels.filter(function (n) { return n && document.contains(n); });
   if (!PE.on || !PE.sels.length) { hideOv(); return; }
@@ -1220,7 +1231,7 @@ function placeOv() {
   }
 }
 function loop() { placeOv(); positionBadges(); PE.raf = requestAnimationFrame(loop); }
-function select(el) { PE.sels = el ? [el] : []; placeOv(); renderAll(); }
+function select(el) { PE.sels = el ? [el] : []; placeOv(); flashOvTag(); renderAll(); }
 function px(v) { return Math.round(v) + 'px'; }
 
 
@@ -4813,7 +4824,7 @@ setTimeout(function () {
   if (d.shared.length) toast('warn', 'Общий digital join у ' + d.shared.length + ' групп — вкладка Join’ы → Развести');
   else {
     var a = activeScreen();
-    toast('ok', 'Panel Editor v4.5.2 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
+    toast('ok', 'Panel Editor v4.5.3 · join экранов виден в чипе ▣' + (a ? ': D ' + (screenJoin(a) || '—') : ''));
   }
 }, 400);
 
@@ -5093,7 +5104,7 @@ setTimeout(function () {
     [/^Снято лишних join-атрибутов: (\d+)$/, 'Removed duplicate join attributes: $1'],
     [/^Экранам без join выдан join из ID: (\d+)$/, 'Assigned ID-based joins to screens: $1'],
     [/^Общий digital join у (\d+) групп — вкладка Join’ы → Развести$/, 'Shared digital join in $1 groups — open Joins tab → Split'],
-    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.5.2 · screen join shown in ▣ chip$1'],
+    [/^Panel Editor v4\.4\.2 · join экранов виден в чипе ▣(.*)$/, 'Panel Editor v4.5.3 · screen join shown in ▣ chip$1'],
     [/^Контроллер \/ Crestron/, 'Controller / Crestron'],
     [/^Вкладка «(.+)» скопирована с панелью(.*)$/, 'Tab "$1" duplicated with panel$2'],
     [/^(Пустая страница|Страница с вкладками) «(.+)» создана$/, '$1 "$2" created'],

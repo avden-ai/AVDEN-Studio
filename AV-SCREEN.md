@@ -23,7 +23,7 @@ Your task is to generate valid, self-contained HTML screens (`<section class="av
 5. **No Nested `id` Attributes:** NEVER add `id="..."` to nested child elements (buttons, sliders, lists, labels, cards). A unique `id` is permitted **ONLY** on the root `<section id="page-...">` or `<div id="modal-...">`. All nested `id` attributes are automatically stripped when duplicating or pasting in the editor.
 6. **Flexible Geometry for Visual Editing:**
    - Do not set `overflow: hidden` on cards or button containers (only on scrollable lists `overflow-y: auto`).
-   - Use `flex flex-wrap gap-3` instead of CSS `grid` for button rows/grids so duplicating or dragging a button in the editor does not break neighboring elements.
+   - Use `flex flex-wrap gap-2` (`8px` dense rhythm) instead of CSS `grid` for button rows/grids so duplicating or dragging a button in the editor does not break neighboring elements.
    - Inside buttons with icons, wrap text in `<span>Label</span>` so the label can be edited or bound to a string join independently of the icon.
 7. **Design Tokens Only:** Exclusively use built-in `.av-*` classes, CSS variables (`var(--bg0)`, `var(--bg1)`, `var(--card)`, `var(--card2)`, `var(--line)`, `var(--ink)`, `var(--dim)`, `var(--faint)`, `var(--teal)`, `var(--green)`, `var(--blue)`, `var(--amber)`, `var(--red)`), and Tailwind theme tokens (`bg-bg0`, `bg-bg1`, `bg-card`, `bg-card2`, `border-line`, `text-ink`, `text-dim`, `text-faint`, `text-teal`, `text-green`, `text-blue`, `text-amber`, `text-orange`, `text-red`, `text-magenta`, `text-violet`). Never hardcode HEX background/text colors (`#ffffff`, `#000000`, `bg-slate-900`) so the screen works seamlessly in both dark and light (`[data-theme="light"]`) themes.
 8. **Touchscreen Ergonomics (`1280×720`):** Minimum touch button height is `44px` (`h-11` or `h-12`). Usable workspace height is `580px` (top header `56px`, bottom dock bar `84px`). Avoid full-screen vertical scrolling.
@@ -119,7 +119,7 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
   - **Meter:** `<div class="av-meter" data-join-analog="mic.1.level" data-min="-80" data-max="12"><div class="av-meter-fill"></div></div>`.
 - **Vertical Slider & Meter (Bottom-to-Top Fill):**
   - **Vertical Slider:** wrap `<input type="range" class="av-range">` inside `<div class="vslider-wrap">` with an explicit height (e.g., `style="height: 200px;"`), rotating the input via `transform: translate(-50%, -50%) rotate(-90deg)` and `width: var(--vlen, 200px)` so bottom = `min` and top = `max`.
-  - **Vertical Meter:** add `data-meter-axis="y"` and explicit dimensions on `.av-meter` (e.g., `style="width: 14px; height: 200px;"`) so `.av-meter-fill` scales vertically from bottom (`data-min`) to top (`data-max`).
+  - **Vertical Meter:** add `data-meter-axis="y"` and explicit dimensions on `.av-meter` (e.g., `style="width: 16px; height: 200px;"`); `av-core.js` updates `--meter` (`0%..100%`) on `.av-meter-fill` to reveal the fixed vertical color gradient from bottom (`data-min`) to top (`data-max`) via `clip-path`.
 - **Step Buttons with Auto-Repeat (default `450ms` delay, `140ms` interval; customizable via `data-repeat-delay` / `data-repeat-rate`):** give all `−` and `+` buttons the **`av-step`** class (or `data-repeat` attribute) for both sliders and meters:
   - **Direct analog step (`data-step-for` + `data-step`):** updates and sends the analog join directly with an arbitrary step (`-5`, `+5`, `-1`, `+1000`; no `data-join-digital` needed):
     `<button type="button" class="av-step av-btn" data-step-for="dsp.gain" data-step="-1"><span>−1</span></button>`
@@ -154,13 +154,13 @@ Signal naming format (`category.object.action`, lowercase Latin, digits, dots or
     <span class="av-chip" style="--acc:var(--teal)"><span class="av-dot"></span><span data-join-string="custom.status">Active</span></span>
   </div>
 
-  <div class="flex gap-4 flex-1 min-h-0">
-    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-3 relative" style="--d:1">
+  <div class="flex gap-2 flex-1 min-h-0">
+    <div class="av-card av-anim p-3 flex-1 flex flex-col gap-2 relative" style="--d:1">
       <div class="text-[11px] uppercase tracking-widest text-faint font-extrabold">Card Subtitle</div>
-      <div class="flex flex-wrap gap-3 content-start">
+      <div class="flex flex-wrap gap-2 content-start">
       </div>
     </div>
-    <div class="av-card av-anim p-5 flex-1 flex flex-col gap-3 relative" style="--d:2">
+    <div class="av-card av-anim p-3 flex-1 flex flex-col gap-2 relative" style="--d:2">
     </div>
   </div>
 </section>
